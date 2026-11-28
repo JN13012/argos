@@ -19,8 +19,8 @@ from argos.backend.core.decision_audit import DecisionAudit
 from argos.backend.core.observability.contracts import Availability
 from argos.backend.core.observability.journal import (
     ArchiveGrant,
+    iter_pages,
     open_archive,
-    read_page,
 )
 from argos.backend.core.observability.reporting import page_view
 
@@ -79,12 +79,10 @@ def historical(grant, mission):
     return events, proofs, None
 
 
-def federated(grant, mission):
+def federated(grant, mission, *, export=True):
     events, proofs = {}, set()
     size = 0
-    after = None
-    while True:
-        page = read_page(grant, mission, STREAMS, limit=256, after=after)
+    for page in iter_pages(grant, mission, STREAMS, limit=256):
         for e in page.events:
             key = (e.source.kind, str(e.source.key), e.sequence or 0)
             if key in events:
@@ -96,10 +94,9 @@ def federated(grant, mission):
                 for ref in refs
                 if ref.status is Availability.VERIFIED
             )
-        size += len(json.dumps(page_view(page), separators=(",", ":")).encode())
-        after = page.next_cursor
-        if after is None:
-            return events, proofs, size
+        if export:
+            size += len(json.dumps(page_view(page), separators=(",", ":")).encode())
+    return events, proofs, size
 
 
 def run(root: Path, mode: str) -> dict:

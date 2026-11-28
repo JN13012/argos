@@ -402,12 +402,14 @@ séparant froid/chaud. Publier les résultats, le taux d’inconnus et les
 | --- | --- |
 | A et B | Audit et architecture validés. Les règles et seuils d’exploitation restent soumis aux portes de qualification. |
 | C.1 | Lecture commune de deux producteurs et tests de parité sur archives. Valider schéma v1 et expurgation avant d’écrire de nouveaux événements. |
+| C.1.1 | [Qualification des performances](OBSERVABILITY_C11_PERFORMANCE.md) sur sorties équivalentes et parcours continu sur archive quiescente. |
 | C.2 | Combler seulement les trous démontrés. Refus HTTP et transitions Recon d’abord, puis durées natives aux frontières de supervision. Qualifier l’atomicité et le coût avant bascule. |
 | D | Inventaire, dépendances, épingles et simulateur en lecture seule. Les opérations destructrices et l’automatisation de caches constituent une autorisation séparée. |
 | E | Archive/import sur copies, tests de restauration et petit pilote de séparation physique. La migration large dépend de la preuve de parité et du retour arrière. |
 | F | Qualification transversale, échelle, revue humaine et éventuel retrait des chemins remplacés. La qualification individuelle des outils peut reprendre après validation des fondations. |
 
-Réserver C.2 et D à des chantiers indépendants après C.1. Partager les
+Réserver C.2 et D à des chantiers indépendants après C.1. La validation de
+C.1.1 précède la reprise de C.2. Partager les
 tests de manifestes de D avec E sans confondre simulation et bascule.
 Les décisions humaines portent sur la validation de l’ADR, la durée et la
 portée des traces, les quotas et seuils de référence, l’accès aux données

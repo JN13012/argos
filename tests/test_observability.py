@@ -27,6 +27,7 @@ from argos.backend.core.observability.contracts import (
 from argos.backend.core.observability.journal import (
     ArchiveGrant,
     ArchiveIntegrityError,
+    iter_pages,
     read_page,
 )
 from argos.backend.core.observability.reporting import page_view
@@ -103,6 +104,12 @@ def test_federated_archives_parity_redaction_and_relocation(archive, monkeypatch
         if cursor is None:
             break
     assert tuple(paged) == whole.events
+    traversal = tuple(iter_pages(grant, mission, STREAMS, limit=2))
+    assert tuple(event for page in traversal for event in page.events) == whole.events
+    assert page_view(traversal[0]) == page_view(
+        read_page(grant, mission, STREAMS, limit=2)
+    )
+    assert traversal[-1].next_cursor is None
     assert (
         len({event.event_id for event in paged})
         == len(paged)
@@ -175,6 +182,37 @@ def test_archive_access_rejects_escape_permissions_links_and_sidecars(archive):
         read_page(grant, mission, STREAMS)
 
 
+@pytest.mark.parametrize("change", ["permissions", "contents", "sidecar"])
+def test_traversal_rechecks_archive_before_delivering_next_page(archive, change):
+    grant, mission, path, *_ = archive
+    pages = iter_pages(grant, mission, STREAMS, limit=1)
+    assert next(pages).next_cursor is not None
+    if change == "permissions":
+        path.chmod(0o644)
+    elif change == "sidecar":
+        path.with_name(path.name + "-wal").touch()
+    else:
+        with sqlite3.connect(path) as db:
+            db.execute("UPDATE web_http_denials SET code='changed'")
+    with pytest.raises((PermissionError, ValueError)):
+        next(pages)
+
+
+def test_traversal_resolves_each_http_history_once(archive, monkeypatch):
+    grant, mission, _, rid, *_ = archive
+    reads = []
+    original = WebStore._event_records
+
+    def counted(store, request_id, row=None):
+        reads.append(request_id)
+        return original(store, request_id, row)
+
+    monkeypatch.setattr(WebStore, "_event_records", counted)
+    pages = tuple(iter_pages(grant, mission, STREAMS, limit=1))
+    assert len(pages) > 1
+    assert reads == [rid]
+
+
 @pytest.mark.parametrize("kind", ["pentest_mission", "web_receipt", "private_error"])
 def test_federation_propagates_binding_errors(archive, kind):
     grant, mission, path, rid, job, *_ = archive
@@ -193,6 +231,8 @@ def test_federation_propagates_binding_errors(archive, kind):
             db.execute("UPDATE web_http_denials SET recorded_at='canary-timestamp'")
     with pytest.raises(ArchiveIntegrityError) as problem:
         read_page(grant, mission, STREAMS)
+    with pytest.raises(ArchiveIntegrityError):
+        next(iter_pages(grant, mission, STREAMS, limit=1))
     assert "canary-" not in str(problem.value)
     assert problem.value.__suppress_context__
 

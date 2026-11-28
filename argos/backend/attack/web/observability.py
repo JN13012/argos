@@ -19,7 +19,7 @@ from argos.backend.core.observability.contracts import (
 from argos.backend.core.observability.journal import Stream
 
 from .contracts import WebErrorCode
-from .receipts import FINAL_STATES, WebIntegrityError, digest
+from .receipts import FINAL_STATES, WebIntegrityError
 from .store import WebStore
 
 _STATES = frozenset({"pending", "reserved", "running", *FINAL_STATES})
@@ -80,12 +80,9 @@ def _events(db: sqlite3.Connection, scope: Scope) -> Iterator[Event]:
             (str(scope.mission_id),),
         ):
             rid = UUID(key)
-            request, row = store.private_request(rid)
-            if request.mission_id != scope.mission_id:
-                raise WebIntegrityError("HTTP mission differs")
-            history = store.events(rid)
-            receipt = store.evidence(rid)
-            ticket = store.ticket(rid)
+            row, history, receipt, ticket = store.archive_request_history(
+                rid, scope.mission_id
+            )
             req = Reference(
                 "web.request",
                 scope,
@@ -101,7 +98,7 @@ def _events(db: sqlite3.Connection, scope: Scope) -> Iterator[Event]:
                 Availability.RECORDED,
                 row["configuration_sha256"],
             )
-            for sequence, entry in enumerate(history, start=1):
+            for sequence, (entry, fingerprint) in enumerate(history, start=1):
                 if entry["state"] not in _STATES:
                     raise WebIntegrityError("Unknown HTTP state in archive")
                 source = Reference(
@@ -109,7 +106,7 @@ def _events(db: sqlite3.Connection, scope: Scope) -> Iterator[Event]:
                     scope,
                     rid,
                     Availability.VERIFIED,
-                    digest(entry),
+                    fingerprint,
                     "web.store.v1",
                 )
                 refs: list[tuple[Role, Reference]] = [

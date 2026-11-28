@@ -184,6 +184,14 @@ class WebStore:
         return row
 
     def private_request(self, request_id: UUID) -> tuple[WebRequest, sqlite3.Row]:
+        request, row, _, _ = self._request_history(request_id)
+        return request, row
+
+    def _request_history(
+        self, request_id: UUID
+    ) -> tuple[
+        WebRequest, sqlite3.Row, tuple[tuple[dict, str], ...], sqlite3.Row | None
+    ]:
         row = self._row(request_id)
         try:
             request = load_request(row["request_json"])
@@ -196,8 +204,8 @@ class WebStore:
             parts = urlsplit(request.url)
             if row["origin"] != f"{parts.scheme}://{parts.netloc}":
                 raise ValueError
-            events = self.events(request_id)
-            last = events[-1]
+            events = self._event_records(request_id, row)
+            last, _ = events[-1]
             if any(
                 last[key] != row[key]
                 for key in (
@@ -217,12 +225,17 @@ class WebStore:
                 ticket["profile_sha256"] if ticket else None
             ):
                 raise ValueError
-            return request, row
+            return request, row, events, ticket
         except (ValueError, TypeError, KeyError, IndexError) as error:
             raise WebIntegrityError("HTTP request binding differs") from error
 
     @checked_read
     def events(self, request_id: UUID) -> tuple[dict, ...]:
+        return tuple(event for event, _ in self._event_records(request_id))
+
+    def _event_records(
+        self, request_id: UUID, request_row: sqlite3.Row | None = None
+    ) -> tuple[tuple[dict, str], ...]:
         previous = ""
         events = []
         for row in self.db.execute(
@@ -237,8 +250,11 @@ class WebStore:
             ):
                 raise WebIntegrityError("HTTP audit binding differs")
             previous = row["payload_sha256"]
-            events.append(event)
-        if not events or self._row(request_id)["audit_head"] != previous:
+            events.append((event, previous))
+        if (
+            not events
+            or (request_row or self._row(request_id))["audit_head"] != previous
+        ):
             raise WebIntegrityError("HTTP audit head differs")
         return tuple(events)
 
@@ -689,7 +705,27 @@ class WebStore:
 
     @checked_read
     def evidence(self, request_id: UUID) -> dict | None:
-        request, row = self.private_request(request_id)
+        request, row, _, ticket = self._request_history(request_id)
+        return self._evidence(request, row, ticket)
+
+    @checked_read
+    def archive_request_history(
+        self, request_id: UUID, mission_id: UUID
+    ) -> tuple[
+        sqlite3.Row, tuple[tuple[dict, str], ...], dict | None, sqlite3.Row | None
+    ]:
+        """Resolve all HTTP observation inputs on a borrowed immutable archive."""
+        if self._owns_connection:
+            raise ValueError("HTTP archive history requires an archive connection")
+        request, row, events, ticket = self._request_history(request_id)
+        if request.mission_id != mission_id:
+            raise WebIntegrityError("HTTP mission differs")
+        return row, events, self._evidence(request, row, ticket), ticket
+
+    def _evidence(
+        self, request: WebRequest, row: sqlite3.Row, ticket: sqlite3.Row | None
+    ) -> dict | None:
+        request_id = request.request_id
         evidence = self.db.execute(
             "SELECT * FROM web_http_evidence WHERE request_id=?", (str(request_id),)
         ).fetchone()
@@ -699,7 +735,6 @@ class WebStore:
             return None
         payload = json.loads(evidence["payload_json"])
         RedirectChecks(self.db).validate_receipt(request_id, payload)
-        ticket = self.ticket(request_id)
         profile = (
             json.loads(ticket["profile_json"])
             if ticket and ticket["profile_json"]
@@ -727,7 +762,7 @@ class WebStore:
         if (
             digest(payload) != evidence["payload_sha256"]
             or row["evidence_sha256"] != evidence["payload_sha256"]
-            or payload["request_sha256"] != digest(request_data(request))
+            or payload["request_sha256"] != row["request_sha256"]
             or payload["configuration_sha256"] != row["configuration_sha256"]
             or payload["state"] != row["state"]
             or payload["error"] != row["error"]

@@ -1,8 +1,9 @@
 """Domain-neutral contracts for observations projected from authoritative stores."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
+from functools import cached_property
 from math import isfinite
 from re import fullmatch
 from uuid import UUID, uuid5
@@ -167,8 +168,12 @@ class Extension:
                 raise ValueError("Extension values must be typed")
 
 
-def _missing_id() -> Observed[UUID]:
-    return Observed(Availability.UNAVAILABLE, reason=Missing.HISTORICAL)
+_MISSING_ID: Observed[UUID] = Observed(
+    Availability.UNAVAILABLE, reason=Missing.HISTORICAL
+)
+_MISSING_TIME: Observed[datetime] = Observed(
+    Availability.UNAVAILABLE, reason=Missing.UNRECORDED
+)
 
 
 @dataclass(frozen=True)
@@ -179,16 +184,12 @@ class Event:
     recorded_at: datetime
     stage: Stage
     state: str
-    run_id: Observed[UUID] = field(default_factory=_missing_id)
-    task_id: Observed[UUID] = field(default_factory=_missing_id)
-    attempt_id: Observed[UUID] = field(default_factory=_missing_id)
-    parent_event_id: Observed[UUID] = field(default_factory=_missing_id)
-    agent_id: Observed[UUID] = field(default_factory=_missing_id)
-    occurred_at: Observed[datetime] = field(
-        default_factory=lambda: Observed(
-            Availability.UNAVAILABLE, reason=Missing.UNRECORDED
-        )
-    )
+    run_id: Observed[UUID] = _MISSING_ID
+    task_id: Observed[UUID] = _MISSING_ID
+    attempt_id: Observed[UUID] = _MISSING_ID
+    parent_event_id: Observed[UUID] = _MISSING_ID
+    agent_id: Observed[UUID] = _MISSING_ID
+    occurred_at: Observed[datetime] = _MISSING_TIME
     category: Category = Category.AUDIT
     reason_code: str | None = None
     sequence: int | None = None
@@ -225,7 +226,7 @@ class Event:
         ):
             raise ValueError("Cross-mission observation reference")
 
-    @property
+    @cached_property
     def event_id(self) -> UUID:
         scope = self.source.scope
         # All parts are logical identities. Preserve original source keys separately.

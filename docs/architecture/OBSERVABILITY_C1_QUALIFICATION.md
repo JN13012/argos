@@ -4,6 +4,8 @@ La [conception validée](OBSERVABILITY_LIFECYCLE.md) et
 [l’ADR 0008](adr/0008-observability-lifecycle.md) cadrent ce premier socle
 en lecture seule. La qualification couvre Pentest et HTTP sur archives
 et fixtures synthétiques. La roadmap porte le statut du lot.
+La [campagne C.1.1](OBSERVABILITY_C11_PERFORMANCE.md) reprend ce corpus
+avec des sorties équivalentes et qualifie le parcours continu `iter_pages`.
 
 ## Arborescence créée
 
@@ -45,7 +47,7 @@ couvre pas la substitution concurrente par un autre processus du même UID.
 ```python
 from argos.backend.attack.pentest.observability import PENTEST
 from argos.backend.attack.web.observability import WEB
-from argos.backend.core.observability.journal import ArchiveGrant, read_page
+from argos.backend.core.observability.journal import ArchiveGrant, iter_pages, read_page
 from argos.backend.core.observability.reporting import page_view
 
 grant = ArchiveGrant(root, relative_database, archive_id, frozenset({mission_id}))
@@ -53,6 +55,10 @@ page = read_page(grant, mission_id, (PENTEST, WEB), limit=100)
 public = page_view(page)
 if page.next_cursor is not None:
     following = read_page(grant, mission_id, (PENTEST, WEB), after=page.next_cursor)
+
+# Pour une consultation complète dans la même opération.
+for page in iter_pages(grant, mission_id, (PENTEST, WEB)):
+    public = page_view(page)
 ```
 
 Les pages sont classées par heure d’enregistrement UTC puis identité
@@ -60,10 +66,10 @@ d’événement. Cet ordre donne une navigation stable. La causalité dépend
 des références attestées. Le curseur est limité à l’archive logique, la
 mission et les flux demandés. Réutiliser le même UUID logique pour une
 copie identique après déplacement conserve les identités. Un autre
-instantané utilise un autre UUID de grant. Chaque page revalide les
-sources de la mission et conserve un nombre borné d’événements à
-restituer. Une page profonde relit donc ces sources. La pagination
-efficace sur un historique volumineux devra être mesurée en F.
+instantané utilise un autre UUID de grant. Chaque appel indépendant à
+`read_page` revalide les sources de la mission et conserve un nombre
+borné d'événements à restituer. Pour un export continu, C.1.1 ajoute
+`iter_pages` avec une seule lecture complète vérifiée.
 
 Une décision Pentest historique sans empreinte est
 `recorded_unverified`. Une preuve et une transition HTTP validées par le
@@ -117,7 +123,8 @@ si une consultation tente d’ouvrir un socket ou de lancer un processus.
 | 3.12.15 | 0,394 → 0,576 s (+46,2 %) | 0,394 → 0,576 s (+46,2 %) | 39 724 → 40 688 Kio (+964 Kio) |
 | 3.14.6 | 0,401 → 0,721 s (+79,8 %) | 0,401 → 0,721 s (+79,8 %) | 42 908 → 43 972 Kio (+1 064 Kio) |
 
-Les objectifs provisoires de +10 % en durée et CPU sont dépassés.
+Cette mesure initiale dépasse les objectifs provisoires de +10 % en durée
+et CPU. C.1.1 reprend la comparaison avec un contenu de sortie identique.
 Le delta de RSS est inférieur à +32 Mio sur ce corpus. Les trois
 répétitions par case donnent un premier ordre de grandeur, sans
 estimation de p95. Le JSON fédéré complet totalise **2 573 518 octets**
@@ -137,11 +144,10 @@ et la consultation n’installe aucun journal central.
   projections Recon et les restitutions Review n’ont pas encore
   d’adaptateur dédié. La vérification HTTP propriétaire continue à
   contrôler les liaisons aux reçus de navigation lorsqu’elles existent.
-- C.2 traite les refus écrêtés à l’avenir et les révisions Recon.
-  Le coût de construction, de tri et de sérialisation devra être
-  distingué avant de choisir une optimisation. L’échelle multi-missions,
-  les écritures nouvelles et la reprise restent des qualifications
-  distinctes.
+- C.2 traite les refus écrêtés à l’avenir et les révisions Recon. Le
+  rapport C.1.1 distingue les coûts de construction, de tri et de
+  sérialisation sur archives. L’échelle multi-missions, les écritures
+  nouvelles et la reprise restent des qualifications distinctes.
 
 Les traces de mesure sont conservées dans le dossier privé
 `data/qualification/m43d-c1.*`. Les essais couvrent la consultation locale
