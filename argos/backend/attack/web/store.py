@@ -52,7 +52,17 @@ def checked_read(function):
 
 
 class WebStore:
-    def __init__(self, path: str | Path, *, readonly: bool = False):
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        readonly: bool = False,
+        archive: sqlite3.Connection | None = None,
+    ):
+        self._owns_connection = archive is None
+        if archive is not None:
+            self.db = archive
+            return
         self.db = (
             sqlite3.connect(
                 f"{Path(path).resolve().as_uri()}?mode=ro", uri=True, timeout=10
@@ -67,7 +77,8 @@ class WebStore:
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        self.db.close()
+        if self._owns_connection:
+            self.db.close()
 
     def initialize(self) -> None:
         existing = self.db.execute(

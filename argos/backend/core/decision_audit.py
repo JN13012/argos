@@ -24,7 +24,13 @@ class AuditedDecision:
 
 
 class DecisionAudit:
-    def __init__(self, path: str | Path) -> None:
+    def __init__(
+        self, path: str | Path, *, archive: sqlite3.Connection | None = None
+    ) -> None:
+        self._owns_connection = archive is None
+        if archive is not None:
+            self._db = archive
+            return
         path = str(path)
         if path != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -49,7 +55,8 @@ class DecisionAudit:
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        self._db.close()
+        if self._owns_connection:
+            self._db.close()
 
     def evaluate_and_record(
         self,

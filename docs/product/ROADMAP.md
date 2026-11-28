@@ -21,8 +21,10 @@ ajoute la classification par reçu et la traçabilité du plan vers la carte
 sur `feat/m4-recon-coverage`.
 **M4.3d.0-A/B** est validé sur le plan architectural avec
 [l’ADR 0008](../architecture/adr/0008-observability-lifecycle.md).
-C.1 prépare la lecture fédérée des archives Pentest et Web. Les écritures
-correctives, le cycle de vie et le pilote de stockage relèvent de C.2 à F.
+[C.1](../architecture/OBSERVABILITY_C1_QUALIFICATION.md) livre la lecture
+fédérée Pentest et Web sur archives, soumise à validation. Les objectifs
+provisoires de durée et CPU restent à atteindre. Les écritures correctives,
+le cycle de vie et le pilote de stockage relèvent de C.2 à F.
 La campagne active des trois laboratoires historiques, l'inventaire TCP actif,
 les sessions authentifiées et les coûts natifs par adaptateur restent non qualifiés.
 Le Skill Engine est reporté.

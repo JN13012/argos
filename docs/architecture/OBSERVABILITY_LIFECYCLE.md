@@ -5,6 +5,8 @@ et les portes de qualification. L’[audit de l’existant](OBSERVABILITY_LIFECY
 établit les sources canoniques, les limites et les changements envisagés.
 L’[ADR accepté](adr/0008-observability-lifecycle.md) porte les arbitrages.
 Les statuts de livraison sont dans la [roadmap](../product/ROADMAP.md).
+Le [rapport C.1](OBSERVABILITY_C1_QUALIFICATION.md) porte la qualification
+de la lecture fédérée et la première mesure de coût.
 
 ## Frontières et flux
 
