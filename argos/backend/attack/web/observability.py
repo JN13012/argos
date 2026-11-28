@@ -49,6 +49,14 @@ def _events(db: sqlite3.Connection, scope: Scope) -> Iterator[Event]:
         for row in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")
     }
     if "web_http_denials" in tables:
+        legacy_through = None
+        if "web_http_denial_retention" in tables:
+            marker = db.execute(
+                "SELECT legacy_through FROM web_http_denial_retention WHERE singleton=1"
+            ).fetchone()
+            if marker is None or type(marker[0]) is not int or marker[0] < 0:
+                raise WebIntegrityError("HTTP refusal retention boundary differs")
+            legacy_through = marker[0]
         for row in db.execute(
             "SELECT sequence,request_id,code,recorded_at "
             "FROM web_http_denials WHERE mission_id=?",
@@ -71,9 +79,28 @@ def _events(db: sqlite3.Connection, scope: Scope) -> Iterator[Event]:
                 if row["code"] in _ERRORS
                 else "reason_unavailable",
                 references=((Role.POLICY, source),),
+                extension=Extension(
+                    "web.refusal",
+                    1,
+                    (("post_retention", row["sequence"] > legacy_through),),
+                )
+                if legacy_through is not None
+                else None,
             )
     if "web_http_requests" not in tables:
         return
+    has_metrics = "web_http_measurements" in tables
+    if (
+        has_metrics
+        and db.execute(
+            "SELECT 1 FROM web_http_measurements m "
+            "LEFT JOIN web_http_requests r ON r.id=m.request_id "
+            "WHERE m.mission_id=? "
+            "AND (r.id IS NULL OR r.mission_id<>m.mission_id) LIMIT 1",
+            (str(scope.mission_id),),
+        ).fetchone()
+    ):
+        raise WebIntegrityError("Detached HTTP measurement")
     with WebStore(":memory:", archive=db) as store:
         for (key,) in db.execute(
             "SELECT id FROM web_http_requests WHERE mission_id=?",
@@ -82,6 +109,13 @@ def _events(db: sqlite3.Connection, scope: Scope) -> Iterator[Event]:
             rid = UUID(key)
             row, history, receipt, ticket = store.archive_request_history(
                 rid, scope.mission_id
+            )
+            sample = (
+                store.archive_measurements(
+                    rid, scope.mission_id, row["evidence_sha256"]
+                )
+                if has_metrics
+                else None
             )
             req = Reference(
                 "web.request",
@@ -146,6 +180,7 @@ def _events(db: sqlite3.Connection, scope: Scope) -> Iterator[Event]:
                         )
                     )
                 native = ()
+                measurements = ()
                 if proof_hash := entry["evidence_sha256"]:
                     if receipt is None or proof_hash != row["evidence_sha256"]:
                         raise WebIntegrityError("HTTP transition receipt differs")
@@ -167,6 +202,17 @@ def _events(db: sqlite3.Connection, scope: Scope) -> Iterator[Event]:
                         if not 100 <= response["status"] <= 599:
                             raise WebIntegrityError("Invalid HTTP receipt status")
                         native = (("http_status", response["status"]),)
+                    if sample is not None and sequence == len(history):
+                        metrics, sha = sample
+                        metric_source = Reference(
+                            "web.measurement",
+                            scope,
+                            rid,
+                            Availability.VERIFIED,
+                            sha,
+                            "web.store.v1",
+                        )
+                        measurements = metrics.observations(metric_source)
                 yield Event(
                     "execution.transition",
                     "web.http",
@@ -180,6 +226,7 @@ def _events(db: sqlite3.Connection, scope: Scope) -> Iterator[Event]:
                     if entry["decision"] in _DECISIONS
                     else "reason_unavailable",
                     references=tuple(refs),
+                    measurements=measurements,
                     extension=Extension("web.http", 1, native),
                 )
 

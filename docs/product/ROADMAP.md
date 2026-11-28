@@ -26,8 +26,12 @@ fonctionnellement sur archives Pentest et Web.
 [C.1.1](../architecture/OBSERVABILITY_C11_PERFORMANCE.md) mesure le coût
 sur sorties équivalentes et supprime les relectures redondantes pour les
 exports continus sur archives. Première page et mémoire à grande échelle
-restent des limites de qualification. C.1.1 est soumis à validation
-avant les écritures correctives de C.2. Le cycle de vie et le pilote de
+restent des limites de qualification reportées à F. C.1.1 est validé.
+[C.2](../architecture/OBSERVABILITY_C2_QUALIFICATION.md) conserve les
+futurs refus HTTP et les révisions Recon et rattache les mesures de
+supervision aux transactions propriétaires. La qualification locale
+est soumise à validation. F reprend le coût des écritures Recon et la
+couverture des métriques natives. Le cycle de vie et le pilote de
 stockage relèvent de D à F.
 La campagne active des trois laboratoires historiques, l'inventaire TCP actif,
 les sessions authentifiées et les coûts natifs par adaptateur restent non qualifiés.

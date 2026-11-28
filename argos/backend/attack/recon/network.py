@@ -21,6 +21,7 @@ from argos.backend.attack.pentest.planner import NETWORK_PROFILES, network_plans
 from argos.backend.attack.pentest.runtime_lock import RuntimeLock
 from argos.backend.core.isolated_worker import WorkerLimits
 from argos.backend.core.network_worker import NetworkWorker
+from argos.backend.core.observability.metrics import SupervisionSpan
 
 from .store import ReconStore
 
@@ -102,6 +103,7 @@ def run_network(
             "no_m24_fingerprinting",
         ],
     )
+    span = SupervisionSpan(observes_wait=True)
     started = time.monotonic()
     deadline = threading.Event()
     timer = threading.Timer(budget.duration_seconds, deadline.set)
@@ -149,7 +151,7 @@ def run_network(
                             break
                         if stop.is_set() or deadline.is_set():
                             manager.cancel(job_id)
-                        time.sleep(0.05)
+                        span.wait(time.sleep, 0.05)
                     stage.update(state=job.state.value, error=job.error)
                     proof = manager.verified_evidence(job_id)
                     result = manager.result(job_id)
@@ -226,11 +228,11 @@ def run_network(
             for stage in value["stages"]:
                 if stage["state"] == "running":
                     stage.update(state="interrupted")
-            archive.save(value)
+            archive.save(value, metrics=span.sample())
             raise
         finally:
             timer.cancel()
         value["elapsed_seconds"] = round(time.monotonic() - started, 3)
         value["finished_at"] = datetime.now(UTC).isoformat()
-        archive.save(value)
+        archive.save(value, metrics=span.sample())
     return value

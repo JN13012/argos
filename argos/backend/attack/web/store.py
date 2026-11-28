@@ -9,11 +9,14 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Callable
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from functools import wraps
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import UUID
+
+from argos.backend.core.observability.metrics import RunMetrics
 
 from .contracts import WebBudgetUsage, WebErrorCode, WebRequest
 from .execution_config import WebExecutionConfig
@@ -138,6 +141,22 @@ class WebStore:
             sequence INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL,
             mission_id TEXT NOT NULL, code TEXT NOT NULL, recorded_at TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS web_http_denials_mission
+            ON web_http_denials(mission_id,sequence);
+        CREATE TABLE IF NOT EXISTS web_http_denial_retention (
+            singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+            legacy_through INTEGER NOT NULL CHECK(legacy_through>=0)
+        );
+        INSERT OR IGNORE INTO web_http_denial_retention
+            SELECT 1,coalesce((SELECT seq FROM sqlite_sequence
+                               WHERE name='web_http_denials'),0);
+        CREATE TABLE IF NOT EXISTS web_http_measurements (
+            request_id TEXT PRIMARY KEY REFERENCES web_http_requests(id),
+            mission_id TEXT NOT NULL, receipt_sha256 TEXT NOT NULL,
+            payload TEXT NOT NULL, sha256 TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS web_http_measurements_mission
+            ON web_http_measurements(mission_id,request_id);
         """)
         self.db.commit()
         Frontier(self.db).initialize()
@@ -408,13 +427,6 @@ class WebStore:
                     datetime.now(UTC).isoformat(),
                 ),
             )
-            # Failed admissions contain no request URL. Keep the latest 1000
-            # across the local runtime; lifecycle events remain bound per job.
-            self.db.execute(
-                "DELETE FROM web_http_denials WHERE sequence NOT IN "
-                "(SELECT sequence FROM web_http_denials "
-                "ORDER BY sequence DESC LIMIT 1000)"
-            )
 
     def claim(self, request_id: UUID, owner_id: UUID) -> None:
         with self.db:
@@ -591,6 +603,7 @@ class WebStore:
         discovery: dict | None = None,
         discovery_config: WebExecutionConfig | None = None,
         browser_redirect_target: str | None = None,
+        metrics: RunMetrics | None = None,
     ) -> None:
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
@@ -702,6 +715,53 @@ class WebStore:
             NavigationEvidence(NavigationStore(self)).record(
                 request_id, payload, redirect_target=browser_redirect_target
             )
+            if metrics is not None:
+                if payload.get("response") is None:
+                    metrics = replace(metrics, received_bytes=None)
+                sample = dict(
+                    version=1,
+                    request_id=str(request_id),
+                    mission_id=str(request.mission_id),
+                    receipt_sha256=sha,
+                    metrics=asdict(metrics),
+                )
+                self.db.execute(
+                    "INSERT INTO web_http_measurements VALUES(?,?,?,?,?)",
+                    (
+                        str(request_id),
+                        str(request.mission_id),
+                        sha,
+                        canonical(sample),
+                        digest(sample),
+                    ),
+                )
+
+    @checked_read
+    def archive_measurements(
+        self, request_id: UUID, mission_id: UUID, receipt_sha256: str | None
+    ) -> tuple[RunMetrics, str] | None:
+        row = self.db.execute(
+            "SELECT * FROM web_http_measurements WHERE request_id=?",
+            (str(request_id),),
+        ).fetchone()
+        if row is None:
+            return None
+        sample = json.loads(row["payload"])
+        if (
+            type(sample) is not dict
+            or sample.keys()
+            != {"version", "request_id", "mission_id", "receipt_sha256", "metrics"}
+            or type(sample["version"]) is not int
+            or sample["version"] != 1
+            or sample["request_id"] != str(request_id)
+            or row["mission_id"] != str(mission_id)
+            or sample["mission_id"] != row["mission_id"]
+            or sample["receipt_sha256"] != row["receipt_sha256"]
+            or receipt_sha256 != row["receipt_sha256"]
+            or digest(sample) != row["sha256"]
+        ):
+            raise WebIntegrityError("HTTP measurement binding differs")
+        return RunMetrics.from_dict(sample["metrics"]), row["sha256"]
 
     @checked_read
     def evidence(self, request_id: UUID) -> dict | None:

@@ -403,7 +403,7 @@ séparant froid/chaud. Publier les résultats, le taux d’inconnus et les
 | A et B | Audit et architecture validés. Les règles et seuils d’exploitation restent soumis aux portes de qualification. |
 | C.1 | Lecture commune de deux producteurs et tests de parité sur archives. Valider schéma v1 et expurgation avant d’écrire de nouveaux événements. |
 | C.1.1 | [Qualification des performances](OBSERVABILITY_C11_PERFORMANCE.md) sur sorties équivalentes et parcours continu sur archive quiescente. |
-| C.2 | Combler seulement les trous démontrés. Refus HTTP et transitions Recon d’abord, puis durées natives aux frontières de supervision. Qualifier l’atomicité et le coût avant bascule. |
+| C.2 | [Qualification locale de la persistance](OBSERVABILITY_C2_QUALIFICATION.md) des refus HTTP, des révisions Recon et des mesures de supervision. F reprend la qualification de charge et les limites de mesure native. |
 | D | Inventaire, dépendances, épingles et simulateur en lecture seule. Les opérations destructrices et l’automatisation de caches constituent une autorisation séparée. |
 | E | Archive/import sur copies, tests de restauration et petit pilote de séparation physique. La migration large dépend de la preuve de parité et du retour arrière. |
 | F | Qualification transversale, échelle, revue humaine et éventuel retrait des chemins remplacés. La qualification individuelle des outils peut reprendre après validation des fondations. |

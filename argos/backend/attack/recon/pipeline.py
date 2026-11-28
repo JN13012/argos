@@ -22,6 +22,7 @@ from argos.backend.attack.web.store import WebStore
 from argos.backend.attack.web.transport import HTTPWorker
 from argos.backend.core.isolated_worker import IsolationError, WorkerLimits
 from argos.backend.core.network_worker import NetworkWorker
+from argos.backend.core.observability.metrics import SupervisionSpan
 
 from .calibration import controls
 from .relay import EnumerationRelay
@@ -93,6 +94,7 @@ def run_pipeline(
             archive.save(value)
             return item
 
+        span = SupervisionSpan(observes_wait=True)
         started = time.monotonic()
         try:
             nmap = stage("nmap")
@@ -114,7 +116,7 @@ def run_pipeline(
                             assert job is not None
                             if job.state not in {JobState.PENDING, JobState.RUNNING}:
                                 break
-                            if stop.wait(0.1):
+                            if span.wait(stop.wait, 0.1):
                                 manager.cancel(job_id)
                         nmap.update(state=job.state.value)
                         if job.error:
@@ -240,13 +242,13 @@ def run_pipeline(
                     value["status"] = "stopped"
                 value["finished_at"] = datetime.now(UTC).isoformat()
                 value["elapsed_seconds"] = round(time.monotonic() - started, 3)
-                archive.save(value)
+                archive.save(value, metrics=span.sample())
         except BaseException:
             value.update(status="interrupted", reason="pipeline_interrupted")
             for item in value["stages"]:
                 if item["state"] == "running":
                     item.update(state="interrupted", reason="pipeline_interrupted")
-            archive.save(value)
+            archive.save(value, metrics=span.sample())
             raise
         return value
 

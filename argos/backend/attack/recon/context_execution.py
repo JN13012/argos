@@ -16,6 +16,7 @@ from argos.backend.attack.web.receipts import WebIntegrityError, digest
 from argos.backend.attack.web.runtime import WebRuntime
 from argos.backend.attack.web.store import WebStore
 from argos.backend.attack.web.transport import HTTPWorker
+from argos.backend.core.observability.metrics import RunMetrics, SupervisionSpan
 
 from .calibration import verify_control
 from .context_plan import RULESET, history, plan_report, seed_base
@@ -26,10 +27,10 @@ from .wordlists import PROFILES
 _CONTROL = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/?\Z")
 
 
-def _save(database, value):
+def _save(database, value, *, metrics: RunMetrics | None = None):
     # Relay checkpoints originate in its own thread; never share SQLite connections.
     with ReconStore(database) as archive:
-        archive.save(value)
+        archive.save(value, metrics=metrics)
 
 
 def coverage(database, value, plan):
@@ -331,6 +332,7 @@ def run_context(
             stop_reason=None,
         )
         _save(database, value)
+        span = SupervisionSpan()
         started = time.monotonic()
         deadline = started + min(
             config.limits.duration_seconds,
@@ -466,12 +468,12 @@ def run_context(
                         state="interrupted", reason="runtime_or_storage_interrupted"
                     )
             value.update(coverage(database, value, plan))
-            _save(database, value)
+            _save(database, value, metrics=span.sample())
             raise
         value["elapsed_seconds"] = round(time.monotonic() - started, 3)
         value["finished_at"] = datetime.now(UTC).isoformat()
         value.update(coverage(database, value, plan))
-        _save(database, value)
+        _save(database, value, metrics=span.sample())
         return json.loads(json.dumps(value))
 
 

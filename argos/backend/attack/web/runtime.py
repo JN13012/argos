@@ -22,6 +22,7 @@ from uuid import UUID, uuid4
 from argos.backend.attack.pentest.runtime_lock import RuntimeLock
 from argos.backend.core.approvals import ApprovalVerifier
 from argos.backend.core.isolated_worker import IsolationError
+from argos.backend.core.observability.metrics import RunMetrics, SupervisionSpan
 
 from .browser_response import (
     ResourceContext,
@@ -346,6 +347,17 @@ class WebRuntime:
                 self._running[request_id] = event
             except (sqlite3.Error, OSError, WebIntegrityError) as error:
                 raise self._failed_storage(error) from error
+        span = SupervisionSpan(observes_wait=True)
+        received_bytes = None
+
+        def finish(request, event, **kwargs):
+            return self._finish(
+                request,
+                event,
+                metrics=span.sample(received_bytes=received_bytes),
+                **kwargs,
+            )
+
         expected = row["configuration_sha256"]
         reserved = False
         try:
@@ -364,16 +376,14 @@ class WebRuntime:
                         and (self._now() >= context.deadline or not context.active())
                     )
                 ):
-                    return self._finish(
-                        request, event, error="cancelled", state="cancelled"
-                    )
+                    return finish(request, event, error="cancelled", state="cancelled")
                 config = self.policy.configuration(request.mission_id)
                 usage = self._usage(request)
                 if (
                     usage.in_flight >= config.limits.concurrency
                     and usage.elapsed_ms < config.limits.duration_seconds * 1000 - 1000
                 ):
-                    event.wait(0.05)
+                    span.wait(event.wait, 0.05)
                     continue
                 preflight = self._bound_resource(
                     self.policy.preflight(request, usage=usage)
@@ -396,7 +406,7 @@ class WebRuntime:
                     reserved = True
                     break
                 except WebDeferred as wait:
-                    event.wait(wait.seconds)
+                    span.wait(event.wait, wait.seconds)
 
             def active() -> bool:
                 return self._active(
@@ -404,9 +414,7 @@ class WebRuntime:
                 )
 
             if not active():
-                return self._finish(
-                    request, event, error="cancelled", state="cancelled"
-                )
+                return finish(request, event, error="cancelled", state="cancelled")
             resolution = self.resolver.resolve(preflight, cancel=event, active=active)
             while True:
                 config = self.policy.configuration(request.mission_id)
@@ -457,22 +465,22 @@ class WebRuntime:
                         )
                     break
                 except WebDeferred as wait:
-                    event.wait(wait.seconds)
+                    span.wait(event.wait, wait.seconds)
                     if not active():
-                        return self._finish(
+                        return finish(
                             request, event, error="cancelled", state="cancelled"
                         )
             exchange = self.worker.exchange(
                 prepared, active=active, cancel=event, expected_profile=profile
             )
+            if exchange.status is not None:
+                received_bytes = len(exchange.body)
             # The worker compares its actual profile at launch. Re-check identity
             # before accepting a terminal result as well.
             if self.worker.profile(prepared) != profile:
-                return self._finish(
-                    request, event, error="profile_changed", state="failed"
-                )
+                return finish(request, event, error="profile_changed", state="failed")
             if not active() or exchange.state == "cancelled":
-                return self._finish(
+                return finish(
                     request,
                     event,
                     error="request_timeout"
@@ -482,7 +490,7 @@ class WebRuntime:
                     if self._now() >= deadline and not event.is_set()
                     else "cancelled",
                 )
-            result = self._finish(
+            result = finish(
                 request,
                 event,
                 exchange=exchange,
@@ -520,7 +528,7 @@ class WebRuntime:
                     and not event.is_set()
                 ):
                     error = WebPolicyError(WebErrorCode.REQUEST_TIMEOUT)
-                return self._finish(
+                return finish(
                     request,
                     event,
                     error=error.code.value,
@@ -531,9 +539,7 @@ class WebRuntime:
             self._deny(request, error)
             raise
         except IsolationError:
-            return self._finish(
-                request, event, error="isolation_unavailable", state="failed"
-            )
+            return finish(request, event, error="isolation_unavailable", state="failed")
         except (sqlite3.Error, OSError, WebIntegrityError) as error:
             raise self._failed_storage(error) from error
         except Exception as error:
@@ -577,6 +583,7 @@ class WebRuntime:
         error: str | None = None,
         state: str | None = None,
         tool_relay: bool = False,
+        metrics: RunMetrics | None = None,
     ) -> WebJobSnapshot:
         try:
             with self._condition:
@@ -713,6 +720,7 @@ class WebRuntime:
                         discovery=capture,
                         discovery_config=discovery_config,
                         browser_redirect_target=redirect_url,
+                        metrics=metrics,
                         guard=lambda connection: self._commit_active(
                             connection, request, row["configuration_sha256"], event
                         ),
