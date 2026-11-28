@@ -428,7 +428,7 @@ Le rejeu lexical conserve les deux omissions historiques liées au token
 trop long. Les rapports privés sont rangés sous
 `data/qualification/m42d.*`.
 
-### Bilan consolidé et intégration future
+### Bilan consolidé et intégration
 
 | Lot | Résultat consolidé |
 | --- | --- |
@@ -443,15 +443,14 @@ initial et leur remise à zéro, l'inventaire TCP actif et les mesures natives
 par adaptateur ou par paquet restent non qualifiés. Un résultat partiel
 reste partiel dans les rapports et dans la roadmap.
 
-La branche de livraison est `feat/m4-recon-v2`. Le `main` local et
-la référence distante locale `origin/main` pointent encore sur
-`32b418d38f881405a0fbaf2ed46e5e0a9711ff41` au contrôle de préparation.
-L'ascendance autorise une avance rapide sur cet état local. Après
-validation, vérifier de nouveau les références et l'arbre de travail,
-inspecter le diff de la branche et confirmer la stratégie d'intégration
-sur l'état de `main` alors observé. Si une publication est autorisée,
-vérifier ensuite la CI du SHA publié. Aucun merge ni push dans cette
-tranche. Les archives privées et rapports de mesure restent hors Git.
+Le 28 novembre 2026, `main` a avancé de
+`32b418d38f881405a0fbaf2ed46e5e0a9711ff41` à
+`98228f21b557f05c460c01a91ac1d2f3a337db93` après vérification de
+l'ascendance, de la tête distante et de l'arbre de travail. La branche
+locale `feat/m4-recon-v2` a été supprimée après la réussite des trois jobs
+sur le SHA publié. La branche n'existait pas sur le distant. Les archives
+privées et rapports de mesure restent hors Git.
+[CI du commit publié](https://github.com/JN13012/argos/actions/runs/46148360775)
 
 ### Validation M4.2d
 
@@ -468,3 +467,164 @@ locales aux versions verrouillées, sans accès réseau.
 Ruff, formatage, Pyright sur le dépôt et le banc, liens locaux et
 `git diff --check` passent. Les essais hôte optionnels n'ont pas été
 réexécutés dans cette tranche.
+
+## M4.3a/b — Qualification quantitative de la couverture
+
+Base publiée `98228f2`. Mesures soumises à validation sur
+`feat/m4-recon-coverage`. Le [catalogue gelé](../../benchmarks/recon_v2/corpus.json)
+et les référentiels M2.7/M2.7.1 restent inchangés. Les deux rejeux ont vérifié
+les 135 et 176 empreintes des manifestes ainsi que l'empreinte de la
+composition historique. Les trois laboratoires historiques ont été évalués
+sur archives. Les essais actifs se limitent aux requêtes fixes des
+fixtures WSGI sur boucle locale et à Chromium isolé sur réponses en mémoire.
+
+### Unités de mesure
+
+- Les archives HTTP sont notées par origine, méthode et chemin exact, requête
+  comprise lorsqu'elle existe. Le rappel est la part des 33 couples
+  échantillonnés qui ont reçu une réponse, indépendamment du statut. La
+  sous-population `configured` exprime la configuration déclarée. Pour mesurer
+  la présence réelle, il manque le statut indépendant des sorties hors
+  référentiel et l'exposition exacte de plusieurs routes.
+- Les réponses WSGI sont notées contre le statut et le défi d'authentification
+  attendus. La capture statique en mémoire note séparément chaque référence
+  vérifiable par triplet source, destination et provenance. Les témoins
+  négatifs restent dans les mesures HTTP et sont isolés du score d'extraction.
+- Le DOM est noté sur les liens exacts restitués par le worker. L'API est
+  évaluée séparément comme déclaration OpenAPI, référence JS, appel observé
+  au navigateur et échange HTTP. Une déclaration seule ne prouve pas l'appel.
+- La précision vaut TP/(TP+FP) sur le périmètre étiqueté. Un dénominateur
+  vide ou une vérité terrain insuffisante donne « n. m. ». Le réseau historique
+  vérifie le plan de ports explicite et sa restitution. Il ne fournit pas un
+  référentiel d'inventaire TCP. Le score de technologies porte sur les noms
+  probables ou confirmés et distingue installation et déclaration de version.
+
+### Matrice quantitative
+
+| Environnement | HTTP | DOM et API | Réseau | Technologies M2.7.1 |
+| --- | --- | --- | --- | --- |
+| Juice Shop, archive | 7/11 (63,6 %), 4 omissions, 27 reçus ambigus | 0 navigation, couverture DOM/API n. m. | 1/1 couple TCP prévu observé ouvert | Rappel 2/3, précision 2/2. Express omis |
+| crAPI, archive | 5/11 (45,5 %), 6 omissions, 27 reçus ambigus | 0 navigation, couverture DOM/API n. m. | 1/1 couple TCP prévu observé ouvert | Rappel 3/3, précision 3/3. OpenResty et nginx désignent la distribution et son cœur |
+| DVWA, archive | 5/11 (45,5 %), 6 omissions, 6/6 témoins répondent 404 | 0 navigation, couverture DOM/API n. m. | 1/1 couple TCP prévu observé ouvert | Rappel 2/2, précision 2/2 |
+| Portail WSGI | 5/5 contrats et 2/2 références HTML par répétition | DOM et API n. m. | 3/3 listeners ouverts sur boucle locale puis fermés par Python | n. m. |
+| SPA WSGI | 5/5 contrats par répétition, dont 1 shell générique témoin. 1/1 référence HTML et 1/1 référence JS | DOM 1/1 et API 1/1 dans le worker isolé par Python. Aucun lien DOM émis par la capture statique du JSON | 3/3 listeners ouverts sur boucle locale puis fermés par Python | n. m. |
+| Catalogue REST WSGI | 5/5 contrats et 1/1 référence HTML par répétition | API 1/1 opération déclarée et extraite. Deux réponses API du contrat observées, dont un 401. DOM n. m. | 3/3 listeners ouverts sur boucle locale puis fermés par Python | n. m. |
+
+Résultats stables sous Python 3.12 et 3.14. HTTP WSGI **90/90 contrats**
+sur les deux versions, dont **18/18 témoins**. Les 36 références
+statiques positives sur 36 attendues sont les seules émises depuis les
+sources positives. Précision et rappel de cette extraction de fixture à
+100 %. Le témoin SPA fait aussi émettre la référence au script de son shell.
+Ce lien figure réellement dans la réponse. L'empreinte de contenu égale à
+celle de la racine identifie l'ambiguïté sur l'existence de la route. Les
+deux 401 restent `authentication_required`. Le rendu isolé n'effectue
+aucune navigation vers le lien DOM. Il médie exactement trois offres
+document/script/fetch et crée zéro ticket HTTP de mission. Le profil REST
+protégé est exercé par requête fixe. Le document OpenAPI n'y fait pas référence.
+
+Chaque bras contextuel historique retrouve **17/33 (51,5 %)** couples échantillonnés
+et **10/14 (71,4 %)** couples configurés. Il reçoit **6/15** témoins absents,
+tous 404. M2.7 compte 50 couples répondus hors référentiel et témoins.
+M2.7.1 en compte 107. La précision de présence ne peut pas être établie.
+Le graphe DVWA porte les six 404 témoins comme `observed`, état de réception
+HTTP. En M2.7.1, la vue contexte/carte relie les **54/54** reçus génériques
+au ledger et aux nœuds. L'index W6 contient **31** reçus de découverte et
+**0/102** reçus d'énumération, conformément à sa portée.
+Le compteur d'ambiguïtés compte les classifications produites dans
+l'archive. M2.7 ne fournit pas les mêmes classifications génériques.
+
+Technologies sur le référentiel commun aux deux campagnes, **2/7 → 6/7**
+(28,6 % → 85,7 %). Avec OpenResty inclus selon la référence M2.7.1, **7/8**
+(87,5 %, précision 7/7 sur ce panel). Trois des quatre versions installées
+de référence sont retrouvées, Apache, PHP et OpenResty. La version jQuery de
+référence est déclarée, et l'archive ne fournit pas de version Angular
+installée indépendante pour noter la valeur détectée.
+
+### Localisation et niveau de confiance
+
+| Signal | Stade constaté | Attribution et preuve restante |
+| --- | --- | --- |
+| 2 omissions Juice Shop | Extraction JS avant sélection | **Démontré** sur les octets conservés. Les deux littéraux sont dans un token au-delà de la limite. La méthode GET de `/api/Products` reste indéterminée. |
+| 2 omissions `robots.txt` | Sélection, avant ticket | **Démontré** par `candidate_budget`. Les autres bras historiques ont répondu 200. |
+| 4 assets et 1 route serveur | Aucun candidat exact ni reçu | **Indéterminé**. Les captures disponibles ne délimitent pas découverte, exposition et rétention. Il faut la réponse source, son statut de complétude et des liens de provenance jusqu'au plan. |
+| 3 feuilles crAPI | Pas de candidat exact | **Indéterminé**. Les préfixes prouvent la configuration de routage. Une référence indépendante par méthode et feuille manque avant de chiffrer un défaut. |
+| 4 chemins DVWA | Pas de candidat après la frontière de connexion | **Probable** que la frontière réduise l'observabilité. Le besoin d'identité par chemin reste **indéterminé**. Il faut un référentiel d'exposition par rôle et les preuves de redirection. |
+| 54 réponses génériques et 6 témoins 404 | Classification puis projection | **Démontré**. Les preuves détaillées distinguent les réponses et leur nature. Le nœud `observed` seul perd cette information pour le lecteur. |
+| Lien SPA absent en capture statique du JSON | Classificateur, avant cartographie | **Démontré**. Le JSON de données est `non_html`. Le rendu génère le lien attendu, séparément de l'offre réseau API. |
+| Express non émis | Fingerprinting | **Démontré** au stade de la sortie. La cause amont reste **indéterminée**. Il manque une trace des indices éligibles, retenus ou rejetés par règle et reçu. |
+
+### Coûts disponibles
+
+| Composant ou phase | Mesures |
+| --- | --- |
+| Réseau historique, trois bras | 43,00 → 53,58 s pour trois couples. Comptage de paquets indisponible |
+| Collecte historique | 36,78 → 36,86 s. En M2.7.1, 31 tickets et 10 premières réponses du référentiel |
+| Énumération historique | 50,57 → 198,55 s. En M2.7.1, 102 tickets dont six contrôles, et sept premières réponses. Gobuster ajoute zéro première réponse aux trois essais M2.7.1. Ce comptage chronologique ne prouve pas l'effet d'une suppression |
+| Cartes initiale et finale, fingerprinting | 1,15 → 1,66 s pour les deux cartes, 0,23 → 0,38 s pour le fingerprinting |
+| Mission historique, trois bras | 135,03 → 300,39 s et 76 → 133 tickets. CPU enfants 1,179 → 2,159 s. Maximum des pics RSS individuels observés 70 484 → 70 536 Kio |
+| HTTP WSGI isolé | Médianes de cinq échanges 6,18–7,19 ms. CPU par répétition 7,20–17,04 ms et pic RSS du processus 34 632–38 148 Kio |
+| Capture statique des fixtures | Médianes de cinq réponses 0,20–0,96 ms écoulées et 0,20–0,97 ms CPU. Trois répétitions par cellule |
+| DOM/API SPA isolés | 8,04 s en 3.12 et 7,78 s en 3.14, CPU agrégé 1,63–1,65 s, pic RSS observé par `time` 50 564–56 972 Kio. Démarrage et fermeture compris |
+
+Les durées de phase sont celles des archives. Les lecteurs hors ligne
+exposent séparément temps écoulé et CPU par composant. Les intervalles entre
+marqueurs de fin d'adaptateurs ne mesurent pas leurs durées natives. Les
+pics de processus et les octets de réponse conservés ne représentent ni
+la mémoire cumulée de la mission ni le trafic physique.
+Sur les deux rejeux M2.7.1, les lecteurs prennent 6–8 ms pour le réseau,
+65–182 ms pour le fingerprinting, 118–710 ms pour l'énumération et
+330–1 358 ms pour la vue carte/contexte. Le banc complet, contrôles
+d'intégrité inclus, s'exécute en 11,32–13,39 s avec 78 564–81 076 Kio de
+pic RSS. Ces durées sont descriptives et n'estiment pas un p95.
+
+### Corrections proposées pour M4.3c, soumises à validation
+
+1. **P1 — Restituer la nature de l'observation à côté de `observed`.** Préparer
+   les assertions sur les 54 cas ambigus et les six témoins 404. Conserver
+   l'identifiant du reçu, le résultat agrégé et la projection historique.
+2. **P1 — Instrumenter les écarts avant de toucher à la sélection.** Tracer
+   par phase la référence bornée, la décision et son motif, le ticket et le
+   reçu, puis le nœud. Enregistrer début et fin monotones par adaptateur,
+   attente, temps CPU et pic RSS avec leur périmètre. Le journal privé doit
+   permettre une réconciliation des totaux même en cas d'interruption.
+3. **P2 — Compléter les référentiels et les diagnostics d'extraction.** Sur
+   fixtures dédiées, figer l'accès par méthode et rôle, des coquilles
+   génériques et des routes réellement absentes. Compter les tokens bornés
+   et les indices du fingerprinting par motif, avec références de preuve
+   expurgées. Évaluer le gain sur un jeu réservé avant tout changement.
+
+Pour accepter une correction de restitution, conserver les états partiels,
+les rapprochements de reçus et le périmètre W6, et vérifier que les 54 cas
+ambigus et les six témoins 404 ont un libellé distinct de la présence
+attestée. L'instrumentation doit rendre chaque écart attribuable à un stade
+ou porter un motif d'indétermination. Les sorties déterministes et les
+contrôles de périmètre, budget et arrêt servent de tests de non-régression.
+
+Restent non qualifiés la campagne active des trois piles historiques,
+leur reset, l'inventaire TCP, les comptes et sessions, le coût natif par
+adaptateur et la couverture API/DOM historique. L'extension du corpus et
+les corrections produit attendent validation.
+
+### Reproduction
+
+```bash
+umask 077
+sortie=$(mktemp -d data/qualification/m43ab.XXXXXX)
+.venv/bin/python -B -m benchmarks.recon_v2.coverage \
+  --archives .argos/qualifications > "$sortie/coverage.json"
+.venv/bin/python -B -m benchmarks.recon_v2.qualify_baseline > "$sortie/fixtures.json"
+```
+
+Rejouer avec Python 3.12 et 3.14. Le test opt-in
+`test_recon_v2_spa_dom_and_api_match_reference` dans
+[`test_web_browser_isolation.py`](../../tests/test_web_browser_isolation.py)
+utilise l'installation existante et les variables documentées par
+[W4.1](WEB_BROWSER_WORKER.md). Les journaux, mesures et résultats détaillés
+restent dans le dossier privé ignoré `data/qualification/m43ab.*`.
+
+Les deux suites régulières sur l'hôte passent avec 1 475 réussites et 122
+ignorés par Python. Le test Chromium est ignoré dans ces suites et réussit
+sous les deux versions lorsqu'il est activé séparément. Le premier essai
+3.14 dans le bac à sable a été interrompu après un blocage AnyIO. Son
+journal partiel est conservé. Ruff, formatage, Pyright, liens locaux et
+`git diff --check` passent.

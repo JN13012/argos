@@ -1,6 +1,6 @@
 # Argos — Roadmap de référence
 
-État du dépôt vérifié le 27 novembre 2026. Cette page porte les statuts et la
+État du dépôt vérifié le 28 novembre 2026. Cette page porte les statuts et la
 priorité active. Le [scope](SCOPE.md) décrit le périmètre produit ; le
 [plan web](WEB_PENTEST_PLAN.md) organise la réalisation ; le
 [catalogue](WEB_CAPABILITIES.md) définit les capacités et preuves à construire.
@@ -13,9 +13,14 @@ M4.1 a préparé le corpus et M4.2a a reproduit le diagnostic sur archives.
 M4.2b reste une qualification partielle sur fixtures bénignes et archives.
 M4.2c a vérifié le parcours CLI SPA avec son état partiel et ajouté une vue
 de restitution de l'incertitude. M4.2d consolide ces résultats et traite les
-délimitations JavaScript ambiguës. L'intégration à main attend validation.
-La campagne active des trois laboratoires historiques et les coûts natifs
-par adaptateur restent non qualifiés. Le Skill Engine est reporté.
+délimitations JavaScript ambiguës. M4.1–M4.2d sont intégrés à `main` au
+commit `98228f2`, avec [CI verte](https://github.com/JN13012/argos/actions/runs/46148360775).
+[M4.3a/b](RECON_V2.md#m43ab--qualification-quantitative-de-la-couverture)
+propose une baseline et un diagnostic soumis à validation sur
+`feat/m4-recon-coverage`. M4.3c attend cette validation. La campagne active
+des trois laboratoires historiques, l'inventaire TCP actif, les sessions
+authentifiées et les coûts natifs par adaptateur restent non qualifiés.
+Le Skill Engine est reporté.
 
 Première offre : **pentest web/API autonome, boîte noire externe depuis le CLI**.
 La mission commence avec une URL ou un domaine, sans compte ni documentation.
