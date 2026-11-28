@@ -91,6 +91,15 @@ sont figées : une nouvelle requête ne modifie pas une ancienne carte.
 Une source réseau encore mutable peut invalider sa relecture après modification.
 Les empreintes ne protègent pas contre un administrateur réécrivant toute la base.
 
+`map-report` fournit `http_response_observations` en plus du graphe vérifié.
+Chaque entrée lie une méthode, un statut, une classification, un reçu et
+son empreinte à la ressource et à l'opération. `not_found` s'applique au
+reçu 404 ou 410. `response_received` atteste la réception. Plusieurs
+réponses divergentes peuvent partager un nœud sans fusionner leurs
+classifications. Avec `--context-run-id`, la suspicion de réponse générique
+est portée par le reçu que le ledger classe. Le graphe stocké et
+`map-query` conservent leur projection d'origine.
+
 `map-document` accepte seulement un JSON OpenAPI/Swagger fourni explicitement,
 avec URL de base dans le scope existant. Le dépôt normalisé est lié à la mission,
 à sa configuration et au SHA-256 du fichier initial. Le fichier brut n'est pas

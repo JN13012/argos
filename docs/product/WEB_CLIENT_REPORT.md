@@ -212,10 +212,13 @@ python -m argos recon map-report --run-id UUID_CARTE --context-run-id UUID_CONTE
 La vue exige deux exécutions vérifiables de la même mission. Elle restitue
 l'état et la raison de chaque candidat, avec les reçus que lui attribue le
 ledger. Un lien vers la carte exige un reçu identique et un nœud portant sa
-preuve. Les candidats sans lien restent visibles. Un état cartographique
-`observed` atteste un échange, et la classification
-`generic_response_suspected` reste attachée à cet échange. Les cartes
-historiques et le format d'index W6 restent stables.
+preuve. `candidate_traces` indique la carte de référence, les sources de
+la décision, la réservation lorsqu'elle existe et le lien vers l'opération.
+Les candidats écartés, les demandes sans ticket et les reçus hors de
+l'instantané restent visibles. `http_response_observations` affiche
+`generic_response_suspected` ou `not_found` au niveau du reçu concerné,
+même si le nœud d'origine est `observed`. Les cartes historiques et le
+format d'index W6 restent stables.
 
 ## Consulter un reçu
 

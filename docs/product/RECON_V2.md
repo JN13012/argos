@@ -628,3 +628,86 @@ sous les deux versions lorsqu'il est activé séparément. Le premier essai
 3.14 dans le bac à sable a été interrompu après un blocage AnyIO. Son
 journal partiel est conservé. Ruff, formatage, Pyright, liens locaux et
 `git diff --check` passent.
+
+## M4.3c — Restitution et traçabilité
+
+Base `f017b9d`. M4.3a/b est validé comme qualification partielle.
+Les stratégies, budgets, outils, signatures et contrôles d'arrêt sont
+ceux de cette base. Les essais de M4.3c sont des lectures d'archives et
+des tests sur échanges synthétiques en mémoire.
+
+### Contrat de restitution
+
+La vue `map-report` porte une classification par reçu. Les 404 et 410
+sont `not_found`. Avec le contexte explicite, la classification
+`generic_response_suspected` s'applique au reçu exact classé par le ledger.
+Les autres réponses sont `response_received`. La méthode, le statut et
+les liens de preuve restent consultables pour chaque échange, même si
+plusieurs reçus partagent une ressource et une opération. Le graphe
+archivé continue de se vérifier selon son format d'origine.
+
+Le plan vérifié rattache la base de la décision à une carte de référence,
+avec les identifiants de sources et de nœuds lorsqu'ils existent. La vue
+relie chaque candidat à ses requêtes à partir du ledger, puis vérifie
+mission, URL, méthode, empreinte de reçu et réservation. Elle relie la
+ressource et l'opération lorsque le reçu exact figure dans la carte
+consultée. Les cas sans référence exploitable, sans ticket, sans reçu ou
+hors de l'instantané restent explicites. L'index W6 garde sa portée.
+
+### Résultats avant et après
+
+| Dimension | Avant | Après |
+| --- | --- | --- |
+| Couverture historique HTTP | 17/33 couples examinés, 10/14 configurés, 16 omissions | Identique sur les deux archives contextuelles |
+| Précision de restitution, génériques M2.7.1 | 54/54 dans le ledger, 0/54 classés par reçu dans la vue carte | 54/54 classés et liés par reçu. Aucun classement générique supplémentaire |
+| Précision de restitution, témoins DVWA | 6/6 statuts 404 dans les reçus, 0/6 classés par reçu dans la vue carte | 6/6 classés `not_found` dans chacun des deux bras. 28 réponses 404 classées par bras, dont ces six témoins |
+| Fiabilité de la chaîne, M2.7.1 | Ledger et liens de carte disponibles séparément du plan et de la réservation | 249 décisions restituées. 127 références de requête dans les traces, 127 réservations vérifiées et 127 liaisons à une opération |
+| Performance de la vue combinée, M2.7.1 | 1,241 / 0,515 / 0,347 s | 1,408 / 0,511 / 0,431 s, respectivement Juice Shop, crAPI et DVWA |
+
+Les durées sont deux relevés descriptifs sur les mêmes entrées en
+Python 3.14, sans estimation de dispersion. Les deux rejeux vérifient
+les 311 empreintes et conservent les scores, les phases et coûts archivés,
+ainsi que les 31 reçus W6 de découverte et les 102 reçus d'énumération hors
+de cet index. La précision de présence sur les sorties historiques hors
+référentiel reste indéterminée. Les mesures historiques DOM, API, inventaire
+TCP actif, sessions et coûts natifs n'ont pas de nouveaux dénominateurs.
+
+Le [complément indépendant](../../benchmarks/recon_v2/reliability_reference.json)
+décrit les couples méthode/visibilité/préconditions là où cette distinction
+change le verdict. Pour `/api/Products`, seule la méthode POST est attestée
+par la source, sous garde d'autorisation. Le GET demeure un échantillon
+historique indéterminé. Le cas synthétique `schedule` vérifie trois reçus
+404, 410 et 200 sur une même opération cartographiée, ainsi que l'expurgation
+des valeurs de requête. Le cas `shell` vérifie la classification générique,
+la décision sans requête et le refus d'une empreinte incohérente.
+
+### Diagnostic ciblé et M4.3d
+
+- **Express.** Le banc relit les 58 reçus HTTP d'entrée du fingerprinting
+  M2.7.1 sur Juice Shop. Les 58 contiennent un bundle, un bundle est limité,
+  et aucun ne contient d'indice Express. L'absence est donc localisée
+  avant corrélation pour le flux HTTP enregistré. Les en-têtes bruts
+  manquent pour distinguer suppression à la source et filtrage par règle.
+- **Douze omissions sans candidat.** Les 31 captures de découverte
+  conservées en M2.7.1 comprennent deux captures limitées côté parser,
+  toutes deux sur Juice Shop. Aucune n'indique un corps incomplet.
+  L'absence de capture sur les autres reçus ne permet pas de conclure
+  sur les sources manquantes ni de relier une limite à une omission.
+- **Priorité M4.3d.** Figer des témoins bénins dont la méthode, la visibilité
+  et le rôle sont indépendamment attestés. Pour Express, tester les motifs
+  « en-tête absent », « en-tête écarté par la règle » et « indice retenu »
+  sans conserver de valeur brute. Pour les routes encore indéterminées,
+  relever uniquement la complétude et la provenance des sources candidates.
+  Le coût individuel des outils exige des marques de début et de fin
+  au point d'exécution avant toute attribution causale.
+
+Reproduction avec `python -B -m benchmarks.recon_v2.coverage --archives
+.argos/qualifications` en Python 3.12 et 3.14. Consulter les deux modes de
+`map-report` et les [tests synthétiques](../../tests/test_application_mapping.py).
+Les résultats détaillés restent dans le dossier privé `data/qualification/m43c.*`.
+
+Sur l'hôte, les suites régulières passent avec **1 476 réussites et 122
+ignorés** sous Python 3.12 et 3.14. Ruff, formatage, Pyright, liens locaux
+et `git diff --check` passent. Les deux modes de `map-report` ont été
+exercés sur la base DVWA archivée. Les essais hôte optionnels de réseau
+et de navigateur restent hors de cette validation.

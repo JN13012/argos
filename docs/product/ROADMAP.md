@@ -16,10 +16,11 @@ de restitution de l'incertitude. M4.2d consolide ces résultats et traite les
 délimitations JavaScript ambiguës. M4.1–M4.2d sont intégrés à `main` au
 commit `98228f2`, avec [CI verte](https://github.com/JN13012/argos/actions/runs/46148360775).
 [M4.3a/b](RECON_V2.md#m43ab--qualification-quantitative-de-la-couverture)
-propose une baseline et un diagnostic soumis à validation sur
-`feat/m4-recon-coverage`. M4.3c attend cette validation. La campagne active
-des trois laboratoires historiques, l'inventaire TCP actif, les sessions
-authentifiées et les coûts natifs par adaptateur restent non qualifiés.
+est validé comme qualification partielle. [M4.3c](RECON_V2.md#m43c--restitution-et-traçabilité)
+ajoute la classification par reçu et la traçabilité du plan vers la carte
+sur `feat/m4-recon-coverage`. Les résultats attendent validation avant M4.3d.
+La campagne active des trois laboratoires historiques, l'inventaire TCP actif,
+les sessions authentifiées et les coûts natifs par adaptateur restent non qualifiés.
 Le Skill Engine est reporté.
 
 Première offre : **pentest web/API autonome, boîte noire externe depuis le CLI**.
