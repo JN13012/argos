@@ -101,6 +101,11 @@ configurées en lecture seule. Le [lot M3.5.9](../product/M359_WORKFLOW_QUALIFIC
 documente la mesure initiale. Les corrections de restitution et de reprise
 figurent dans le [lot M3.5.10](../product/M3510_WORKFLOW_RELIABILITY.md).
 
+L'[audit M4.3d.0-A](OBSERVABILITY_LIFECYCLE_AUDIT.md) examine les
+transactions et les données traversées par les outils. La
+[conception M4.3d.0-B](OBSERVABILITY_LIFECYCLE.md) propose une lecture
+commune et un cycle de vie local. L'ADR 0008 fixe les arbitrages validés.
+
 ## Cible autonome
 
 ```text
