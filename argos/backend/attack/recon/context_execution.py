@@ -476,6 +476,11 @@ def run_context(
 
 
 def context_report(database, run_id):
+    return context_report_with_plan(database, run_id)[0]
+
+
+def context_report_with_plan(database, run_id):
+    """Return the verified plan already read while verifying the context."""
     with ReconStore(database, readonly=True) as archive:
         value = archive.get(run_id)
     if value.get("kind") != "context_run" or value.get("ruleset") != RULESET:
@@ -491,7 +496,7 @@ def context_report(database, run_id):
         current[key] != value.get(key) for key in current
     ):
         raise WebIntegrityError("Context coverage differs from verified receipts")
-    return dict(value, **current) if value["status"] == "running" else value
+    return (dict(value, **current) if value["status"] == "running" else value), plan
 
 
 def recover_context(database, run_id):

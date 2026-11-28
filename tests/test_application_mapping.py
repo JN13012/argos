@@ -1,6 +1,7 @@
 """Known application fixtures and independent assertions; oracle stays test-only."""
 
 import json
+from pathlib import Path
 from unittest.mock import patch
 from uuid import UUID
 
@@ -20,6 +21,11 @@ from argos.backend.attack.web.transport import HTTPExchange
 from argos.backend.core.mission_store import MissionStore
 
 from test_web_runtime import setup as setup
+
+REFERENCE = (
+    Path(__file__).resolve().parents[1]
+    / "benchmarks/recon_v2/reliability_reference.json"
+)
 
 
 def collect_responses(setup, responses):
@@ -398,8 +404,10 @@ def test_context_view_links_uncertain_receipt_without_rewriting_graph(setup):
     value = map_application(r.database, mid)
     source = next(s for s in value["sources"] if s["kind"] == "http")
     entry = {
+        "candidate_id": "selected",
         "state": "examined",
         "outcome": "generic_response_suspected",
+        "http_status": 200,
         "evidence": [{"id": source["id"], "sha256": source["sha256"]}],
     }
     ctx = {
@@ -409,15 +417,47 @@ def test_context_view_links_uncertain_receipt_without_rewriting_graph(setup):
         "reason": "coverage_partial",
         "ledger": [
             entry,
-            {"state": "not_examined", "outcome": "unknown", "evidence": []},
+            {
+                "candidate_id": "skipped",
+                "state": "not_examined",
+                "outcome": "unknown",
+                "evidence": [],
+            },
         ],
     }
+    candidate = dict(
+        id="selected",
+        method="GET",
+        url="http://target/shell",
+        decision="selected",
+        basis="map_reference",
+        evidence=[source["source_id"]],
+        map_nodes=[],
+    )
+    plan = dict(
+        id="plan",
+        map_run_id=value["id"],
+        selection={
+            "candidates": [
+                candidate,
+                dict(candidate, id="skipped", decision="candidate_budget"),
+            ]
+        },
+    )
     before = r.database.read_bytes()
     with patch(
-        "argos.backend.attack.recon.mapping_context.context_report", return_value=ctx
+        "argos.backend.attack.recon.mapping_context.context_report_with_plan",
+        return_value=(ctx, plan),
     ):
         view = application_context_report(
             r.database, UUID(value["id"]), UUID(ctx["id"])
+        )
+        responses = view.pop("http_response_observations")
+        assert len(responses) == 1
+        expected = json.loads(REFERENCE.read_text())["synthetic"]["shell"][0]
+        assert all(
+            responses[0][key] == expected[key]
+            for key in ("method", "http_status", "classification")
         )
         projected = view.pop("contextual_observations")
         assert view == value
@@ -434,10 +474,53 @@ def test_context_view_links_uncertain_receipt_without_rewriting_graph(setup):
         )
         assert projected["ledger"][1]["map_links"] == []
         assert projected["ledger"][1]["outcome"] == "unknown"
+        trace, skipped = projected["candidate_traces"]
+        assert trace["reference_source_ids"] == [source["source_id"]]
+        assert skipped["decision"] == "candidate_budget" and skipped["requests"] == []
+        req = trace["requests"][0]
+        assert req["request_id"] == source["id"]
+        assert req["receipt_sha256"] == source["sha256"]
+        assert req["map_operation_id"] == responses[0]["operation_id"]
+        with WebStore(r.database, readonly=True) as store:
+            ticket = store.ticket(UUID(source["id"]))
+        assert ticket is not None
+        assert req["reservation_sha256"] == ticket["reservation_sha256"]
         entry["evidence"][0]["sha256"] = "0" * 64
-        with pytest.raises(WebIntegrityError, match="differs from map source"):
+        with pytest.raises(WebIntegrityError, match="differs from verified candidate"):
             application_context_report(r.database, UUID(value["id"]), UUID(ctx["id"]))
         ctx["mission_id"] = "other"
         with pytest.raises(ValueError, match="same mission"):
             application_context_report(r.database, UUID(value["id"]), UUID(ctx["id"]))
     assert r.database.read_bytes() == before
+
+
+def test_map_response_semantics_follow_each_receipt_on_one_operation(setup):
+    from argos.backend.attack.recon.mapping_context import application_map_report
+
+    runtime, mid, worker = collect_responses(
+        setup,
+        [
+            ("/schedule?rev=private-one", "text/plain", b"unknown", (), 404),
+            ("/schedule?rev=private-two", "text/plain", b"gone", (), 410),
+            ("/schedule?rev=private-three", "text/plain", b"published", (), 200),
+        ],
+    )
+    graph = map_application(runtime.database, mid)
+    before = runtime.database.read_bytes()
+    view = application_map_report(runtime.database, UUID(graph["id"]))
+    observations = view.pop("http_response_observations")
+    assert view == graph and runtime.database.read_bytes() == before
+    assert len(worker.calls) == len(observations) == 3
+    assert {item["node_id"] for item in observations} == {
+        node(graph, "resource", "http://target/schedule")["id"]
+    }
+    assert {item["operation_id"] for item in observations} == {
+        node(graph, "http_operation", ["http://target/schedule", "GET"])["id"]
+    }
+    expected = json.loads(REFERENCE.read_text())["synthetic"]["schedule"]
+    fields = ("method", "http_status", "classification")
+    assert {tuple(item[key] for key in fields) for item in observations} == {
+        tuple(item[key] for key in fields) for item in expected
+    }
+    assert len({item["request_id"] for item in observations}) == 3
+    assert "private-" not in canonical(observations)

@@ -20,7 +20,6 @@ from argos.backend.core.policy import Action
 from argos.backend.core.scope import TargetScope
 
 from .application_mapping import (
-    application_report,
     import_document,
     map_application,
     query_application,
@@ -28,7 +27,7 @@ from .application_mapping import (
 from .context_execution import context_report, recover_context, run_context
 from .context_plan import create_plan, plan_report
 from .fingerprint import fingerprint, fingerprint_report
-from .mapping_context import application_context_report
+from .mapping_context import application_context_report, application_map_report
 from .network import network_report, run_network
 from .pipeline import run_pipeline
 from .store import ReconStore
@@ -312,7 +311,7 @@ def dispatch(args):
         value = (
             application_context_report(path, args.run_id, args.context_run_id)
             if args.context_run_id
-            else application_report(path, args.run_id)
+            else application_map_report(path, args.run_id)
         )
         emit(value, True)
         return 0

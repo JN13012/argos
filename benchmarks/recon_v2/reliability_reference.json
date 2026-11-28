@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "historical": [
+    {
+      "application": "juice",
+      "path": "/api/Products",
+      "method": "GET",
+      "visibility": "unknown",
+      "preconditions": "unknown",
+      "basis": "M2.7 and M2.7.1 fixture sampling method. The source excerpt attests POST only."
+    },
+    {
+      "application": "juice",
+      "path": "/api/Products",
+      "method": "POST",
+      "visibility": "source_only",
+      "preconditions": "authorization_guard",
+      "basis": "m27/juice-source-reference.json. No POST replay."
+    },
+    {
+      "application": "juice",
+      "path": "/rest/products/search",
+      "method": "GET",
+      "visibility": "archive_bundle_literal",
+      "preconditions": "anonymous_access_unknown",
+      "basis": "m27/juice-source-reference.json and m271/juice-main.js."
+    },
+    {
+      "application": "crapi",
+      "path": "/identity/health_check",
+      "method": "GET",
+      "visibility": "proxy_prefix_only",
+      "preconditions": "leaf_exposure_unknown",
+      "basis": "m27/crapi-routing-reference.conf."
+    },
+    {
+      "application": "dvwa",
+      "path": "/security.php",
+      "method": "GET",
+      "visibility": "unknown",
+      "preconditions": "role_requirement_unknown",
+      "basis": "m271/dvwa-reference.json. The archived trial stops at the login boundary."
+    }
+  ],
+  "synthetic": {
+    "schedule": [
+      {
+        "method": "GET",
+        "variant": "private-one",
+        "visibility": "absent_in_revision",
+        "preconditions": "anonymous",
+        "http_status": 404,
+        "classification": "not_found"
+      },
+      {
+        "method": "GET",
+        "variant": "private-two",
+        "visibility": "removed_revision",
+        "preconditions": "anonymous",
+        "http_status": 410,
+        "classification": "not_found"
+      },
+      {
+        "method": "GET",
+        "variant": "private-three",
+        "visibility": "explicit_request",
+        "preconditions": "anonymous",
+        "http_status": 200,
+        "classification": "response_received"
+      }
+    ],
+    "shell": [
+      {
+        "method": "GET",
+        "visibility": "indeterminate_under_shell",
+        "preconditions": "anonymous",
+        "http_status": 200,
+        "classification": "generic_response_suspected"
+      }
+    ]
+  }
+}

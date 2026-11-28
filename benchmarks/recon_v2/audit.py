@@ -128,6 +128,7 @@ def audit_trial(root: Path, lab: str, suffix: str, expected: set[str]) -> dict:
         UUID(mapping["id"]),
         UUID(enumeration["id"]),
     )
+    responses = combined.pop("http_response_observations")
     context = combined.pop("contextual_observations")
     ledger = [
         {key: value for key, value in entry.items() if key != "map_links"}
@@ -164,6 +165,27 @@ def audit_trial(root: Path, lab: str, suffix: str, expected: set[str]) -> dict:
             "web_summary",
             lambda: summary(store, UUID(phases["collection"]["id"]), details=True),
         )
+        express_inputs = None
+        if lab == "juice":
+            express_inputs = Counter(
+                selected_receipts=len(fingerprint["http_ids"]),
+                without_bundle=0,
+                limited_bundle=0,
+                with_express_indicator=0,
+            )
+            for rid in fingerprint["http_ids"]:
+                proof = store.evidence(UUID(rid))
+                if proof is None:
+                    raise ValueError("Missing fingerprint input receipt")
+                technology = proof["response"].get("technology")
+                if technology is None:
+                    express_inputs["without_bundle"] += 1
+                    continue
+                express_inputs["limited_bundle"] += bool(technology["limited"])
+                express_inputs["with_express_indicator"] += any(
+                    signal["technology"] == "express"
+                    for signal in technology["signals"]
+                )
     index = timed("w6_evidence_index", evidence_index, web)
     timed("w6_coverage", coverage_export, web)
     timed("w6_findings", findings_export, web)
@@ -259,7 +281,10 @@ def audit_trial(root: Path, lab: str, suffix: str, expected: set[str]) -> dict:
         offline_reader_seconds=timings,
         offline_reader_cpu_seconds=cpu_timings,
         contextual_projection=dict(
-            ledger_entries=len(ledger), generic_links=generic_links
+            ledger_entries=len(ledger),
+            generic_links=generic_links,
+            response_observations=responses,
+            candidate_traces=context["candidate_traces"],
         ),
         network=dict(
             coverage=network["coverage"],
@@ -295,6 +320,18 @@ def audit_trial(root: Path, lab: str, suffix: str, expected: set[str]) -> dict:
             coverage=None,
         ),
         omissions=omissions,
+        omission_diagnostics=dict(
+            receipts=len(rows),
+            discovery_captures=len(captures),
+            parser_limited=sum(c["public"]["parser_limited"] for c in captures),
+            incomplete_bodies=sum(
+                c.get("analysis", {}).get("body_complete") is False for c in captures
+            ),
+            capture_completeness_unrecorded=sum(
+                "body_complete" not in c.get("analysis", {}) for c in captures
+            ),
+            express_http_inputs=express_inputs,
+        ),
         generic=generic,
     )
 
