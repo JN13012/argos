@@ -14,6 +14,7 @@ from uuid import uuid4
 import pytest
 from argos.backend.attack.web.browser import BrowserInstallation, BrowserWorker
 from argos.backend.attack.web.transport import HTTPExchange
+from benchmarks.recon_v2.coverage import ORIGIN, fixture_response
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("ARGOS_TEST_BROWSER") != "1",
@@ -67,6 +68,31 @@ def test_real_browser_executes_js_loads_script_and_observes_api(browser):
     assert all(e["state"] == "supplied" for e in result.events)
     assert "canary" not in json.dumps(result.summary())
     assert result.profile["limits"]["tasks"] == 256
+
+
+def test_recon_v2_spa_dom_and_api_match_reference(browser):
+    # The rendered link and the API request are independent observations.
+    expected = {
+        ORIGIN + "/": ("/", "document"),
+        ORIGIN + "/app.js": ("/app.js", "script"),
+        ORIGIN + "/api/cards": ("/api/cards", "fetch"),
+    }
+    observed = []
+
+    def mediator(request):
+        assert request.method == "GET" and request.url in expected
+        path, resource = expected[request.url]
+        observed.append((request.url, request.resource))
+        assert request.resource == resource
+        return fixture_response("spa", path, request.method)
+
+    result = browser.navigate(ORIGIN + "/", mediator=mediator, active=lambda: True)
+
+    assert result.state == "observed" and not result.limited
+    assert observed == [(url, resource) for url, (_, resource) in expected.items()]
+    assert result.links == (ORIGIN + "/cards/blue",)
+    assert len(result.events) == len(expected)
+    assert all(event["state"] == "supplied" for event in result.events)
 
 
 def test_real_browser_blocks_egress_post_ws_service_worker_and_native_udp(browser):
