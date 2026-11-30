@@ -303,3 +303,139 @@ def test_abrupt_exit_before_publish_can_be_retried(store):
         verify(workspace, identifier, restore_into="after-crash")["state"]
         == State.RESTORE_TESTED
     )
+
+
+@pytest.mark.parametrize("boundary", ["before_publish", "after_publish"])
+@pytest.mark.parametrize("operation", ["capture", "restore"])
+def test_reconcile_real_process_exit_at_publication(store, boundary, operation):
+    import subprocess
+
+    source, workspace, path = store
+    data = _spec([("data/test.sqlite", "sqlite", "data")])
+    request = Request.parse(data)
+    if operation == "restore":
+        identifier = capture(workspace, {"data": source}, request, encoding="plain")[
+            "manifest_id"
+        ]
+    else:
+        identifier = ""
+    script = """
+import json, os, sys
+from pathlib import Path
+from argos.backend.core.lifecycle import archive
+workspace, source, declaration, operation, boundary, identifier = sys.argv[1:]
+rename = archive._rename
+def crash(root, old, new, fd):
+    if not new.startswith(("package-", "isolated-")):
+        return rename(root, old, new, fd)
+    if boundary == "after_publish":
+        rename(root, old, new, fd)
+    os._exit(74)
+archive._rename = crash
+if operation == "capture":
+    request = archive.Request.parse(json.loads(declaration))
+    archive.capture(Path(workspace), {"data": Path(source)}, request, encoding="plain")
+else:
+    archive.verify(Path(workspace), identifier, restore_into="crashed")
+"""
+    original = path.read_bytes()
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-c",
+            script,
+            str(workspace),
+            str(source),
+            json.dumps(data),
+            operation,
+            boundary,
+            identifier,
+        ],
+        timeout=20,
+        check=False,
+        capture_output=True,
+    )
+    assert result.returncode == 74
+    if operation == "capture":
+        published = list(workspace.glob("package-*"))
+        if boundary == "before_publish":
+            assert not published
+            assert (
+                capture(workspace, {"data": source}, request, encoding="plain")["state"]
+                == State.CREATED
+            )
+        else:
+            assert len(published) == 1
+            identifier = published[0].name.removeprefix("package-")
+            assert not (workspace / "catalog" / identifier).exists()
+            receipt = archive.reconcile(workspace, identifier)
+            assert receipt["state"] == State.VERIFIED
+            assert archive.reconcile(workspace, identifier) == receipt
+    elif boundary == "before_publish":
+        assert not (workspace / "isolated-crashed").exists()
+        assert (
+            verify(workspace, identifier, restore_into="crashed")["state"]
+            == State.RESTORE_TESTED
+        )
+    else:
+        restored = workspace / "isolated-crashed" / "data" / path.name
+        info = restored.stat()
+        receipt = archive.reconcile(workspace, identifier, restore_into="crashed")
+        assert receipt["state"] == State.RESTORE_TESTED
+        assert (
+            archive.reconcile(workspace, identifier, restore_into="crashed") == receipt
+        )
+        assert restored.stat().st_ino == info.st_ino
+        assert restored.read_bytes() == original
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("boundary", ["before_receipt_rename", "after_receipt_rename"])
+def test_reconcile_after_receipt_interruption(store, boundary, monkeypatch):
+    source, workspace, _ = store
+    request = Request.parse(_spec([("data/test.sqlite", "sqlite", "data")]))
+    identifier = capture(workspace, {"data": source}, request, encoding="plain")[
+        "manifest_id"
+    ]
+    original = archive._rename
+
+    def fail(root, old, new, fd):
+        if old.startswith(".receipt-"):
+            if boundary == "after_receipt_rename":
+                original(root, old, new, fd)
+            raise OSError(errno.ENOSPC, "receipt persistence")
+        original(root, old, new, fd)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(archive, "_rename", fail)
+        with pytest.raises(OSError):
+            verify(workspace, identifier, restore_into="once")
+    assert (workspace / "isolated-once").exists()
+    receipt = archive.reconcile(workspace, identifier, restore_into="once")
+    assert archive.reconcile(workspace, identifier, restore_into="once") == receipt
+    folder = workspace / "catalog" / identifier
+    entries = [json.loads(path.read_bytes()) for path in folder.glob("*.json")]
+    assert entries.count(receipt) == 1
+
+
+def test_concurrent_reconciliation_and_corrupt_restoration(store):
+    from concurrent.futures import ThreadPoolExecutor
+
+    source, workspace, _ = store
+    request = Request.parse(_spec([("data/test.sqlite", "sqlite", "data")]))
+    identifier = capture(workspace, {"data": source}, request, encoding="gzip")[
+        "manifest_id"
+    ]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        statuses = list(
+            pool.map(lambda _: archive.reconcile(workspace, identifier), range(8))
+        )
+    assert all(status == statuses[0] for status in statuses)
+    verify(workspace, identifier, restore_into="modified")
+    path = workspace / "isolated-modified/data/test.sqlite"
+    path.chmod(0o600)
+    path.write_bytes(b"x" * path.stat().st_size)
+    path.chmod(0o400)
+    with pytest.raises(Unavailable, match="restored_fingerprint"):
+        archive.reconcile(workspace, identifier, restore_into="modified")

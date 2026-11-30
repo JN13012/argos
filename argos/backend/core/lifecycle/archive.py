@@ -480,6 +480,9 @@ def _stage(root: int) -> Iterator[tuple[str, int]]:
         except (Exception, KeyboardInterrupt):
             # Recording can itself fail when the filesystem is full. A hidden
             # stage without a completed manifest remains incomplete.
+            current = _info(root, name)
+            if current is None or not os.path.samestat(current, os.fstat(fd)):
+                raise
             with suppress(OSError, ValueError):
                 with _new(fd, Path("failure.json")) as receipt:
                     receipt.write(
@@ -508,19 +511,45 @@ def _status(
     operation: str,
     destination: str | None = None,
 ) -> dict:
-    stamp = datetime.now(UTC).isoformat()
-    result = {
+    binding = {
         "schema_version": 1,
         "manifest_id": identifier,
         "state": state,
-        "recorded_at": stamp,
         "operation": operation,
         "destination": destination,
     }
-    path = Path("catalog", identifier, uuid4().hex + ".json")
-    with _new(root, path, parents=True) as receipt:
-        receipt.write(_json(result))
+    result = {**binding, "recorded_at": datetime.now(UTC).isoformat()}
+    name = (uuid4().hex if state == State.FAILED else fingerprint(binding)) + ".json"
+    temporary = ".receipt-" + uuid4().hex
+    with _parents(root, Path("catalog", identifier)) as catalog:
+        if _info(catalog, name) is not None:
+            return _read_status(catalog, name, binding)
+        try:
+            with _new(catalog, Path(temporary)) as receipt:
+                receipt.write(_json(result))
+            fd = _open_at(catalog, Path(temporary), _READ)
+            try:
+                _rename(catalog, temporary, name, fd)
+            finally:
+                os.close(fd)
+        except FileExistsError:
+            with suppress(FileNotFoundError):
+                os.unlink(temporary, dir_fd=catalog)
+            return _read_status(catalog, name, binding)
     return result
+
+
+def _read_status(directory: int, name: str, binding: dict) -> dict:
+    with _existing(directory, Path(name), 2048) as source:
+        raw = source.read(2049)
+    receipt = _fields(json.loads(raw), {*binding, "recorded_at"})
+    if (
+        raw != _json(receipt)
+        or any(receipt[key] != value for key, value in binding.items())
+        or datetime.fromisoformat(receipt["recorded_at"]).utcoffset() is None
+    ):
+        raise Unavailable("archive_receipt_inconsistent")
+    return receipt
 
 
 def _manifest(package: int, identifier: str) -> Manifest:
@@ -766,8 +795,74 @@ def verify(
         )
 
 
+def _restored_files(directory: int, manifest: Manifest) -> None:
+    expected: dict[Path, set[str]] = {Path(): {"manifest.json"}}
+    for piece in manifest.pieces:
+        path = Path(piece.path)
+        while path != Path():
+            expected.setdefault(path.parent, set()).add(path.name)
+            path = path.parent
+    for parent, names in expected.items():
+        with _directory(directory, parent) as fd:
+            if set(os.listdir(fd)) != names:
+                raise Unavailable("archive_restored_tree_differs")
+            if stat.S_IMODE(os.fstat(fd).st_mode) != 0o500:
+                raise Unavailable("archive_restored_permissions_differ")
+    for file, piece in zip(manifest.request.files, manifest.pieces, strict=True):
+        with _existing(directory, Path(file.path), piece.size) as source:
+            if stat.S_IMODE(os.fstat(source.fileno()).st_mode) != 0o400:
+                raise Unavailable("archive_restored_permissions_differ")
+            if _copy(source, None, piece.size) != (piece.size, piece.sha256):
+                raise Unavailable("archive_restored_fingerprint_differs")
+            if file.format == "sqlite":
+                _sqlite_verify(source)
+
+
+def reconcile(
+    workspace: Path, identifier: str, *, restore_into: str | None = None
+) -> dict:
+    """Recover a receipt for an existing publication without creating another copy."""
+    if restore_into is None:
+        return verify(workspace, identifier)
+    identifier = _hash(identifier)
+    destination = "isolated-" + _slug(restore_into)
+    with _root(workspace) as root:
+        with _directory(root, Path("package-" + identifier)) as package:
+            manifest = _manifest(package, identifier)
+        if (
+            manifest.request.kind == Kind.LOGICAL
+            or manifest.request.closure != "declared_complete"
+        ):
+            raise Unavailable("archive_restore_indeterminate")
+        with _directory(root, Path(destination)) as restored:
+            recorded = _manifest(restored, identifier)
+            try:
+                _restored_files(restored, recorded)
+            except (OSError, ValueError, sqlite3.Error):
+                with suppress(OSError, ValueError):
+                    _status(
+                        root,
+                        identifier,
+                        State.FAILED,
+                        operation="restore",
+                        destination=destination,
+                    )
+                raise
+        return _status(
+            root,
+            identifier,
+            State.RESTORE_TESTED,
+            operation="restore",
+            destination=destination,
+        )
+
+
 def _discard(root: int, name: str, stage: int) -> None:
     """Discard a successful private verification scratch by descriptor."""
+    if not os.path.samestat(
+        os.stat(name, dir_fd=root, follow_symlinks=False), os.fstat(stage)
+    ):
+        raise Unavailable("archive_stage_changed")
     for child in os.listdir(stage):
         info = _info(stage, child)
         if info is not None and stat.S_ISDIR(info.st_mode):

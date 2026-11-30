@@ -14,6 +14,7 @@ from argos.backend.core.lifecycle.archive import (
     Request,
     capture,
     export_inventory,
+    reconcile,
     verify,
 )
 from argos.backend.core.lifecycle.inventory import inspect
@@ -22,7 +23,7 @@ from argos.data_paths import data_home
 
 
 def add_archive_commands(commands: argparse._SubParsersAction) -> None:
-    for action in ("capture", "export", "verify", "restore"):
+    for action in ("capture", "export", "verify", "restore", "reconcile"):
         parser = commands.add_parser(
             f"archive-{action}", help=f"Local lifecycle archive {action}"
         )
@@ -33,7 +34,7 @@ def add_archive_commands(commands: argparse._SubParsersAction) -> None:
             type=Path,
             help="Existing private workspace for packages and isolated copies",
         )
-        if action in ("verify", "restore"):
+        if action in ("verify", "restore", "reconcile"):
             parser.add_argument(
                 "--id", required=True, help="Expected SHA-256 identity of the package"
             )
@@ -41,9 +42,9 @@ def add_archive_commands(commands: argparse._SubParsersAction) -> None:
             parser.add_argument(
                 "--encoding", choices=("plain", "gzip"), default="plain"
             )
-        if action == "restore":
+        if action in ("restore", "reconcile"):
             parser.add_argument(
-                "--into", required=True, help="New isolated directory label"
+                "--into", required=action == "restore", help="Isolated directory label"
             )
         elif action == "capture":
             parser.add_argument(
@@ -110,6 +111,8 @@ def execute_archive(args: argparse.Namespace) -> int:
                 snapshot.document(),
                 encoding=args.encoding,
             )
+        elif args.action == "data_archive_reconcile":
+            outcome = reconcile(workspace, args.id, restore_into=args.into)
         else:
             outcome = verify(
                 workspace, args.id, restore_into=getattr(args, "into", None)
