@@ -8,7 +8,9 @@ Les statuts de livraison sont dans la [roadmap](../product/ROADMAP.md).
 Le [rapport C.1](OBSERVABILITY_C1_QUALIFICATION.md) porte la qualification
 de la lecture fédérée et la première mesure de coût. Le [dossier E](OBSERVABILITY_E_QUALIFICATION.md)
 décrit les commandes d’archive, les vérifications de restauration et
-les limites observées du pilote SQLite par mission.
+les limites observées du pilote SQLite par mission. Le
+[bilan F](OBSERVABILITY_F_QUALIFICATION.md) consigne les contrôles de
+réconciliation et la recommandation de maintenir SQLite partagé.
 
 ## Frontières et flux
 
