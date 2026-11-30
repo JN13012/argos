@@ -9,7 +9,12 @@ décisions techniques restent dans les ADR et les statuts dans la roadmap.
 | --- | --- | --- |
 | [ARTEX — Architecture, composants et cycle de vie](references/artex/README.md) | [`becc47a58fa8859274a9fcd5cd9e599173f5445b`](https://github.com/BaaRai/ARTEX/commit/becc47a58fa8859274a9fcd5cd9e599173f5445b), AGPL-3.0 | Étude R&D.1 et consolidation R&D.1.1 validées. |
 | [Strix — Architecture, composants et cycle de vie](references/strix/README.md) | [`aa66dc203809235d11a3d117a9f8d524a1d741ee`](https://github.com/usestrix/strix/commit/aa66dc203809235d11a3d117a9f8d524a1d741ee), Apache-2.0 | Étude R&D.2 validée sur le plan documentaire. |
-| [Hermes Agent — Architecture, composants et cycle de vie](references/hermes/README.md) | [`3408c521e7f27cf40785dcf46a26e35142b26c02`](https://github.com/NousResearch/hermes-agent/commit/3408c521e7f27cf40785dcf46a26e35142b26c02), MIT | Étude R&D.3 pour validation avant R&D.4 — Comparaison globale. |
+| [Hermes Agent — Architecture, composants et cycle de vie](references/hermes/README.md) | [`3408c521e7f27cf40785dcf46a26e35142b26c02`](https://github.com/NousResearch/hermes-agent/commit/3408c521e7f27cf40785dcf46a26e35142b26c02), MIT | Étude R&D.3 validée sur le plan documentaire. |
+
+## Synthèse
+
+- [R&D.4 — Comparaison globale](synthesis/COMPARISON.md). Matrice des
+  quatre projets, compromis pour Argos et questions ouvertes avant R&D.5.
 
 [Index documentaire](../README.md) · [Roadmap](../product/ROADMAP.md) ·
 [ADR 0008](../architecture/adr/0008-observability-lifecycle.md)
