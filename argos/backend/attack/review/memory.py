@@ -108,6 +108,11 @@ class MemoryEngine:
         return connection
 
     def _read(self, connection):
+        return self.read_chain(connection, self.uid, self.mission_id)
+
+    @staticmethod
+    def read_chain(connection, uid: int, mission_id: str):
+        """Verify a chain already bound to a scoped read-only connection."""
         events, records, captures = [], {}, {}
         forgotten_groups = set()
         focus = None
@@ -122,8 +127,8 @@ class MemoryEngine:
                     or event["sequence"] != sequence
                     or event["previous_sha256"] != previous
                     or event["version"] != VERSION
-                    or event["uid"] != self.uid
-                    or event["mission_id"] != self.mission_id
+                    or event["uid"] != uid
+                    or event["mission_id"] != mission_id
                     or canonical(event) != raw
                     or digest(event) != sha
                 ):
@@ -162,7 +167,7 @@ class MemoryEngine:
             head = connection.execute(
                 "SELECT version,uid,mission_id,count,sha256 FROM memory_head WHERE id=1"
             ).fetchall()
-            if head != [(VERSION, self.uid, self.mission_id, len(events), previous)]:
+            if head != [(VERSION, uid, mission_id, len(events), previous)]:
                 raise JournalIntegrityError("Memory checkpoint or identity differs")
         except (KeyError, TypeError, json.JSONDecodeError) as error:
             raise JournalIntegrityError("Invalid memory record") from error
