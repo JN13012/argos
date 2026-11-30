@@ -60,6 +60,11 @@ emploie le même résolveur.
 
 ## Migration et restauration
 
+Le [contrat de cycle de vie](../architecture/OBSERVABILITY_LIFECYCLE.md#compatibilité-migration-et-retour-arrière)
+porte la compatibilité des writers, le paquet inter-domaines et la
+restauration sur copies à qualifier en E/F. La procédure et le bilan
+ci-dessous gardent le périmètre de la migration locale M3.5-C.1.
+
 | Origine | Copie sous `data/` |
 | --- | --- |
 | `~/.local/share/argos/ollama/{runtime,models}` | `ollama/{runtime,models}` |

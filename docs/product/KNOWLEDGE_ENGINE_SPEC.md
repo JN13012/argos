@@ -996,6 +996,14 @@ l’intégration figurent dans le [bilan M3.5.8](M358_KNOWLEDGE_CONSOLIDATION.md
 
 ## Dépendances et choix à valider
 
+L’inventaire D relève les versions de corpus citées et les références
+qui les protègent. La restauration E vérifie que les citations promises
+résolvent le même passage et la même version. Les
+[contrats de cycle de vie](../architecture/OBSERVABILITY_LIFECYCLE.md#contrats-dinventaire-et-dopération)
+portent la fermeture et les états d’indisponibilité. Le
+[contrat consultatif](../architecture/adr/0007-consultative-context.md)
+porte leur usage dans le contexte.
+
 La poursuite du pilote exige des jugements indépendants de support sur
 des documents à plusieurs passages, puis une nouvelle mesure des verdicts.
 Le partage organisationnel, les mises à jour concurrentes de plusieurs

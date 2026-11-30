@@ -1,7 +1,7 @@
 # M4.3d.0-B — Observabilité, audit et cycle de vie des données
 
 **Architecture validée.** Ce document fixe le contrat de conception
-et les portes de qualification. L’[audit de l’existant](OBSERVABILITY_LIFECYCLE_AUDIT.md)
+et les portes de qualification consolidés en R&D.7. L’[audit de l’existant](OBSERVABILITY_LIFECYCLE_AUDIT.md)
 établit les sources canoniques, les limites et les changements envisagés.
 L’[ADR accepté](adr/0008-observability-lifecycle.md) porte les arbitrages.
 Les statuts de livraison sont dans la [roadmap](../product/ROADMAP.md).
@@ -75,6 +75,14 @@ adaptateur métier n’est introduite. Le couplage déjà constaté dans
 MissionStore constitue une dette distincte du pilote.
 
 ## Contrats de données
+
+La vérification distingue la pièce (occurrence, portée, empreinte,
+génération, vérificateur et résolution), l’effet métier et l’export
+lié au snapshot. Les lecteurs propriétaires attestent leurs invariants.
+Une empreinte vérifie l’intégrité relativement à une référence de
+confiance. L’effet conserve le verdict de son oracle. Une référence
+indisponible, incohérente ou historique non attestée reste explicite.
+L’export peut être obsolète ou incomplet. [Contrat W6](../product/WEB_CLIENT_REPORT.md)
 
 ### Événement v1
 
@@ -161,6 +169,17 @@ de la tâche. Une panne de persistance des faits obligatoires remonte au
 propriétaire avec ses mécanismes existants de dégradation et de reprise.
 Les faits déjà enregistrés restent consultables même si une vue échoue.
 
+| Moment où la persistance obligatoire échoue | Conduite attendue |
+| --- | --- |
+| Avant l’écriture préalable à un effet | Refuser l’admission et signaler l’indisponibilité sur le canal opérateur disponible. |
+| Après un effet possible, avec commit indéterminé | Arrêter la voie concernée, signaler les inconnues et refuser un succès terminal non attesté. Réconcilier après rétablissement, sans rejeu implicite. |
+| Après commit, avant accusé ou projection | Relire état et reçu par leur identité. Republier la projection de façon idempotente. |
+| Échec d’une projection ou d’un diagnostic facultatif | Préserver les faits commis et signaler l’indisponibilité au consommateur. |
+
+Le diagnostic opérateur est minimal et expurgé. Sa disponibilité est
+distincte de celle de l’audit durable. Les portes E/F couvrent notamment
+disque plein, lecture seule, erreur d’IO, contention et deux reprises.
+
 Par défaut, la projection contient des codes, identifiants et empreintes
 de preuve déjà autorisées. Arguments exacts, paramètres, valeurs de query,
 en-têtes, corps, prompts, stderr et chemins clients restent dans leur
@@ -191,9 +210,12 @@ avec et sans activation.
 
 ## Stockage et cycle de vie
 
-La première tranche conserve les bases et frontières transactionnelles
-existantes. Le pilote de séparation physique vient en E, sur copies et
-missions synthétiques nouvelles. Un répertoire privé par mission isole
+Les bases SQLite et frontières transactionnelles existantes restent
+la référence. Le pilote de séparation physique vient en E, sur copies et
+missions synthétiques nouvelles. Le schéma représente cette hypothèse.
+La topologie est arbitrée après F sur résultats équivalents, notamment
+en contention, coût des auxiliaires et restauration sélective. Évaluer
+les optimisations locales avant toute bascule. Un répertoire privé par mission isole
 la manipulation opérationnelle d’une mission sur disque. L’isolation
 entre utilisateurs exige aussi les contrôles d’identité et d’accès.
 Le catalogue global ne contient aucun secret, cible détaillée ou contenu
@@ -208,7 +230,7 @@ ARGOS_DATA_HOME/
 │   ├── <uuid>/
 │   │   ├── mission.sqlite3        État, preuves SQL, audit et mesures liées
 │   │   └── artifacts/             Fichiers bornés et référencés si présents
-│   └── missions.sqlite3          Base historique accessible pendant compatibilité
+│   └── missions.sqlite3          Base actuelle de référence
 ├── qualification/, backups/     Archives protégées, manifestes et sauvegardes
 ├── memory/, knowledge/            Stockages existants par UID ou collection
 ├── skills/, learning/, profiles/  Zones existantes
@@ -231,7 +253,11 @@ hors racines autorisées.
 - **Entrée d’inventaire.** ID opaque, racine autorisée, chemin relatif,
   classe, appartenance/UID, état, dernière activité métier, taille
   logique et allouée, format/version, identifiants de mission et de
-  sauvegarde, état de vérification et références. Les liens et fichiers
+  sauvegarde, état de vérification et références. Relever le propriétaire
+  métier, le schéma, la génération ou la tête, le dernier writer attesté
+  avec sa source, et deux verdicts de compatibilité, lecture et écriture,
+  pour les versions examinées. Déclarer le périmètre et le motif des
+  inconnues. Les liens et fichiers
   SQLite auxiliaires comptent dans la description. L’activité inconnue
   bloque le nettoyage. Un orphelin est un candidat à examiner quand
   l’inventaire des dépendances est incomplet.
@@ -243,10 +269,10 @@ hors racines autorisées.
 - **Épingle.** Objet, raison, auteur, moment et, si justifié, événement
   de résolution. Les politiques par classe et épingles sont des
   métadonnées d’autorité, séparées du catalogue reconstructible. Elles
-  doivent être sauvegardées et restaurées. Proposer en D un manifeste
-  privé par espace local, écrit sous verrou et remplacé atomiquement,
-  puis qualifier une base dédiée seulement si les accès concurrents
-  l’exigent.
+  doivent être sauvegardées et restaurées. Le manifeste privé par espace
+  local reste un candidat. En D, inventaire et simulation lisent les
+  protections disponibles. Leur persistance relève d’une opération
+  distincte.
 - **Plan versionné.** Identité, auteur, racines et génération d’inventaire,
   version de politique, entrées candidates, dépendances bloquantes,
   état actif/protégé, tailles estimées, effets et SHA-256 canonique.
@@ -284,6 +310,12 @@ Le catalogue de sauvegardes distingue `created`, `verified`,
 empreinte du manifeste. Planification, destination, chiffrement et clé
 de restauration relèvent du profil opérateur. La présence d’une copie
 sur le même volume ne démontre pas la survie à la perte de ce volume.
+Le mainteneur du domaine atteste identité et dépendances. L’opérateur
+approuve le périmètre et porte la garde des copies et des clés. Pour une
+copie hors du périmètre de confiance local, qualifier une protection
+chiffrée et une garde de clé séparée avant de l’annoncer restaurable dans
+ce profil. Tester les oublis Memory au rétablissement. Une copie dont les
+oublis restent à concilier est maintenue hors usage de Memory.
 
 ### Politique de conservation à valider
 
@@ -309,6 +341,23 @@ suppression d’un objet persistant utile doit rester une opération
 manuelle. Les cas impossibles à classer sont protégés jusqu’à examen.
 
 ## Compatibilité, migration et retour arrière
+
+D inventorie sans mutation. Une compatibilité d’écriture inconnue ou
+une divergence bloque la réouverture en écriture et le retrait. L’ancien
+processus utilise une copie vérifiée en lecture seule, séparée de la
+génération récente. La protection dépend d’une barrière d’ouverture
+effective à éprouver en E/F avec les binaires concernés et les accès
+concurrents. Un marqueur coopératif seul ne fournit pas cette barrière.
+
+E/F éprouve sur copies quatre cas de retour pré-C.2. Le corpus couvre
+l’écrêtage HTTP global après plus de 1 000 refus répartis sur deux missions, ancienne
+finalisation HTTP sans mesure, snapshot Recon modifié sans nouvelle
+révision et création d’un run Recon sans tête. Revenir au lecteur courant
+après chaque cas. Le label `post_retention` ne suffit pas à établir la
+complétude. Sans référence fiable, elle reste indéterminée. La mesure
+HTTP absente n’identifie pas à elle seule son writer. En Recon, vérifier
+snapshot, révisions et tête et signaler les runs dont l’historique reste
+non attesté. [Analyse statique](../research/references/artex/OBSERVABILITY_LIFECYCLE.md#retour-aux-writers-pré-c2)
 
 1. **Déclarer les sources.** Partir de la cartographie
    [M3.5-C.1](../product/M351_DATA_ARCHITECTURE.md). Ajouter par racine
@@ -379,41 +428,52 @@ reprise sans nouveau moteur de mémoire.
 
 ## Portes de qualification proposées
 
-Les seuils suivants sont des critères à valider avant C/F. Mesurer sur
-hôte de référence documenté avec le même corpus, quotas et versions, en
-séparant froid/chaud. Publier les résultats, le taux d’inconnus et les
-échecs, avec au moins 30 répétitions pour un p95 de performance.
+Les critères fonctionnels s’appliquent au périmètre annoncé. Les cibles
+chiffrées de performance restent des hypothèses à valider en F. Mesurer
+sur hôte documenté avec mêmes corpus, quotas, versions et garanties.
+Consigner ressources du superviseur et de l’arbre natif, VRAM résidente
+et de pointe si applicable, espace de pointe et contention. Fixer budgets
+absolus, gain minimal et protocole après le pilote de mesure et avant
+la comparaison décisionnelle.
+
+Les 30 répétitions de référence permettent une description du p95. En
+rang empirique supérieur le p95 est alors la 29e valeur. Avec des
+observations indépendantes continues et stationnaires, le maximum reste
+sous le vrai p95 avec une probabilité de `0,95^30`, environ 21,5 %.
+Dimensionner la campagne selon la dispersion et l’incertitude requise.
+Séparer froid et chaud, alterner les candidats, publier effectifs,
+échecs et timeouts avec leur dénominateur, et préciser censure et
+dépendances. Rapporter l’intervalle ou les limites d’inférence.
+L’arbitrage reste ouvert si l’incertitude traverse la porte convenue.
 
 | Dimension | Critère vérifiable |
 | --- | --- |
-| Événements obligatoires | 100 % des transitions attendues sur refus, succès, annulation, interruption et panne disque. Un événement manquant ou dupliqué dans le périmètre qualifié échoue. Forcer plus de 1 000 refus répartis entre deux missions et vérifier l’intégralité des nouveaux refus. |
+| Événements obligatoires | 100 % des transitions attendues sur refus, succès, annulation, interruption et panne disque. Un événement manquant ou dupliqué dans le périmètre qualifié échoue. La conduite sur erreur distingue un état indéterminé d’un fait durable. Forcer plus de 1 000 refus répartis entre deux missions et vérifier l’intégralité des nouveaux refus. |
 | Références et cohérence | 100 % des références déclarées vérifiées sont résolues et revalidées. Remplacement d’empreinte, inversion de tentative et association inter-mission sont refusés. État, autorisation et reçu restent cohérents sur tous les cas. |
 | Confidentialité et isolation | Zéro canari dans audit exporté, métriques, debug, erreurs et vues non autorisées. Zéro ouverture hors racine ou lecture croisée sur fixtures d’UID, liens, collisions et permissions. |
 | Récupération | Injecter une coupure avant, pendant et après les commits et la bascule. Aucune perte de fait obligatoire déjà commis, aucun lancement implicite et aucun état terminal sans son reçu ou motif attesté. Comparer les lectures après deux reprises. |
 | Suppression | Zéro mutation en simulation et zéro retrait sans autorisation liée à un plan encore valide. Les actifs, interrompus, protégés, référencés et dépendances inconnues bloquent tous. Tester pression disque et restauration sur copie. |
 | Compatibilité | 311 empreintes historiques conformes et parité des sorties de contrôle M3.5.10/M4.3c sur les mêmes archives. Les champs absents restent explicitement indisponibles. Tester les chemins explicites en lecture et rollback. |
 | Coût de base | Cible de départ à négocier, p95 de durée et médiane CPU au plus +10 % sur traces obligatoires, pic RSS au plus +32 Mio par processus. Enregistrer octets par événement, croissance par mission et surcoût DEBUG/TRACE séparément. |
-| Échelle | Charger 10 000 missions synthétiques et 1 million de références d’événement, avec une mission volumineuse à part. Obtenir une page de 100 dossiers en p95 ≤ 250 ms à chaud, reconstruire l’index sans altérer les sources, et relever p95 à froid, mémoire, fichiers ouverts et espace par mission. |
+| Échelle | Charger 10 000 missions synthétiques et 1 million de références d’événement, avec une mission volumineuse à part. Évaluer la cible provisoire pour 100 dossiers à chaud (p95 ≤ 250 ms). Reconstruire l’index sans altérer les sources, et relever p95 à froid, mémoire, fichiers ouverts et espace par mission. |
 | Réutilisation | Deux adaptateurs de familles différentes, Web/Pentest et revue consultative, passent le contrat commun avec leurs propres extensions. L’ajout de la seconde famille ne crée aucun nouveau store d’audit complet ni dépendance Core vers son domaine. |
 
 ## Séquencement et validation humaine
 
-| Lot | Livraison et porte |
-| --- | --- |
-| A et B | Audit et architecture validés. Les règles et seuils d’exploitation restent soumis aux portes de qualification. |
-| C.1 | Lecture commune de deux producteurs et tests de parité sur archives. Valider schéma v1 et expurgation avant d’écrire de nouveaux événements. |
-| C.1.1 | [Qualification des performances](OBSERVABILITY_C11_PERFORMANCE.md) sur sorties équivalentes et parcours continu sur archive quiescente. |
-| C.2 | [Qualification locale de la persistance](OBSERVABILITY_C2_QUALIFICATION.md) des refus HTTP, des révisions Recon et des mesures de supervision. F reprend la qualification de charge et les limites de mesure native. |
-| D | Inventaire, dépendances, épingles et simulateur en lecture seule. Les opérations destructrices et l’automatisation de caches constituent une autorisation séparée. |
-| E | Archive/import sur copies, tests de restauration et petit pilote de séparation physique. La migration large dépend de la preuve de parité et du retour arrière. |
-| F | Qualification transversale, échelle, revue humaine et éventuel retrait des chemins remplacés. La qualification individuelle des outils peut reprendre après validation des fondations. |
+La [roadmap](../product/ROADMAP.md#séquence-de-consolidation-pentest) fixe
+l’ordre des lots. Le [lot Recon V2](../product/RECON_V2.md#m43d0--observabilité-et-cycle-de-vie)
+porte leurs livrables et critères de sortie. Le mainteneur prépare le
+dossier reproductible. L’opérateur atteste la garde des données.
+Le responsable produit accepte sur revue technique. L’opérateur valide
+également la portée et la durée des traces, les accès, les exceptions
+de conservation et les engagements applicables aux données client.
+La qualification W8
+ajoute une revue indépendante selon le
+[plan Web](../product/WEB_PENTEST_PLAN.md#évaluation-et-portes-de-sortie).
 
-Réserver C.2 et D à des chantiers indépendants après C.1. La validation de
-C.1.1 précède la reprise de C.2. Partager les
-tests de manifestes de D avec E sans confondre simulation et bascule.
-Les décisions humaines portent sur la validation de l’ADR, la durée et la
-portée des traces, les quotas et seuils de référence, l’accès aux données
-privées, la garde des sauvegardes et des ancrages, les engagements clients,
-la sémantique de purge Memory, les exceptions de conservation et la
-bascule du stockage. Toute suppression d’un original ou d’un ancien
-mécanisme exige une validation distincte après qualification.
+Une référence indépendante gardée hors base peut couvrir la substitution
+d’une ancienne copie intérieurement valide si cette menace est retenue.
+Le choix du support, de la signature éventuelle et de la rotation dépend
+du modèle de menace et des coûts d’exploitation. Une bascule, un retrait
+d’original ou une opération destructive exige une décision explicite
+distincte fondée sur les preuves du lot.

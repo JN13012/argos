@@ -103,8 +103,11 @@ figurent dans le [lot M3.5.10](../product/M3510_WORKFLOW_RELIABILITY.md).
 
 L'[audit M4.3d.0-A](OBSERVABILITY_LIFECYCLE_AUDIT.md) examine les
 transactions et les données traversées par les outils. La
-[conception M4.3d.0-B](OBSERVABILITY_LIFECYCLE.md) propose une lecture
-commune et un cycle de vie local. L'ADR 0008 fixe les arbitrages validés.
+[conception Observability & Data Lifecycle](OBSERVABILITY_LIFECYCLE.md)
+fixe le contrat de lecture fédérée et de cycle de vie local. C.1/C.2
+couvrent déjà des lectures et écritures sur leur périmètre qualifié.
+La [roadmap](../product/ROADMAP.md#objectif-et-prochaine-tâche) porte
+le statut des lots suivants.
 
 ## Cible autonome
 
@@ -125,10 +128,11 @@ du plan de mission complet restent à construire. Le worker réseau est intégr�
 en bibliothèque et qualifié localement ; le
 [pipeline de reconnaissance](../product/WEB_RECON.md) exerce désormais les vrais
 binaires Nmap, Gobuster et ffuf en laboratoire local. Sa qualification sur des
-cibles externes reste ouverte. Le choix
-d’un agent existant,
-dont Hermes, ou d’un moteur propre passe par une évaluation. Aucune brique
-adoptée ne peut contourner les permissions du runtime Argos.
+cibles externes reste ouverte. Argos garde son architecture indépendante
+et ses contrats typés. Les études de harness externes ont éclairé ces
+frontières. Le produit conserve son propre runtime, avec Ollama local
+pour la revue. Les responsabilités mises en œuvre et celles de la cible
+sont détaillées dans le [noyau agentique](AGENTIC_CORE.md).
 
 Une mission peut autoriser à l’avance plusieurs étapes : l’autonomie ne dépend
 pas d’une validation humaine de chaque appel. Les décisions hors mandat et les
@@ -177,6 +181,22 @@ d'arrêt restent déterministes. Une observation d'outil n'est pas encore un
 constat vérifié ; les conclusions du rapport doivent renvoyer aux preuves.
 
 ## Contrats et stockage
+
+L’[ADR 0008](adr/0008-observability-lifecycle.md) fixe l’autorité des
+données. Core porte les types et contrôles communs. Web, Recon, Pentest et
+revue possèdent leurs états, transactions et preuves. Les lecteurs du domaine
+vérifient ces faits. La fédération, W6 et l’API de consultation exposent des
+vues filtrées de leurs sources. Les exports et catalogues sont dérivés.
+Le CLI reste l’interface opérateur et l’API lit les sources explicitement
+autorisées. Le runtime vérifie le mandat indépendamment de la surface et du
+modèle.
+
+SQLite et les frontières transactionnelles actuelles restent la référence
+local-first. Web et Recon partagent par défaut la base de missions. Les
+journaux de revue, la mémoire par UID/mission et les collections Knowledge
+gardent leurs autorités et chemins. Les [chemins locaux et explicites](../product/M351_DATA_ARCHITECTURE.md#configuration-des-composants)
+restent pris en charge. Le [contrat de cycle de vie](OBSERVABILITY_LIFECYCLE.md#stockage-et-cycle-de-vie)
+détaille l’hypothèse de stockage par mission et les protections à qualifier.
 
 Les capacités métier restent appelables sans agent. L’orchestrateur adaptatif
 dépend du protocole typé `ReconExecutionManager`, pas d’une implémentation de

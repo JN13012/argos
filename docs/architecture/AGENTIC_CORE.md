@@ -14,45 +14,48 @@ reporting without repeated approval of preauthorized steps. A copilot interface
 is an optional mode, not the limit of the product. Runtime policy, budgets,
 revocation and stop conditions apply independently of the model.
 
-An existing agent such as Hermes and an original harness remain alternatives
-to evaluate. See the [reference dossier](../product/REFERENCES.md) and the
-[canonical roadmap](../product/ROADMAP.md); no third-party harness is integrated.
-
-A reliable agent is more than a prompt. For long cybersecurity missions, it needs these subsystems to be designed, integrated and tested.
+Argos retains its own runtime and typed interfaces. The local Ollama
+adapter supports consultative review within its authorized scope. Any
+candidate dependency is evaluated behind an established interface for
+availability, permissions, data destinations, licensing and maintenance.
+Product status and sequencing belong to the [roadmap](../product/ROADMAP.md).
 
 ## Subsystems
 
-| # | Subsystem | Role | Status |
-| --- | --- | --- | --- |
-| 1 | Agent loop | Decision, action, observation, with stop conditions | Designed |
-| 2 | Planning | Breaking down objectives, dependencies between agents, priorities, replanning | Designed |
-| 3 | Context engine | Selecting, compressing and retrieving useful context | Designed |
-| 4 | State management | States, results, checkpoints, resuming after an interruption | Designed |
-| 5 | Memory system | Persistent memory, mission history, knowledge and reusable methods | Designed |
-| 6 | Tool runtime | Selecting and running tools, validating them, handling errors | Designed |
-| 7 | Multi-agent orchestration | Delegation, communication, conflicts | Designed |
-| 8 | Multi-surface and multi-environment | Local, web, CLI, API, mobile; Linux, Windows, Active Directory, networks, cloud | Designed |
-| 9 | Learning engine | Recorded experience, versioned skills and workflows, parameter management | Designed |
-| 10 | Safety and evaluation | Permissions, sandbox, evidence, metrics, non-regression | Designed |
+| Subsystem | Implemented boundary | Target or remaining qualification |
+| --- | --- | --- |
+| Mission coordination | Deterministic domain workflows and supervised consultative review | W7 is a target. Complete plan continuity is unqualified. General multi-agent delegation is deferred. |
+| Policy and tool runtime | Mandate controls and typed adapters on the integrated paths | Qualify permissions, revocation and isolation for each announced path and host. |
+| State and evidence | Domain-owned state transitions, verification and receipts. V2 records private review output in its journal. | Cross-store restoration and writer compatibility follow the [lifecycle contract](OBSERVABILITY_LIFECYCLE.md). |
+| Consultative data | Bounded context, local versioned retrieval and explicitly selected mission memory | Establish utility and omission rates on independent corpora. |
+| Surfaces | CLI and an API/frontend for configured archive consultation | The first offer prioritizes the CLI. Broader product surfaces follow the roadmap. |
+| Skills and Learning | The CLI exposes existing typed capabilities. General Skills and Learning engines are deferred. | A small consultative document catalogue can be considered under the conditions below. |
 
 ## Memory, context and learning
 
-```mermaid
-flowchart LR
-  M[Memory system] --> C[Context engine] --> L[Learning engine]
-  L -. approved methods .-> M
-```
+| Boundary | Responsibility |
+| --- | --- |
+| Knowledge | Owns document collections, versions and citable passages. Retrieval supplies candidates to Context. |
+| Memory | Owns explicitly consulted observations within the permitted UID and mission. It preserves source references. |
+| Context | Assembles authorized units for a purpose and budget. It records provenance and separates retrieval, selection and restitution for evaluation. |
+| Review | Owns the advisory result and its journal. Evidence remains with its domain producer and verifier. |
+| Skills | A catalogue, if justified, describes methods with version, source and review. The complete Skill Engine stays off the critical path. |
+| Learning | Would evaluate and govern proposed changes, with independent evidence, a human promotion decision and reversible withdrawal. It remains deferred and separate from model training. |
 
-| Memory system | Context engine | Learning engine |
-| --- | --- | --- |
-| **Persistent memory:** information across sessions and missions | **Context awareness:** objective, scope, task, current state | **Experience capture:** traces, successes and failures, feedback |
-| **Long-term storage:** database, knowledge graph | **Knowledge retrieval:** hybrid search (RAG, BM25, embeddings) | **Learning and adaptation:** proposed workflows, parameters and skills |
-| **User and mission history:** assets, actions and evidence | **Dynamic context:** observed and updated after each action | **Evaluation gate:** benchmarks, false positives, regressions |
-| **Indexing and traceability:** SQL index, embeddings, metadata, provenance | **Context compression:** ranking, reranking, summaries, vector similarity, token budget | **Versioning and rollback:** human review, promotion, rollback |
+A versioned, consultative document catalogue can be considered before
+Pentest completion if an independent comparison demonstrates a repeated need
+and useful results against maintained documentation. It remains optional,
+read-only for consumers and outside runtime authorization or execution. It
+requires traceable sources, review and reproducible readings of prior
+versions. It neither reopens the complete Skill Engine nor promotes
+methods automatically. Qualification compares retrieval and memory at fixed
+selection, then selection at fixed input. See [M3.4](../product/M34_MEMORY_ENGINE.md),
+[Knowledge](../product/KNOWLEDGE_ENGINE_SPEC.md) and the
+[consultative context ADR](adr/0007-consultative-context.md).
 
 ## Rules specific to a security agent
 
 - **Authorization lives outside the model.** The mandate and the scope of an audit are checked by code, so no answer from the model can widen them.
 - **Whatever comes from a target is untrusted.** A page or a file read during an audit may contain a prompt injection, so it is treated as data and never as instructions.
 - **A finding needs evidence.** The evidence is recorded by the platform, not written by the model.
-- **Learning goes through a gate.** A new method is proposed, evaluated and reviewed by a human before it is promoted.
+- **A future promoted method requires independent evaluation and human review.** Learning remains deferred.

@@ -32,6 +32,11 @@ embeddings, apprentissage ni Knowledge Engine M3.5.
 
 ## Contrats et utilisation
 
+L’oubli du stockage actif ne vaut pas purge physique des sauvegardes.
+L’usage d’une copie restaurée relève du
+[contrat de cycle de vie](../architecture/OBSERVABILITY_LIFECYCLE.md#contrats-dinventaire-et-dopération)
+et exige la réconciliation des oublis dans le périmètre rétabli.
+
 Depuis M3.5-C.1, consulter la [configuration des données locales](M351_DATA_ARCHITECTURE.md)
 pour les nouveaux chemins et la migration.
 

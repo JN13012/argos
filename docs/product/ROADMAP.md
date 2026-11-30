@@ -1,6 +1,6 @@
 # Argos — Roadmap de référence
 
-État du dépôt vérifié le 28 novembre 2026. Cette page porte les statuts et la
+Consolidation documentaire R&D.7. Cette page porte les statuts et la
 priorité active. Le [scope](SCOPE.md) décrit le périmètre produit ; le
 [plan web](WEB_PENTEST_PLAN.md) organise la réalisation ; le
 [catalogue](WEB_CAPABILITIES.md) définit les capacités et preuves à construire.
@@ -8,34 +8,28 @@ Les documents des lots portent leurs tâches et bilans détaillés.
 
 ## Objectif et prochaine tâche
 
-**Priorité active — [Recon V2](RECON_V2.md).**
-M4.1 a préparé le corpus et M4.2a a reproduit le diagnostic sur archives.
-M4.2b reste une qualification partielle sur fixtures bénignes et archives.
-M4.2c a vérifié le parcours CLI SPA avec son état partiel et ajouté une vue
-de restitution de l'incertitude. M4.2d consolide ces résultats et traite les
-délimitations JavaScript ambiguës. M4.1–M4.2d sont intégrés à `main` au
-commit `98228f2`, avec [CI verte](https://github.com/JN13012/argos/actions/runs/46148360775).
+**Prochaine tâche de développement — [M4.3d.0-D](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie).**
+Livrer l’inventaire et la compatibilité en lecture seule. La
+[séquence de consolidation](#séquence-de-consolidation-pentest) fixe
+l’ordre, les dépendances et les écarts associés.
+
+[Recon V2](RECON_V2.md) a livré M4.1–M4.2d sur `main` au commit
+`98228f2`, avec [CI verte](https://github.com/JN13012/argos/actions/runs/46148360775).
 [M4.3a/b](RECON_V2.md#m43ab--qualification-quantitative-de-la-couverture)
 est validé comme qualification partielle. [M4.3c](RECON_V2.md#m43c--restitution-et-traçabilité)
 ajoute la classification par reçu et la traçabilité du plan vers la carte
-sur `feat/m4-recon-coverage`.
-**M4.3d.0-A/B** est validé sur le plan architectural avec
-[l’ADR 0008](../architecture/adr/0008-observability-lifecycle.md).
+sur `feat/m4-recon-coverage`. **M4.3d.0-A/B** est validé sur le plan
+architectural avec l’[ADR 0008](../architecture/adr/0008-observability-lifecycle.md).
 [C.1](../architecture/OBSERVABILITY_C1_QUALIFICATION.md) est validé
 fonctionnellement sur archives Pentest et Web.
-[C.1.1](../architecture/OBSERVABILITY_C11_PERFORMANCE.md) mesure le coût
-sur sorties équivalentes et supprime les relectures redondantes pour les
-exports continus sur archives. Première page et mémoire à grande échelle
-restent des limites de qualification reportées à F. C.1.1 est validé.
-[C.2](../architecture/OBSERVABILITY_C2_QUALIFICATION.md) conserve les
-futurs refus HTTP et les révisions Recon et rattache les mesures de
-supervision aux transactions propriétaires. La qualification locale
-est soumise à validation. F reprend le coût des écritures Recon et la
-couverture des métriques natives. Le cycle de vie et le pilote de
-stockage relèvent de D à F.
-La campagne active des trois laboratoires historiques, l'inventaire TCP actif,
-les sessions authentifiées et les coûts natifs par adaptateur restent non qualifiés.
-Le Skill Engine est reporté.
+[C.1.1](../architecture/OBSERVABILITY_C11_PERFORMANCE.md) est validé
+sur sorties équivalentes. [C.2](../architecture/OBSERVABILITY_C2_QUALIFICATION.md)
+est validé fonctionnellement sur son périmètre testé, pour les refus HTTP,
+les révisions Recon et les mesures de supervision couvertes. F reprend
+le surcoût d’écriture Recon, la première page et la mémoire à grande
+échelle et les limites des mesures natives. La campagne active des trois
+laboratoires historiques, l’inventaire TCP actif et les sessions
+authentifiées restent non qualifiés.
 
 Première offre : **pentest web/API autonome, boîte noire externe depuis le CLI**.
 La mission commence avec une URL ou un domaine, sans compte ni documentation.
@@ -155,6 +149,24 @@ Les résultats de CI distante ne sont pas revérifiés par cette mise à jour.
 | W3.1–W3.2 | [CLI/découverte](WEB_CLI_DISCOVERY.md) et [oracle/recontrôle](WEB_OPEN_REDIRECT.md) livrés et validés localement |
 | W4.1 | [Navigateur isolé](WEB_BROWSER_WORKER.md) livré et qualifié sur les fixtures décrites, sans ouverture aux missions CLI |
 
+## Séquence de consolidation Pentest
+
+Les critères détaillés sont dans les documents de lot liés. Les GAP
+désignent les écarts de la [grille R&D.5](../research/synthesis/GAP_ANALYSIS.md#matrice-des-écarts).
+Un rattachement identifie le lot qui traite la part de l’écart indiquée.
+La validation documentaire R&D n’est pas une qualification d’exécution.
+
+| Rang et chantier | Dépendances et état | Porte de sortie et GAP |
+| --- | --- | --- |
+| 1 · M4.3d.0-D | C.1/C.1.1/C.2 et ADR 0008. **Prochaine tâche.** | [Inventaire en lecture seule](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie), avec verdicts de compatibilité distincts et protections. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [013](../research/synthesis/GAP_ANALYSIS.md#gap-013), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016). |
+| 2 · M4.3d.0-E | Après acceptation de D. À faire sur copies. | [Archive, restauration et retour](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie). Fermeture, invariants propriétaires et parité. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [008](../research/synthesis/GAP_ANALYSIS.md#gap-008), [013](../research/synthesis/GAP_ANALYSIS.md#gap-013), [014](../research/synthesis/GAP_ANALYSIS.md#gap-014), [019](../research/synthesis/GAP_ANALYSIS.md#gap-019). |
+| 3 · M4.3d.0-F | Après E. Le stockage courant reste la référence. | [Qualification transversale et performances](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie), avec témoins historiques, mesures natives et incertitude. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [011](../research/synthesis/GAP_ANALYSIS.md#gap-011), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017), [018](../research/synthesis/GAP_ANALYSIS.md#gap-018), [019](../research/synthesis/GAP_ANALYSIS.md#gap-019). |
+| 4 · Outils déjà intégrés | Après validation des fondations D–F pour les campagnes qui en dépendent. Préparation des témoins et préconditions W0/P1.5 en amont. | [Qualification individuelle sur fixtures contrôlées](RECON_V2.md#qualification-des-outils-et-consolidation-recon). Isoler l’apport et le coût par outil, vérifier refus, révocation et isolation par voie. [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
+| 5 · Recon V2 M4.3d | Témoins M4.3a/b/c et résultats des outils mobilisés. | [Consolidation Recon](RECON_V2.md#qualification-des-outils-et-consolidation-recon), omissions, états de couverture et filiation des preuves. [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
+| 6 · Première offre Pentest Web/API | [Ordre Web/API](#ordre-de-réalisation-restant). W1.2 et les cas Web qui ne dépendent pas de Recon peuvent être préparés pendant M4. | [Portes W8](WEB_PENTEST_PLAN.md#évaluation-et-portes-de-sortie) puis W9. [001](../research/synthesis/GAP_ANALYSIS.md#gap-001), [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [014](../research/synthesis/GAP_ANALYSIS.md#gap-014), [015](../research/synthesis/GAP_ANALYSIS.md#gap-015), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
+| Appui · M3.x consultatif | Travaux bornés aux besoins démontrés, indépendants de la bascule de stockage. | [Frontières et qualification](../architecture/AGENTIC_CORE.md#memory-context-and-learning). Mesurer rappel, omissions, fidélité et coût. [006](../research/synthesis/GAP_ANALYSIS.md#gap-006), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [008](../research/synthesis/GAP_ANALYSIS.md#gap-008), [011](../research/synthesis/GAP_ANALYSIS.md#gap-011). |
+| Hors chemin critique · P3/P4 | Skill Engine complet hors chemin critique, Learning reporté. Catalogue documentaire facultatif avant la première offre si utilité démontrée. | [Conditions Skills/Learning](../architecture/AGENTIC_CORE.md#memory-context-and-learning). [009](../research/synthesis/GAP_ANALYSIS.md#gap-009), [010](../research/synthesis/GAP_ANALYSIS.md#gap-010). |
+
 ## Ordre de réalisation restant
 
 | Lot | Statut | Livrable observable et critère de sortie |
@@ -171,6 +183,12 @@ Les résultats de CI distante ne sont pas revérifiés par cette mise à jour.
 | W5.4–W5.6 + W6/W7 | À détailler | Fichiers, traitements serveur, SSRF/XXE, logique métier et approfondissements ; enrichir le catalogue et l’agent avec mesures par famille |
 | W8 | [M2.0/M2.0.1 : évaluateur minimal et première mesure Juice Shop isolée localement](../../benchmarks/web/README.md#m201--première-mesure-locale-23-novembre-2026) ; isolation complète à qualifier | Image OCI figée, états avant/après, mesures distinctes recon/constats/delta officiel, exports JSON/HTML et filtre testé ; corpus complet, témoins corrigés et comparaison experte restent à faire |
 | W9 | À faire après W8 | Livraison opérable, installation/secrets, rétention, sauvegarde/restauration, support et pilotes clients ; périmètre annoncé conforme aux capacités démontrées |
+
+W4.3c précède les cas qui dépendent de sessions et d’identités, dont
+W5.3. W1.2 fournit les témoins corrigés et le corpus réservé avant W8.
+W7 V0 s’appuie sur les premiers cas W5/W6 vérifiés et un protocole W8
+gelé. W8 qualifie la tranche annoncée avec revue experte indépendante.
+W9 prépare l’offre opérable une fois cette qualification obtenue.
 
 W6 et l’évaluation accompagnent chaque capacité. W7 n’attend pas un catalogue
 exhaustif ; son premier périmètre reste limité aux capacités réellement
@@ -189,8 +207,8 @@ sans créer un programme concurrent.
 - **A1–A5** : noms historiques des fonctions agent. Connaissance/outils/état
   correspondent à W1–W6, autonomie à W7 et mesure à W8. Aucun second backlog.
 - **Extensions produit** : OSINT élargi, infrastructure/AD, cloud, DEFEND/GRC,
-  sécurité des LLM et délégation multi-agent après la première mission web
-  autonome mesurée. Les fondations existantes restent conservées.
+  sécurité des LLM, délégation multi-agent, SOC, Forensic et Incident Response
+  après la finalisation de la première offre Pentest Web/API. Les fondations existantes restent conservées.
 
 ## Sens des statuts
 
@@ -233,5 +251,5 @@ une certification de niveau senior ni une promesse commerciale déjà tenue.
 | P0 | M3.5.9 s'appuie sur W0–W4 livrés, les exports W6, et M3.1–M3.5.8. W1.2 et W8 fournissent la discipline de mesure indépendante. W4.3c reste hors du chemin critique de cette qualification. |
 | P1 | M3.5.10 traite les ruptures de restitution et de suivi des échecs M3.5.9. Les compléments W0/P1.5 concernent les chemins effectivement mobilisés. |
 | P2 | Consolider les référentiels W1.2/W8 et la restitution W6. Les parcours authentifiés de W5.3 dépendent de W4.3c. W7 reste une cible dépendante de W5/W6 vérifiés et d'un protocole W8 gelé. |
-| P3 | Skill Engine reporté pendant Recon V2. Réexamen après qualification de la reconnaissance et si la réutilisation des workflows consultatifs ou de restitution est démontrée. Réutiliser les évaluateurs existants. |
-| P4 | Conditionner le Learning Engine à un historique comparatif, à l'évaluation indépendante et à une promotion humaine réversible. W9 dépend de W8 et de la qualification d'exploitation. |
+| P3 | Skill Engine complet hors chemin critique. Un catalogue documentaire versionné et consultatif peut être retenu avant la première offre selon les [critères d’utilité et de provenance](../architecture/AGENTIC_CORE.md#memory-context-and-learning). |
+| P4 | Learning Engine reporté. Réexamen après la première offre et selon les [conditions d’évaluation et de retrait](../architecture/AGENTIC_CORE.md#memory-context-and-learning). |

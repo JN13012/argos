@@ -135,7 +135,7 @@ flowchart TB
 
 ### The agentic core (designed)
 
-A reliable agent for long security missions needs more than a prompt. The [agentic architecture](docs/architecture/AGENTIC_CORE.md) defines ten subsystems — agent loop, planning, context engine, state management, memory, tool runtime, multi-agent orchestration, multi-surface execution, learning engine, safety and evaluation. The document describes a target architecture; current delivery status belongs to the [roadmap](docs/product/ROADMAP.md). [Candidate components](docs/product/REFERENCES.md), including Hermes, remain under evaluation.
+The [agentic architecture](docs/architecture/AGENTIC_CORE.md) describes the implemented foundations and target boundaries for Argos’s own runtime. The [roadmap](docs/product/ROADMAP.md) tracks delivery and qualification. The [research dossier](docs/research/README.md) records the comparison of external architectures.
 
 <p align="center">
   <img src="docs/presentation/slides/06.jpg" alt="Slide: the ten subsystems of the agentic design" width="49%">

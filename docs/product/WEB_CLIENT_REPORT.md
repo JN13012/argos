@@ -393,6 +393,12 @@ la lecture seule. `ruff check .`, `ruff format --check .`, `pyright` et
 
 ## Critères de livraison
 
+En E/F, la relecture d’un paquet préserve la parité W6 contre le même
+snapshot. Le contrôle distingue l’état de l’export, la résolution de la
+preuve et le verdict métier. Toute référence indisponible ou obsolète
+reste explicite. Cette porte complète les contrôles locaux W6.
+[Contrat de vérification et de restauration](../architecture/OBSERVABILITY_LIFECYCLE.md#contrats-de-données)
+
 - Une exécution avec un constat confirmé montre sa preuve et son historique de
   recontrôle. Une exécution sans constat distingue absence de confirmation,
   zones non testées et blocages, sans conclure que l’application est sûre.

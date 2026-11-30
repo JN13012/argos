@@ -3,7 +3,8 @@
 Ces études documentent des mécanismes observés dans des projets tiers, leurs
 compromis et leur applicabilité à Argos. Chaque étude épingle les sources et
 distingue l’annonce, l’implémentation visible et le niveau de preuve. Les
-décisions techniques restent dans les ADR et les statuts dans la roadmap.
+décisions techniques relèvent de l’architecture officielle et des ADR.
+Les statuts relèvent de la roadmap.
 
 | Étude | Référence externe | Point de décision |
 | --- | --- | --- |
@@ -18,8 +19,10 @@ décisions techniques restent dans les ADR et les statuts dans la roadmap.
 - [R&D.5 — Analyse des écarts](synthesis/GAP_ANALYSIS.md), validée sur le plan
   documentaire. Écarts, risques et portes de qualification.
 - R&D.6 — [Architecture cible](synthesis/TARGET_ARCHITECTURE.md) et
-  [recommandations](synthesis/RECOMMENDATIONS.md), soumises à validation.
-  Frontières, arbitrages et traçabilité vers les documents officiels.
+  [recommandations](synthesis/RECOMMENDATIONS.md), validées sur le plan
+  documentaire. Frontières, arbitrages et traçabilité.
+- [R&D.7 — Conclusion](synthesis/CONCLUSION.md), soumise à validation finale.
+  Décisions transférées, hypothèses ouvertes et prochaine tâche M4.3d.0-D.
 
 [Index documentaire](../README.md) · [Roadmap](../product/ROADMAP.md) ·
 [ADR 0008](../architecture/adr/0008-observability-lifecycle.md)

@@ -711,3 +711,41 @@ ignorés** sous Python 3.12 et 3.14. Ruff, formatage, Pyright, liens locaux
 et `git diff --check` passent. Les deux modes de `map-report` ont été
 exercés sur la base DVWA archivée. Les essais hôte optionnels de réseau
 et de navigateur restent hors de cette validation.
+
+## M4.3d.0 — Observabilité et cycle de vie
+
+Le [contrat d’architecture](../architecture/OBSERVABILITY_LIFECYCLE.md)
+porte formats, invariants et protocole de mesure. La
+[roadmap](ROADMAP.md#séquence-de-consolidation-pentest) porte les statuts,
+l’ordre et les liens GAP. Les bilans [C.1](../architecture/OBSERVABILITY_C1_QUALIFICATION.md),
+[C.1.1](../architecture/OBSERVABILITY_C11_PERFORMANCE.md) et
+[C.2](../architecture/OBSERVABILITY_C2_QUALIFICATION.md) restent les
+témoins datés. La validation fonctionnelle de C.2 porte sur les
+périmètres testés. F reprend le coût des écritures Recon, la
+première page à grande échelle et les mesures natives indisponibles.
+
+| Lot | Livrable | Critère d’acceptation |
+| --- | --- | --- |
+| M4.3d.0-D | Inventaire des racines autorisées, autorités, versions, dépendances, protections et compatibilités. Simulation en lecture seule. | Zéro mutation et ouverture hors racine sur les fixtures. Verdicts lecture/écriture distincts, origines et inconnues explicites. Actifs, interrompus, épinglés, référencés et états indéterminés exclus de toute proposition de retrait. Contrôler les chemins par défaut et explicites. |
+| M4.3d.0-E | Manifeste, archive/import et restauration isolée sur copies. Comparer la référence SQLite au pilote limité par mission. | Manifeste et fermeture vérifiés, parité des lecteurs propriétaires et contrôles W6/M4.3c/V2 sur le même état. Tester collisions et dépendances manquantes, coupures, saturation et deux reprises. Zéro perte de faits obligatoires commis, mutation d’original ou rejeu implicite. Éprouver les cas de retour pré-C.2 et la barrière d’ouverture. |
+| M4.3d.0-F | Dossier transversal de compatibilité, isolation, reprise, charge et performance. | Conserver les 311 empreintes par emplacement et la parité des projections sur les 12 missions témoins C.2. Vérifier preuves et références, absence de fuite et régressions d’autorité, et documenter CPU, RSS, disque, mesures natives et p95 avec incertitude. Le choix de topologie attend une garde effective, une restauration paritaire et une enveloppe validée. |
+
+### Qualification des outils et consolidation Recon
+
+Qualifier individuellement les outils déjà intégrés sur des fixtures
+contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,
+le mandat, la fixture et la vérité terrain indépendante. Relever portée,
+apports, omissions, motifs d’arrêt et coûts attribuables. Qualifier les
+préconditions hôte et l’isolement des données d’évaluation. Un outil dont
+une mesure est indisponible le déclare avec sa cause. Un contrôle
+d’installation, un essai intégré et une qualification de couverture
+restent des résultats distincts.
+
+La consolidation M4.3d compare les résultats par outil et les parcours
+Recon V2 appariés aux témoins M4.3a/b/c. Elle vérifie la filiation des
+reçus, les omissions et états bloqués ou non testés, et la parité de
+restitution. Les diagnostics ciblés ci-dessus restent ouverts lorsqu’un
+témoin ou une source manque. Les résultats des fixtures bornent le
+périmètre annoncé. La campagne active historique, le TCP actif et les
+sessions authentifiées exigent leurs qualifications propres. Voir
+[ordre des travaux](ROADMAP.md#séquence-de-consolidation-pentest).

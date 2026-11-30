@@ -1,5 +1,10 @@
 # Argos — Références et sélection de briques
 
+La [conclusion R&D](../research/synthesis/CONCLUSION.md) clôt la
+comparaison de harness externes. L’[architecture officielle](../architecture/AGENTIC_CORE.md)
+retient le runtime Argos. Les candidatures et scénarios du dossier
+initial ci-dessous documentent la sélection historique.
+
 ## Dossier initial du 16 novembre 2026
 
 La cible est une mission autonome complète, conformément à la [vision](VISION.md).
@@ -89,10 +94,9 @@ au commit étudié. Elle constitue une référence de recherche statique.
 
 ## Ordre proposé des essais
 
-Le [plan web W0–W9](WEB_PENTEST_PLAN.md) fixe désormais l'ordre actif : qualifier
-P1.5, définir mandat et laboratoire, construire les capacités HTTP/navigateur
-et le parcours CLI, puis comparer Hermes au moteur propre sur les mêmes
-missions web. Playwright, ZAP et Nuclei restent des candidats à qualifier,
+La [roadmap](ROADMAP.md#séquence-de-consolidation-pentest) fixe l’ordre
+actif. Le [plan web W0–W9](WEB_PENTEST_PLAN.md) porte les conditions de
+qualification du parcours CLI et des capacités HTTP/navigateur. Playwright, ZAP et Nuclei restent des candidats à qualifier,
 avec sources primaires et critères détaillés dans ce plan.
 Qualifier les adaptateurs de découverte et de test séparément. Les données
 ATT&CK/CVE/KEV et la gestion des constats peuvent enrichir progressivement les
