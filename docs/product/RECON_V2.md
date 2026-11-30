@@ -721,16 +721,27 @@ l’ordre et les liens GAP. Les bilans [C.1](../architecture/OBSERVABILITY_C1_QU
 [C.1.1](../architecture/OBSERVABILITY_C11_PERFORMANCE.md) et
 [C.2](../architecture/OBSERVABILITY_C2_QUALIFICATION.md) restent les
 témoins datés. La validation fonctionnelle de C.2 porte sur les
-périmètres testés. F reprend le coût des écritures Recon, la
-première page à grande échelle et les mesures natives indisponibles.
+périmètres testés.
+
+**M4.3d.0 est clôturé fonctionnellement avec réserves de performance.**
+SQLite partagé reste la topologie de référence et le passage à une base
+par mission est reporté. Le format local par défaut reste `plain`,
+avec `gzip` en option. Le coût résiduel des révisions Recon est accepté
+provisoirement. Les seuils de lecture non atteints et les autres dettes
+restent ouverts. [Décisions et limites](../architecture/OBSERVABILITY_F_QUALIFICATION.md#validation-de-clôture)
 
 | Lot | Livrable | Critère d’acceptation |
 | --- | --- | --- |
 | M4.3d.0-D | [Inventaire et simulation en lecture seule](../architecture/OBSERVABILITY_D_QUALIFICATION.md), validés sur le périmètre testé. Racines autorisées, autorités, versions, dépendances, protections et compatibilités. | Zéro mutation et ouverture hors racine sur les fixtures. Verdicts lecture/écriture distincts, origines et inconnues explicites. Actifs, interrompus, épinglés, référencés et états indéterminés exclus de toute proposition de retrait. Contrôler les chemins par défaut et explicites. |
 | M4.3d.0-E | [Manifestes, archives et restauration isolée](../architecture/OBSERVABILITY_E_QUALIFICATION.md), validés sur le périmètre testé. Parité du store partagé sur 12 missions et du pilote sur 6 missions à fermeture vérifiée. | Manifeste et fermeture vérifiés, parité des lecteurs propriétaires et contrôles W6/M4.3c/V2 sur le même état. Tester collisions et dépendances manquantes, coupures, saturation et deux reprises. Zéro perte de faits obligatoires commis, mutation d’original ou rejeu implicite. Éprouver les cas de retour pré-C.2 et la barrière d’ouverture. |
-| M4.3d.0-F | [Qualification de reprise, charge et performance](../architecture/OBSERVABILITY_F_QUALIFICATION.md), soumise à validation finale. Maintien de SQLite partagé. | Conserver les 311 empreintes par emplacement et la parité des projections sur les 12 missions témoins C.2. Vérifier preuves et références, absence de fuite et régressions d’autorité, et documenter CPU, RSS, disque, mesures natives et p95 avec incertitude. Le choix de topologie attend une garde effective, une restauration paritaire et une enveloppe validée. |
+| M4.3d.0-F | [Qualification de reprise, charge et performance](../architecture/OBSERVABILITY_F_QUALIFICATION.md), validée fonctionnellement avec réserves de performance. Maintien de SQLite partagé. | Conserver les 311 empreintes par emplacement et la parité des projections sur les 12 missions témoins C.2. Vérifier preuves et références, absence de fuite et régressions d’autorité, et documenter CPU, RSS, disque, mesures natives et p95 avec incertitude. Une éventuelle bascule reste conditionnée par une garde effective, une restauration paritaire et une enveloppe validée. |
 
 ### Qualification des outils et consolidation Recon
+
+**M4.3d.1 — Qualification individuelle des outils.** Le premier travail
+est l’audit de conformité de l’adaptateur Nmap existant sur fixtures hors
+ligne et contrôlées. L’audit porte sur le contrat de l’adaptateur, les
+contrôles d’exécution déjà en place et la restitution des résultats.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,

@@ -4,6 +4,35 @@ La CI E du SHA `1f60049` est terminée avec succès sur Python 3.12,
 Python 3.14 et le frontend/navigateur. Le lot E est accepté sur son
 périmètre testé. [CI du lot E](https://github.com/JN13012/argos/actions/runs/46453530513)
 
+## Validation de clôture
+
+Le lot F est validé fonctionnellement sur son périmètre testé, avec
+réserves de performance. Le chantier M4.3d.0 est clôturé dans le cadre
+de l’ADR 0008, qui reste applicable. La CI du SHA
+`c12ee257f3dbc1792cc415de229676579b69ee75` a terminé avec succès sur
+Python 3.12, Python 3.14 et le frontend/navigateur.
+[ADR 0008](adr/0008-observability-lifecycle.md) · [CI du lot F](https://github.com/JN13012/argos/actions/runs/46458730919)
+
+- **Topologie** — SQLite partagé conserve l’autorité. La migration vers
+  une base par mission est reportée.
+- **Format d’archive** — `plain` reste le défaut local et `gzip` reste
+  disponible en option.
+- **Révisions Recon** — le coût résiduel est accepté provisoirement.
+  À historique égal, le candidat F réduit le CPU médian de 18,6 %.
+  Le coût total reste supérieur de 52,5 % au writer pré-C.2 dans la
+  campagne F, avec des garanties de persistance différentes. Toute
+  nouvelle optimisation est reportée.
+- **Suite** — les dettes ci-dessous restent ouvertes. La prochaine tâche
+  est M4.3d.1, en commençant par l’audit de conformité de l’adaptateur
+  Nmap existant sur fixtures hors ligne et contrôlées.
+  [Roadmap](../product/ROADMAP.md#objectif-et-prochaine-tâche)
+
+La clôture a revérifié les manifestes épinglés et les 311 empreintes
+dans chacun des deux emplacements historiques. L’audit des fichiers
+suivis et des blobs de la tranche d’intégration n’a détecté aucun
+résultat privé ni corpus binaire. Le plus gros fichier de benchmark
+suivi pèse 25 515 octets.
+
 ## Protocole avant la campagne
 
 Le stockage SQLite partagé est la référence. Les comparaisons de coût
@@ -234,17 +263,18 @@ mission. Le lecteur propriétaire suit ce lien pour revérifier
 la projection. La base unique par mission n’a pas cette fermeture
 sans séparation d’autorité ou résolution fédérée attestée. Les six
 missions à fermeture vérifiée passent. Le stockage SQLite partagé
-reste la topologie recommandée et l’autorité de production.
+est retenu comme topologie de référence et reste l’autorité de production.
 
-| Dette résiduelle | Conséquence |
+| Dette résiduelle ouverte | Résultat et limite retenus |
 | --- | --- |
-| Dépendance intermission du pilote | Fermeture et parité insuffisantes pour une bascule. |
-| Writer externe hors processus gardé | Barrière qualifiée sous Landlock uniquement avec le protocole observé. |
-| Ressources natives de mission | Arbre natif, concurrence de superviseurs et pics conjoints restent indisponibles. |
-| Lecture à grande échelle | p95 de 743 ms pour 100 dossiers propriétaires à chaud et 5,48 s pour la première page volumineuse après avis de froid. La lecture à la demande revérifie tout le flux de cette mission. |
-| Bases >64 Mio | L’inventaire reste au niveau métadonnées. La capture et la restauration qualifiées lisent par blocs. |
-| Support et environnement | Ext4 sous WSL, pas de qualification de panne physique, de perte de volume ou d’hôte différent. |
-| Incertitude | Séries descriptives sur un hôte. La dépendance des blocs et la gestion du cache limitent l’inférence. |
+| Lecture de 100 dossiers propriétaires à chaud | **Objectif non atteint.** p95 observé de **743 ms** pour une cible de **250 ms**. |
+| Première page de la mission volumineuse | **Budget dépassé sur l’estimation observée.** p95 de **5,48 s** après avis de cache froid pour un budget de **5 s**. La page suivante revérifie elle aussi le flux. |
+| Inventaire des bases dépassant 64 Mio | Inventaire limité aux métadonnées, avec état indéterminé protégé et motif `read_limit`. La capture et la restauration par blocs ont été vérifiées séparément sur la base de 182 Mo. |
+| Dépendances intermissions | Six extractions sur douze restent bloquées par des références vers des parcours réseau d’une autre mission. La restauration du stockage partagé conserve la parité des douze témoins. |
+| Mesures des ressources natives | Le superviseur et un enfant direct sont mesurés séparément sur fixture. L’arbre natif de mission, la concurrence des superviseurs et les pics conjoints restent indisponibles. |
+| Protection contre la perte du support | La sauvegarde locale et sa restauration sont qualifiées sur ext4 sous WSL. La perte de volume, la panne physique et la garde d’une copie indépendante restent à qualifier. |
+| Limites de Landlock | La protection est démontrée pour le protocole de qualification et les processus supervisés sous ABI 7. Une ouverture par un programme externe hors de ce cadre reste hors qualification. |
+| Incertitude des benchmarks | Les séries décrivent un hôte. La dépendance des blocs et le cache limitent l’inférence. Pour 30 répétitions, les intervalles au niveau prévu restent ouverts côté supérieur. Aucun p95 de production n’est qualifié. |
 
 ## Reproduire les mesures
 
