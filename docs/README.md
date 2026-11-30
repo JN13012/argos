@@ -18,7 +18,7 @@ réelles, les travaux à réaliser et les documents historiques.
 | Comment est construit le logiciel actuel ? | [Architecture](architecture/ARCHITECTURE.md) |
 | Comment fonctionnera l’agent autonome ? | [Architecture agent cible](architecture/AGENTIC_CORE.md), conception distincte de l’implémentation |
 | Pourquoi une décision d’architecture ? | [Monolithe](architecture/adr/0001-modular-monolith.md) et [interception navigateur](architecture/adr/0002-browser-redirect-interception.md) |
-| Quelles briques publiques ont été étudiées ? | [Références](product/REFERENCES.md), candidatures et conditions d’adoption |
+| Quelles briques publiques ont été étudiées ? | [Références](product/REFERENCES.md), candidatures et conditions d’adoption. [Études d’architecture externes](research/README.md), analyses statiques et recommandations |
 | Quelle vision et quel usage ? | [Vision](product/VISION.md) et [cadre](product/CADRE.md) |
 
 La roadmap est le point de mise à jour des statuts. Les documents de lot

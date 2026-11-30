@@ -83,6 +83,10 @@ jusqu’à validation sur la cible autorisée. Les rapports doivent conserver so
 version, date de collecte, couverture et limites. La sélection initiale ne
 promet aucune supériorité mesurée des outils OSINT.
 
+La [revue d’architecture d’ARTEX](../research/references/artex/README.md)
+documente les composants, leurs frontières et les pratiques de cycle de vie
+au commit étudié. Elle constitue une référence de recherche statique.
+
 ## Ordre proposé des essais
 
 Le [plan web W0–W9](WEB_PENTEST_PLAN.md) fixe désormais l'ordre actif : qualifier

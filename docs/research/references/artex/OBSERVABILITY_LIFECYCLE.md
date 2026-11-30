@@ -23,9 +23,9 @@ le coût des écritures Recon et la couverture des mesures natives.
   `d3503bca05db6d93e2fa2ad3a339af907df0f8b0`. Le comparatif des writers
   prend pour base pré-C.2 `e0c9b99a2989ef1fbfae9bd8b2fc57f004c1c604`.
   C.2 est validé fonctionnellement selon le cadrage de la revue. La
-  [roadmap au commit étudié](../product/ROADMAP.md#objectif-et-prochaine-tâche)
+  [roadmap au commit étudié](../../../product/ROADMAP.md#objectif-et-prochaine-tâche)
   conserve la formulation « soumise à validation ». Les mesures et limites
-  sont celles du [bilan C.2](../architecture/OBSERVABILITY_C2_QUALIFICATION.md).
+  sont celles du [bilan C.2](../../../architecture/OBSERVABILITY_C2_QUALIFICATION.md).
 - **Niveaux de preuve.** Une annonce provient d’une documentation du projet.
   Une implémentation est étayée par un chemin de code lu. Des tests présents
   décrivent des assertions prévues. Une qualification rapportée identifie
@@ -57,7 +57,7 @@ Les coûts sont des ordres de grandeur pour Argos, qualification comprise.
 implique plusieurs contrats, lecteurs ou fixtures. **Élevé** implique une
 migration, de nouvelles frontières de durabilité ou une exploitation
 supplémentaire. Les priorités sont proposées dans le périmètre du
-[lot Observability & Data Lifecycle](../architecture/OBSERVABILITY_LIFECYCLE.md#séquencement-et-validation-humaine).
+[lot Observability & Data Lifecycle](../../../architecture/OBSERVABILITY_LIFECYCLE.md#séquencement-et-validation-humaine).
 
 ### Organisation et séparation des responsabilités
 
@@ -78,9 +78,9 @@ supplémentaire. Les priorités sont proposées dans le périmètre du
   **D, haute, faible à moyen.** Déclarer par source son propriétaire, son
   lecteur de référence, sa frontière de commit et son vérificateur. Garder
   la comparaison de topologies de stockage pour E.
-  [Monolithe modulaire](../architecture/adr/0001-modular-monolith.md) ·
-  [Contrat](../../argos/backend/core/observability/contracts.py) ·
-  [Lecteur fédéré](../../argos/backend/core/observability/journal.py).
+  [Monolithe modulaire](../../../architecture/adr/0001-modular-monolith.md) ·
+  [Contrat](../../../../argos/backend/core/observability/contracts.py) ·
+  [Lecteur fédéré](../../../../argos/backend/core/observability/journal.py).
 
 ### Observabilité et journalisation
 
@@ -103,9 +103,9 @@ supplémentaire. Les priorités sont proposées dans le périmètre du
   sous saturation pour le diagnostic facultatif et vérifier séparément la
   complétude des faits obligatoires. Réserver une publication asynchrone
   aux projections reconstructibles ou adossées à un marqueur propriétaire.
-  [Mesures Core](../../argos/backend/core/observability/metrics.py) ·
-  [Audit, Trace, Metrics et Debug](../architecture/OBSERVABILITY_LIFECYCLE.md#audit-trace-metrics-et-debug) ·
-  [Mesures C.1.1](../architecture/OBSERVABILITY_C11_PERFORMANCE.md).
+  [Mesures Core](../../../../argos/backend/core/observability/metrics.py) ·
+  [Audit, Trace, Metrics et Debug](../../../architecture/OBSERVABILITY_LIFECYCLE.md#audit-trace-metrics-et-debug) ·
+  [Mesures C.1.1](../../../architecture/OBSERVABILITY_C11_PERFORMANCE.md).
 
 ### Persistance et intégrité des preuves
 
@@ -129,9 +129,9 @@ supplémentaire. Les priorités sont proposées dans le périmètre du
   éprouver un ancrage hors base lorsque le modèle de menace inclut un
   retour silencieux à une ancienne copie. La déduplication de fichiers
   adressés par contenu demande une justification par les volumes en F.
-  [Empreinte des reçus](../../argos/backend/attack/web/receipts.py) ·
-  [Store Recon](../../argos/backend/attack/recon/store.py#L236) ·
-  [Vérificateur des mesures HTTP](../../argos/backend/attack/web/store.py#L736).
+  [Empreinte des reçus](../../../../argos/backend/attack/web/receipts.py) ·
+  [Store Recon](../../../../argos/backend/attack/recon/store.py#L236) ·
+  [Vérificateur des mesures HTTP](../../../../argos/backend/attack/web/store.py#L736).
 
 ### Traçabilité des résultats
 
@@ -153,9 +153,9 @@ supplémentaire. Les priorités sont proposées dans le périmètre du
   empreinte ou génération source, et état de résolution.
   **E, moyenne, moyen.** Tester qu’un export reste vérifiable dans
   l’instantané déclaré et qu’une preuve devenue obsolète est signalée.
-  [M4.3c](../product/RECON_V2.md#m43c--restitution-et-traçabilité) ·
-  [Vérification des trois exports](../product/WEB_CLIENT_REPORT.md#vérifier-les-trois-exports-dun-rapport) ·
-  [Lecteur d’exports](../../argos/backend/attack/web/report_files.py).
+  [M4.3c](../../../product/RECON_V2.md#m43c--restitution-et-traçabilité) ·
+  [Vérification des trois exports](../../../product/WEB_CLIENT_REPORT.md#vérifier-les-trois-exports-dun-rapport) ·
+  [Lecteur d’exports](../../../../argos/backend/attack/web/report_files.py).
 
 ### Télémétrie LLM
 
@@ -180,9 +180,9 @@ supplémentaire. Les priorités sont proposées dans le périmètre du
   distinguer provenance, disponibilité, consommation et coût de mesure.
   Évaluer séparément une télémétrie de taille sans contenu, privée et
   bornée. Déclarer sa présence ou son absence dans le manifeste d’archive.
-  [Ollama](../../argos/backend/attack/review/ollama.py#L53) ·
-  [Sélecteur V2](../../argos/backend/attack/review/ollama_v2.py#L76) ·
-  [Benchmark M3.2.1](../product/M321_LOCAL_LLM_BENCHMARK.md).
+  [Ollama](../../../../argos/backend/attack/review/ollama.py#L53) ·
+  [Sélecteur V2](../../../../argos/backend/attack/review/ollama_v2.py#L76) ·
+  [Benchmark M3.2.1](../../../product/M321_LOCAL_LLM_BENCHMARK.md).
 
 ### Données sensibles
 
@@ -209,9 +209,9 @@ supplémentaire. Les priorités sont proposées dans le périmètre du
   restauration sans clé, mauvaise clé, permissions et canaris jusque
   dans les diagnostics. Reporter toute intégration de stockage distant
   à un besoin opérateur explicite.
-  [Lecture privée fédérée](../../argos/backend/core/observability/journal.py#L60) ·
-  [Politique des projections](../architecture/OBSERVABILITY_LIFECYCLE.md#mesures-et-protection-des-écritures) ·
-  [ADR stockage local](../architecture/adr/0005-local-data-home.md).
+  [Lecture privée fédérée](../../../../argos/backend/core/observability/journal.py#L60) ·
+  [Politique des projections](../../../architecture/OBSERVABILITY_LIFECYCLE.md#mesures-et-protection-des-écritures) ·
+  [ADR stockage local](../../../architecture/adr/0005-local-data-home.md).
 
 ### Archivage, compression et restauration
 
@@ -242,9 +242,9 @@ supplémentaire. Les priorités sont proposées dans le périmètre du
   avant et pendant extraction et contrôle métier après restauration.
   Comparer modes compressé et non compressé sur le même corpus avant
   de fixer un codec. Conserver une sauvegarde vérifiée après restauration.
-  [Snapshot SQLite](../../argos/backend/attack/review/snapshot.py#L35) ·
-  [Procédure M3.5-C.1](../product/M351_DATA_ARCHITECTURE.md#migration-et-restauration) ·
-  [Contrats Argos](../architecture/OBSERVABILITY_LIFECYCLE.md#contrats-dinventaire-et-dopération).
+  [Snapshot SQLite](../../../../argos/backend/attack/review/snapshot.py#L35) ·
+  [Procédure M3.5-C.1](../../../product/M351_DATA_ARCHITECTURE.md#migration-et-restauration) ·
+  [Contrats Argos](../../../architecture/OBSERVABILITY_LIFECYCLE.md#contrats-dinventaire-et-dopération).
 
 ### Reprise après interruption
 
@@ -270,9 +270,9 @@ supplémentaire. Les priorités sont proposées dans le périmètre du
   incomplètes. **E/F, haute, moyen.** Spécifier les points de coupure,
   l’autorité qui prouve le commit et un nettoyage idempotent après commit.
   Vérifier sur deux reprises que la restauration ne lance aucune mission.
-  [Tests C.2](../../tests/test_observability_persistence.py) ·
-  [Fiabilité V2](../product/M3510_WORKFLOW_RELIABILITY.md) ·
-  [Plan de retour](../architecture/OBSERVABILITY_LIFECYCLE.md#compatibilité-migration-et-retour-arrière).
+  [Tests C.2](../../../../tests/test_observability_persistence.py) ·
+  [Fiabilité V2](../../../product/M3510_WORKFLOW_RELIABILITY.md) ·
+  [Plan de retour](../../../architecture/OBSERVABILITY_LIFECYCLE.md#compatibilité-migration-et-retour-arrière).
 
 ### Politique de conservation
 
@@ -298,8 +298,8 @@ supplémentaire. Les priorités sont proposées dans le périmètre du
   retrait sur copie et l’éventuel GC de classes explicitement
   reconstructibles. Une baisse de capacité doit rester visible sans
   provoquer d’éviction automatique de preuves.
-  [Politique proposée](../architecture/OBSERVABILITY_LIFECYCLE.md#politique-de-conservation-à-valider) ·
-  [ADR 0008](../architecture/adr/0008-observability-lifecycle.md).
+  [Politique proposée](../../../architecture/OBSERVABILITY_LIFECYCLE.md#politique-de-conservation-à-valider) ·
+  [ADR 0008](../../../architecture/adr/0008-observability-lifecycle.md).
 
 ### Tests, benchmarks et garanties
 
@@ -327,9 +327,9 @@ supplémentaire. Les priorités sont proposées dans le périmètre du
   séparément toute variation de couverture, relever p95 chaud/froid,
   pic RSS, octets et motifs d’indisponibilité. Éprouver aussi une
   restauration indépendante et une extraction par mission.
-  [Qualification et mesures C.2](../architecture/OBSERVABILITY_C2_QUALIFICATION.md#mesures-avantaprès) ·
-  [Qualification C.1.1](../architecture/OBSERVABILITY_C11_PERFORMANCE.md) ·
-  [Portes F](../architecture/OBSERVABILITY_LIFECYCLE.md#portes-de-qualification-proposées).
+  [Qualification et mesures C.2](../../../architecture/OBSERVABILITY_C2_QUALIFICATION.md#mesures-avantaprès) ·
+  [Qualification C.1.1](../../../architecture/OBSERVABILITY_C11_PERFORMANCE.md) ·
+  [Portes F](../../../architecture/OBSERVABILITY_LIFECYCLE.md#portes-de-qualification-proposées).
 
 ## Retour aux writers pré-C.2
 
@@ -346,10 +346,10 @@ historique des lecteurs en lecture seule est un contrat différent.
 | Recon, ancien `save()` ou `reconcile()` sur un run révisé | L’UPSERT réécrit `recon_runs` et son empreinte. L’API ancienne ne touche ni la chaîne ni sa tête. Si le snapshot change, l’empreinte finale de la chaîne diffère du snapshot valide. Une réécriture identique ne crée pas cet écart. | Le `get()` courant contrôle le snapshot seul et peut réussir. `revisions()` rejette le désaccord. Le prochain `save()` C.2 refuse la tête discordante avant d’ajouter une révision. Une réconciliation ancienne qui transforme `running` en `interrupted` peut produire ce cas au démarrage. |
 | Recon, nouveau run créé par l’ancien writer | Seul le snapshot est créé. La projection C.2 découvre les runs depuis l’union de `recon_revisions` et `recon_revision_heads`. | Le run peut rester absent de l’audit des révisions. Un premier checkpoint C.2 peut établir un `legacy_anchor` à partir du snapshot présent. Les transitions historiques intermédiaires restent inconnues. |
 
-Références Argos · [filtre HTTP de lecture](../../argos/backend/attack/web/observability.py#L46),
-[contrôle de tête à l’écriture](../../argos/backend/attack/recon/store.py#L236),
-[lecture des révisions et du snapshot](../../argos/backend/attack/recon/store.py#L398),
-[projection Recon](../../argos/backend/attack/recon/observability.py#L86).
+Références Argos · [filtre HTTP de lecture](../../../../argos/backend/attack/web/observability.py#L46),
+[contrôle de tête à l’écriture](../../../../argos/backend/attack/recon/store.py#L236),
+[lecture des révisions et du snapshot](../../../../argos/backend/attack/recon/store.py#L398),
+[projection Recon](../../../../argos/backend/attack/recon/observability.py#L86).
 Le changement s’inspecte avec
 `git diff e0c9b99 d3503bc -- argos/backend/attack/web/store.py argos/backend/attack/recon/store.py`.
 La suppression HTTP est dans `web/store.py:398–417` et l’UPSERT Recon
