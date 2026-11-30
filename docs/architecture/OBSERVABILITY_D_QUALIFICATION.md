@@ -3,7 +3,9 @@
 Implémentation locale sur `feat/m4-recon-coverage` à partir de
 `24bbd63`. Les contrats de référence figurent dans la
 [conception](OBSERVABILITY_LIFECYCLE.md) et l’[ADR 0008](adr/0008-observability-lifecycle.md).
-La validation du lot par le mainteneur précède M4.3d.0-E.
+D a été validé fonctionnellement sur son périmètre testé. Le SHA
+`6a95a77` a passé Python 3.12, Python 3.14 et les tests frontend/navigateur.
+[CI GitHub Actions](https://github.com/JN13012/argos/actions/runs/46449245409)
 
 ## Commandes
 
@@ -51,7 +53,9 @@ les motifs et les tailles. La vérification recalcule SHA-256 sur le JSON
 canonique sans `id` ni `sha256`. Les clés sont triées, les séparateurs sont
 `,` et `:` sans espaces et les caractères non ASCII sont échappés. Cette
 vérification porte sur l’intégrité du document. Pour vérifier sa correspondance
-avec les sources actuelles, relancer la simulation avec les mêmes paramètres.
+avec les sources actuelles, relancer la simulation avec les mêmes paramètres. Le
+plafond d’entrée de `verify-plan` est de 64 Mio par défaut. Au besoin,
+`--max-bytes` autorise un plafond jusqu’à 256 Mio par invocation.
 
 Ajouter `--policy-stdin` pour lire les épingles et les attestations d’activité
 fournies par l’opérateur. Les raisons d’épingle sont `retention`,
@@ -108,7 +112,12 @@ leurs objets portent le blocage `removal_disabled`.
   incohérente et une tête manquante laisse l’historique non attesté.
   Aucune exécution d’un writer historique sur les archives.
 - Les chemins historiques enregistrés restent des références et
-  les destinations hors racine restent non résolues. Les tailles des
+  les destinations hors racine restent non résolues. Les alias et les identités
+  dérivent d’une seule racine et ses fichiers visibles. Deux inventaires D
+  ne fournissent pas une table commune de résolution. Un identifiant
+  métier identique entre racines peut désigner des copies divergentes.
+  Les déclarations de dépendance d’un paquet doivent donc qualifier
+  explicitement chaque origine et conserver les liens inconnus. Les tailles des
   lignes logiques SQLite ne sont pas imputées aux fichiers partagés.
   Les attestations exactes de binaires, la fermeture multi-racines, le
   cas de retour binaire sur copie et la qualification de la garde

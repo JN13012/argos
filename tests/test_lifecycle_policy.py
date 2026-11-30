@@ -117,3 +117,18 @@ def test_cli_defaults_explicit_selection_and_verify(tmp_path, monkeypatch, capsy
         == 1
     )
     assert "outside" not in capsys.readouterr().err
+
+
+def test_verify_plan_bounds_input_reads(monkeypatch, capsys):
+    class Input:
+        def read(self, size):
+            assert size == 1025
+            return b" " * size
+
+    class Stdin:
+        buffer = Input()
+
+    monkeypatch.setattr(sys, "stdin", Stdin())
+    assert main(["data", "verify-plan", "--max-bytes", "1024"]) == 1
+    assert "invalid or unsafe" in capsys.readouterr().err
+    assert main(["data", "verify-plan", "--max-bytes", "0"]) == 1

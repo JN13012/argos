@@ -18,6 +18,8 @@ from argos.backend.lifecycle import read_file, read_inventory
 from argos.data_paths import data_home
 
 _MAX_INPUT = 8 * 1024**2
+_DEFAULT_PLAN_INPUT = 64 * 1024**2
+_MAX_PLAN_INPUT = 256 * 1024**2
 
 
 def add_commands(commands: argparse._SubParsersAction) -> None:
@@ -63,14 +65,18 @@ def add_commands(commands: argparse._SubParsersAction) -> None:
     verify = commands.add_parser(
         "verify-plan", help="Check the fingerprint of a simulation on stdin"
     )
+    verify.add_argument(
+        "--max-bytes",
+        type=int,
+        default=_DEFAULT_PLAN_INPUT,
+        help="Input byte limit (default: 64 MiB, maximum: 256 MiB)",
+    )
     verify.set_defaults(action="data_verify_plan")
 
 
-def _stdin(limit: int | None = None) -> dict:
-    content = (
-        sys.stdin.buffer.read() if limit is None else sys.stdin.buffer.read(limit + 1)
-    )
-    if limit is not None and len(content) > limit:
+def _stdin(limit: int) -> dict:
+    content = sys.stdin.buffer.read(limit + 1)
+    if len(content) > limit:
         raise ValueError("input_limit")
     return decode_json_object(content)
 
@@ -78,7 +84,9 @@ def _stdin(limit: int | None = None) -> dict:
 def execute(args: argparse.Namespace) -> int:
     try:
         if args.action == "data_verify_plan":
-            valid = verify_plan(_stdin())
+            if not 0 < args.max_bytes <= _MAX_PLAN_INPUT:
+                raise ValueError("invalid_plan_limit")
+            valid = verify_plan(_stdin(args.max_bytes))
             print(json.dumps({"valid": valid}))
             return int(not valid)
         root = args.root.expanduser().absolute() if args.root else data_home()
