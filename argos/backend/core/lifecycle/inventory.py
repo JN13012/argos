@@ -11,6 +11,7 @@ import struct
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import asdict, dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 from platform import machine, system
 from uuid import UUID
@@ -321,9 +322,7 @@ def _kind(parts: tuple[str, ...]) -> str:
 def _public_path(path: Path, root_id: str, uid: int) -> str:
     allowed = _VISIBLE | {f"uid-{uid}"}
     return "/".join(
-        part
-        if part in allowed
-        else "@" + opaque(root_id, str(path.parent), index, part)
+        part if part in allowed else "@" + opaque(root_id, path.parts[: index + 1])
         for index, part in enumerate(path.parts)
     )
 
@@ -629,6 +628,7 @@ def inspect(
         ):
             targets.setdefault(f"{item.kind}:{item.mission_id}", []).append(item.id)
     resolved = []
+    activity: dict[str, datetime] = {}
     for link in dependencies:
         if link.destination in targets:
             candidates = targets[link.destination]
@@ -676,6 +676,20 @@ def inspect(
         ):
             link = replace(link, resolution="verified", reason=None)
         resolved.append(link)
+        if link.kind == "belongs_to" and target and target.kind == "mission":
+            source = entries.get(link.source)
+            if (
+                source
+                and source.last_activity
+                and source.mission_id == target.mission_id
+            ):
+                date = datetime.fromisoformat(source.last_activity)
+                if date.utcoffset() is not None:
+                    activity[target.id] = max(date, activity.get(target.id, date))
+    for key, date in activity.items():
+        entries[key] = replace(
+            entries[key], last_activity=date.astimezone(UTC).isoformat()
+        )
     return Inventory(
         root_id,
         uid,

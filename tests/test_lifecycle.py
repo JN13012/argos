@@ -293,3 +293,34 @@ def test_memory_requires_attested_uid_and_mission(tmp_path):
     assert any(
         "memory_reader_inconsistent" in e.compatibility.reasons for e in result.entries
     )
+
+
+def test_mission_activity_uses_only_bound_owner_facts(tmp_path):
+    from argos.backend.attack.web.store import WebStore
+
+    root = _root(tmp_path)
+    path = _database(root / "missions.sqlite3")
+    with WebStore(path) as store:
+        store.initialize()
+        with store.db:
+            store.db.executemany(
+                "INSERT INTO web_http_denials(request_id,mission_id,code,recorded_at) "
+                "VALUES(?,?,?,?)",
+                [
+                    (
+                        str(uuid4()),
+                        str(_MISSION),
+                        "scope_denied",
+                        "2026-10-01T12:00:00+00:00",
+                    ),
+                    (
+                        str(uuid4()),
+                        str(_OTHER),
+                        "scope_denied",
+                        "2026-11-01T12:00:00+00:00",
+                    ),
+                ],
+            )
+    snapshot = _snapshot(root, mission=_MISSION, selected=(Path(path.name),))
+    mission = next(e for e in snapshot.entries if e.kind == "mission")
+    assert mission.last_activity == "2026-10-01T12:00:00+00:00"

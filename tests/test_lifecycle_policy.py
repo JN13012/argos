@@ -22,9 +22,10 @@ def test_simulation_requires_attestation_and_suggests_review_at_30_days(tmp_path
     path = _database(root / "missions.sqlite3", add_other=False)
     snapshot = _snapshot(root, data_layout=True, selected=(Path(path.name),))
     mission = next(e for e in snapshot.entries if e.kind == "mission")
+    pins: list[dict[str, str]] = []
     policy = dict(
         schema_version=1,
-        pins=[],
+        pins=pins,
         test_missions=[
             {"mission_id": str(_MISSION), "last_activity": "2026-10-31T00:00:00Z"},
         ],
@@ -39,7 +40,7 @@ def test_simulation_requires_attestation_and_suggests_review_at_30_days(tmp_path
     assert plan == simulate(snapshot, at, metadata)
     assert verify_plan(plan)
     assert not verify_plan({**plan, "as_of": "2026-12-01T00:00:00Z"})
-    policy["pins"].append(
+    pins.append(
         {
             "object_id": mission.id,
             "author": str(uuid4()),
@@ -68,6 +69,16 @@ def test_active_and_unknown_mission_are_protected(tmp_path):
     assert "active" in protections[missions[str(_OTHER)]]
     assert "state_indeterminate" in protections[missions[str(_MISSION)]]
     assert _SECRET not in json.dumps(snapshot.document())
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            "UPDATE pentest_missions SET state='paused' WHERE id=?", (str(_OTHER),)
+        )
+    current = simulate(_snapshot(root), instant("2026-11-30T00:00:00Z"))
+    assert "active" in next(
+        d["protections"]
+        for d in current["decisions"]
+        if d["object_id"] == missions[str(_OTHER)]
+    )
 
 
 def test_cli_defaults_explicit_selection_and_verify(tmp_path, monkeypatch, capsys):
