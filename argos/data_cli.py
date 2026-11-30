@@ -17,6 +17,8 @@ from argos.backend.core.lifecycle.policy import (
 from argos.backend.lifecycle import read_file, read_inventory
 from argos.data_paths import data_home
 
+from .archive_cli import add_archive_commands, execute_archive
+
 _MAX_INPUT = 8 * 1024**2
 _DEFAULT_PLAN_INPUT = 64 * 1024**2
 _MAX_PLAN_INPUT = 256 * 1024**2
@@ -72,6 +74,7 @@ def add_commands(commands: argparse._SubParsersAction) -> None:
         help="Input byte limit (default: 64 MiB, maximum: 256 MiB)",
     )
     verify.set_defaults(action="data_verify_plan")
+    add_archive_commands(commands)
 
 
 def _stdin(limit: int) -> dict:
@@ -82,6 +85,8 @@ def _stdin(limit: int) -> dict:
 
 
 def execute(args: argparse.Namespace) -> int:
+    if args.action.startswith("data_archive_"):
+        return execute_archive(args)
     try:
         if args.action == "data_verify_plan":
             if not 0 < args.max_bytes <= _MAX_PLAN_INPUT:

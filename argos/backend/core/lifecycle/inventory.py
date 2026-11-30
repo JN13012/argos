@@ -226,6 +226,23 @@ def _root(path: Path) -> Iterator[int]:
         os.close(anchor)
 
 
+def _sqlite_read_lock(fd: int) -> None:
+    import fcntl
+
+    # Hold a shared OFD lock across SQLite's pending, reserved, and shared
+    # bytes. It conflicts with a writer even in this Python process.
+    lock = struct.pack("@hhqqi4x", fcntl.F_RDLCK, os.SEEK_SET, 0x40000000, 512, 0)
+    try:
+        fcntl.fcntl(fd, _F_OFD_SETLK, lock)
+    except OSError as error:
+        reason = (
+            "sqlite_active"
+            if error.errno in (errno.EAGAIN, errno.EACCES)
+            else "sqlite_lock_unavailable"
+        )
+        raise Unavailable(reason) from None
+
+
 def _checked_file(
     root: int,
     parent: int,
@@ -246,22 +263,7 @@ def _checked_file(
         if _stamp(os.fstat(source.fileno())) != _stamp(info):
             raise Unavailable("source_changed")
         if sqlite_lock:
-            import fcntl
-
-            # Hold a shared OFD lock across SQLite's pending, reserved, and shared
-            # bytes. It conflicts with a writer even in this Python process.
-            lock = struct.pack(
-                "@hhqqi4x", fcntl.F_RDLCK, os.SEEK_SET, 0x40000000, 512, 0
-            )
-            try:
-                fcntl.fcntl(fd, _F_OFD_SETLK, lock)
-            except OSError as error:
-                reason = (
-                    "sqlite_active"
-                    if error.errno in (errno.EAGAIN, errno.EACCES)
-                    else "sqlite_lock_unavailable"
-                )
-                raise Unavailable(reason) from None
+            _sqlite_read_lock(fd)
         data = source.read(limit + 1)
         current = _info(parent, relative.name)
         if (
