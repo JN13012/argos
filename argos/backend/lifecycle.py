@@ -72,6 +72,7 @@ _REFERENCES = {
     "web.ticket": "state",
     "pentest.job": "state",
     "pentest.scan_receipt": "evidence",
+    "pentest.capture_metadata": "metrics",
     "recon.run": "state",
 }
 

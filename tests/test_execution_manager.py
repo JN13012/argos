@@ -25,6 +25,7 @@ from argos.backend.attack.pentest.job_store import (
     JobPersistenceError,
     JobStore,
 )
+from argos.backend.attack.pentest.nmap_parser import MAX_XML_BYTES
 from argos.backend.attack.pentest.nmap_runner import ScanExecutionError
 from argos.backend.attack.pentest.observability import PENTEST
 from argos.backend.attack.pentest.planner import ScanPlan, ScanPlanner
@@ -531,6 +532,17 @@ def test_scheduling_failure_records_terminal_failure(tmp_path):
         assert snapshot.state is JobState.FAILED
         assert snapshot.started_at is None
         assert manager.verified_evidence(job_id) is not None
+    path = Path(runner.database_path)
+    path.chmod(0o600)
+    grant = ArchiveGrant(tmp_path, Path(path.name), uuid4(), frozenset({mission_id}))
+    [terminal] = [
+        event
+        for event in read_page(grant, mission_id, (PENTEST,)).events
+        if event.state == "failed"
+    ]
+    assert {value.reading.status for value in terminal.measurements} == {
+        Availability.UNAVAILABLE
+    }
 
 
 def test_explicit_evidence_and_audit_paths_remain_supported(tmp_path):
@@ -737,22 +749,28 @@ def test_resume_requires_bounded_reason(tmp_path, reason):
 
 
 @pytest.mark.parametrize(
-    ("filename", "worker_state", "exit_code", "job_state"),
+    ("filename", "worker_state", "exit_code", "job_state", "oversized"),
     [
-        ("translated.xml", "completed", 0, JobState.COMPLETED),
-        ("truncated.xml", "completed", 0, JobState.FAILED),
-        ("truncated.xml", "failed", 1, JobState.FAILED),
-        ("truncated.xml", "timed_out", -15, JobState.TIMED_OUT),
-        ("truncated.xml", "cancelled", -15, JobState.CANCELLED),
+        ("translated.xml", "completed", 0, JobState.COMPLETED, False),
+        ("truncated.xml", "completed", 0, JobState.FAILED, False),
+        ("truncated.xml", "failed", 1, JobState.FAILED, False),
+        ("truncated.xml", "timed_out", -15, JobState.TIMED_OUT, False),
+        ("truncated.xml", "cancelled", -15, JobState.CANCELLED, False),
+        ("truncated.xml", "completed", 0, JobState.FAILED, True),
     ],
 )
 def test_offline_nmap_fixture_receipt_and_archive(
-    tmp_path, monkeypatch, filename, worker_state, exit_code, job_state
+    tmp_path, monkeypatch, filename, worker_state, exit_code, job_state, oversized
 ):
     runner, mission_id = approved(tmp_path)
     fixtures = Path(__file__).parent / "fixtures" / "nmap_qualification"
     xml = (fixtures / filename).read_bytes()
-    worker = NetworkWorker(WorkerLimits(wall_seconds=1))
+    if job_state == JobState.COMPLETED:
+        xml = xml.replace(b'version="7.99-fixture"', b'version="7.99"')
+    if oversized:
+        xml += b" " * MAX_XML_BYTES
+    worker = NetworkWorker(WorkerLimits(wall_seconds=1, output_bytes=2 * 1024 * 1024))
+    binary_sha = hashlib.sha256(b"synthetic executable identity").hexdigest()
 
     def fixture_profile(job_id, owner_id, arguments, policy):
         return {
@@ -762,6 +780,8 @@ def test_offline_nmap_fixture_receipt_and_archive(
             "connect_ip": policy.connect_ip,
             "ports": list(policy.ports),
             "arguments": list(arguments[:-1] + (policy.connect_ip,)),
+            "executable_sha256": binary_sha,
+            "tool_installation": {"identifier": "nmap", "version": "7.992"},
         }
 
     def fixture_output(args, *, policy, cancel, active):
@@ -779,7 +799,9 @@ def test_offline_nmap_fixture_receipt_and_archive(
         )
         final = wait_state(manager, job_id, job_state)
         if worker_state == "completed" and job_state == JobState.FAILED:
-            assert final.error == "Invalid Nmap XML"
+            assert final.error == (
+                "Nmap output budget exceeded" if oversized else "Invalid Nmap XML"
+            )
 
     with JobStore(runner.database_path) as store:
         stored, proof = store.read_verified(job_id)
@@ -791,8 +813,9 @@ def test_offline_nmap_fixture_receipt_and_archive(
     assert proof.record.target_ip == "127.0.0.1"
     assert proof.record.arguments[-1] == profile["connect_ip"]
     assert proof.record.exit_code == exit_code
-    assert proof.record.stdout_xml == xml
-    assert proof.receipt.xml_sha256 == hashlib.sha256(xml).hexdigest()
+    retained = xml[:MAX_XML_BYTES]
+    assert proof.record.stdout_xml == retained
+    assert proof.receipt.xml_sha256 == hashlib.sha256(retained).hexdigest()
     assert proof.receipt.stderr_sha256 == hashlib.sha256(b"fixture stderr").hexdigest()
     observation = proof.record.observation
     if job_state == JobState.COMPLETED:
@@ -813,6 +836,35 @@ def test_offline_nmap_fixture_receipt_and_archive(
     ]
     assert [event.state for event in events] == ["pending", "running", job_state.value]
     references = dict(events[-1].references)
+    assert references[Role.OBSERVATION].sha256 == proof.capture_sha256
+    assert references[Role.TOOL].sha256 == binary_sha
+    assert proof.record.capture is not None
+    assert proof.record.capture.stdout_limit_reached is oversized
+    projected = {metric.name: metric for metric in events[-1].measurements}
+    assert set(projected) == {
+        "supervised_duration",
+        "stdout_persisted",
+        "stderr_persisted",
+    }
+    assert {metric.source for metric in projected.values()} == {
+        references[Role.OBSERVATION]
+    }
+    assert (
+        projected["supervised_duration"].reading.value
+        == proof.record.capture.supervised_ns
+    )
+    assert projected["stdout_persisted"].reading.value == len(retained)
+    assert projected["stderr_persisted"].reading.value == len(b"fixture stderr")
+    extension = events[-1].extension
+    assert extension is not None and extension.version == 2
+    metadata = dict(extension.data)
+    assert metadata["declared_nmap_minor"] == 992
+    if job_state == JobState.COMPLETED:
+        assert metadata["reported_nmap_minor"] == 99
+        assert metadata["xml_format_minor"] == 5
+        assert metadata["xml_format_minor_digits"] == 2
+    else:
+        assert "xml_format_minor" not in metadata
     assert references[Role.RECEIPT].sha256 == proof.receipt.record_sha256
     assert references[Role.OUTPUT].status == Availability.VERIFIED
     with DecisionAudit(database) as audit:
@@ -830,6 +882,12 @@ def test_offline_nmap_fixture_receipt_and_archive(
         entry.owner == "pentest"
         and entry.kind == "evidence"
         and entry.content_sha256 == proof.receipt.record_sha256
+        for entry in inventory.entries
+    )
+    assert any(
+        entry.owner == "pentest"
+        and entry.kind == "metrics"
+        and entry.content_sha256 == proof.capture_sha256
         for entry in inventory.entries
     )
     if job_state != JobState.COMPLETED:

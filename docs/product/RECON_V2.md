@@ -740,7 +740,9 @@ restent ouverts. [Décisions et limites](../architecture/OBSERVABILITY_F_QUALIFI
 
 **M4.3d.1 — Qualification individuelle des outils.** L’[audit de l’adaptateur Nmap](NMAP_ADAPTER_QUALIFICATION.md)
 documente le contrat, les contrôles d’exécution et la restitution sur
-fixtures hors ligne. Les corrections proposées restent à valider.
+fixtures hors ligne. Les [corrections M4.3d.1.1](NMAP_ADAPTER_QUALIFICATION.md#m43d11--qualification-des-corrections)
+ont été exercées sur fixtures et processus synthétiques. Leurs résultats
+hors ligne restent à valider.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,

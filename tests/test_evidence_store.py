@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import pytest
 from argos.backend.attack.pentest.evidence_store import (
+    CaptureMetadata,
     EvidenceIntegrityError,
     EvidenceStore,
     ScanEvidence,
@@ -47,6 +48,32 @@ def test_authorization_binding_detects_changes_and_preserves_base_receipt(tmp_pa
         )
     with EvidenceStore(db) as store, pytest.raises(EvidenceIntegrityError):
         store.get_verified(authorized.job_id)
+
+
+def test_capture_binding_rejects_changes_to_measured_metadata(tmp_path):
+    db = tmp_path / "evidence.db"
+    original = sample()
+    capture = CaptureMetadata(
+        supervised_ns=123,
+        stdout_bytes=len(original.stdout_xml or b""),
+        stderr_bytes=len(original.stderr or b""),
+        stdout_limit_reached=False,
+        stderr_limit_reached=False,
+        parser_revision=1,
+        xml_version="1.05",
+    )
+    with EvidenceStore(db) as store:
+        store.save(replace(original, capture=capture))
+        proof = store.get_verified(original.job_id)
+        assert proof is not None and proof.record.capture == capture
+        assert proof.capture_sha256 is not None
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute(
+            "UPDATE pentest_scan_evidence SET capture_json="
+            "json_set(capture_json, '$.supervised_ns', 456)"
+        )
+    with EvidenceStore(db) as store, pytest.raises(EvidenceIntegrityError):
+        store.get_verified(original.job_id)
 
 
 def sample() -> ScanEvidence:

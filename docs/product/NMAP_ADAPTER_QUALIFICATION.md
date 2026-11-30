@@ -237,3 +237,46 @@ les deux vues séparément. L’inventaire Lifecycle reprend la filiation
 vérifiée dans le même périmètre et l’API de résultats filtre également les
 reçus par mission. Le résumé du pipeline comptabilise les ports demandés,
 observés et non résolus à partir du plan et des observations normalisées.
+
+### Phase C — Observabilité
+
+Les nouveaux reçus peuvent porter des métadonnées versionnées et une
+empreinte liée au reçu de base. Observability publie la révision du parseur,
+les versions numériques déclarées par le registre ou rapportées dans
+l’en-tête XML validé et, si le profil la contient, l’empreinte du binaire
+prévu. Le format XML conserve la largeur du champ mineur, comme dans
+`1.05`. Les valeurs sont typées et aucun texte brut issu du XML n’est
+recopié dans la vue. Data Lifecycle restitue la référence vérifiée
+des métadonnées dans la même mission.
+
+| Mesure ou état | Source et limite |
+| --- | --- |
+| Durée supervisée | Horloge monotone autour de l’appel au worker ou du lancement et de la collecte du processus local. Inclut la supervision et éventuellement l’initialisation. |
+| Octets stdout/stderr persistés | Longueur des préfixes conservés après retour ou collecte. Un indicateur signale le dépassement du plafond de persistance ou la saturation du plafond du worker. Zéro est mesuré seulement quand une capture vide a été collectée. |
+| Job admis, résultat observé | Le job persisté représente l’admission. Le reçu indique si la supervision ou la collecte a été mesurée. La voie isolée ne mesure pas l’instant exact de lancement de Nmap. |
+| Valeurs indisponibles | Les suites ne démontrent ni durée native du binaire, ni CPU ou RSS enfants, ni paquets ou octets sur le réseau. Aucun total avant troncature ni mesure historique rétrospective n’est déduit. |
+
+Une sortie interrompue garde son état terminal, sa preuve brute bornée
+et ses mesures de collecte, avec aucune observation de port confirmée.
+Les tests vérifient également le dépassement du plafond de sortie,
+la distinction entre zéro et indisponible, le refus d’un reçu modifié
+et le cloisonnement des vues par mission.
+
+### Vérifications des corrections
+
+| Vérification | Résultat |
+| --- | --- |
+| Régressions ciblées A | 136 réussites, 14 tests hôte ignorés |
+| Régressions ciblées B | 86 réussites |
+| Régressions ciblées C | 55 réussites |
+| Lecture croisée de reçus entre `575fdf0` et M4.3d.1.1 | Les deux lecteurs relisent le reçu de base de l’autre version avec la même empreinte, sur SQLite synthétique ouvert en lecture seule. |
+| Python 3.14.6, suite régulière | 1 554 réussites, 122 ignorés, aucun `xfail` |
+| Python 3.12.15, suite régulière | 1 554 réussites, 122 ignorés, aucun `xfail` |
+| Ruff, formatage, Pyright, liens locaux, `git diff --check` | Réussite, 272 liens locaux et ancres contrôlés dans quatre documents |
+
+Les commandes de suite régulière suivent le protocole de l’audit
+avec `ARGOS_TEST_NETWORK`, `ARGOS_TEST_ISOLATION` et
+`ARGOS_TEST_BROWSER` désactivées. Tous les essais Nmap utilisent du
+XML de fixture ou des processus synthétiques. Le confinement de l’hôte,
+les scans actifs et le coût propre du binaire restent hors qualification
+dans M4.3d.1.1.
