@@ -16,6 +16,7 @@ from argos.backend.attack.pentest.evidence_store import (
 )
 from argos.backend.attack.pentest.execution_manager import ExecutionManager, JobState
 from argos.backend.attack.pentest.job_store import JobStore
+from argos.backend.attack.pentest.models import OBSERVED_TCP_STATES
 from argos.backend.attack.pentest.nmap_runner import ScanExecutionError
 from argos.backend.attack.pentest.planner import NETWORK_PROFILES, network_plans
 from argos.backend.attack.pentest.runtime_lock import RuntimeLock
@@ -184,15 +185,7 @@ def run_network(
                 for s in value["stages"]
                 for p in s.get("observation", {}).get("ports", [])
             ]
-            states = (
-                "open",
-                "closed",
-                "filtered",
-                "unfiltered",
-                "open|filtered",
-                "closed|filtered",
-            )
-            observed = sum(p["state"] in states for p in observations)
+            observed = sum(p["state"] in OBSERVED_TCP_STATES for p in observations)
             launched = sum(
                 len(s["requested_ports"]) for s in value["stages"] if "job_id" in s
             )
@@ -208,7 +201,7 @@ def run_network(
                 scope_expansion=False,
                 states={
                     state: sum(p["state"] == state for p in observations)
-                    for state in states
+                    for state in OBSERVED_TCP_STATES
                 },
                 probed_services=sum(
                     p.get("service_method") == "probed" for p in observations

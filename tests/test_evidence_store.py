@@ -1,5 +1,7 @@
 """Bounded, durable Nmap evidence; all fixtures are synthetic."""
 
+import sqlite3
+from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -14,6 +16,37 @@ from argos.backend.attack.pentest.models import PortObservation, ScanObservation
 from argos.backend.attack.pentest.nmap_parser import MAX_XML_BYTES
 
 XML = b'<nmaprun><host><address addr="127.0.0.1" addrtype="ipv4"/></host></nmaprun>'
+
+
+def test_authorization_binding_detects_changes_and_preserves_base_receipt(tmp_path):
+    db = tmp_path / "evidence.db"
+    original = sample()
+    with EvidenceStore(db) as store:
+        legacy = store.save(original)
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute("ALTER TABLE pentest_scan_evidence DROP COLUMN authorization_id")
+        conn.execute(
+            "ALTER TABLE pentest_scan_evidence DROP COLUMN authorization_sha256"
+        )
+        conn.row_factory = sqlite3.Row
+        with EvidenceStore(db, connection=conn, initialize=False) as store:
+            verified = store.get_verified(original.job_id)
+            assert verified is not None and verified.receipt == legacy
+            assert verified.record.authorization_id is None
+
+    authorized = replace(original, job_id=uuid4(), authorization_id=uuid4())
+    with EvidenceStore(db) as store:
+        receipt = store.save(authorized)
+        verified = store.get_verified(authorized.job_id)
+        assert verified is not None and verified.receipt == receipt
+        assert verified.record == authorized
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute(
+            "UPDATE pentest_scan_evidence SET authorization_id=? WHERE job_id=?",
+            (str(uuid4()), str(authorized.job_id)),
+        )
+    with EvidenceStore(db) as store, pytest.raises(EvidenceIntegrityError):
+        store.get_verified(authorized.job_id)
 
 
 def sample() -> ScanEvidence:

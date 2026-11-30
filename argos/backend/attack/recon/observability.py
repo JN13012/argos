@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from datetime import datetime
 from uuid import UUID, uuid5
 
+from argos.backend.attack.pentest.job_store import JobStore
 from argos.backend.core.observability.contracts import (
     Availability,
     Category,
@@ -81,6 +82,34 @@ def _execution_references(db, tables, scope, change):
             )
         )
         yield Role.EXECUTION, job
+        if fingerprint := change.get("evidence_sha256"):
+            proof = None
+            if local:
+                with JobStore(":memory:", archive=db) as jobs:
+                    _, proof = jobs.read_verified(UUID(key))
+            yield (
+                Role.RECEIPT,
+                (
+                    Reference(
+                        "pentest.scan_receipt",
+                        scope,
+                        UUID(key),
+                        Availability.VERIFIED,
+                        fingerprint,
+                        "pentest.job_store.v1",
+                    )
+                    if proof is not None
+                    and proof.receipt.record_sha256 == fingerprint
+                    and proof.record.state == change["state"]
+                    else Reference(
+                        "pentest.scan_receipt",
+                        scope,
+                        None,
+                        Availability.UNAVAILABLE,
+                        reason=Missing.UNRESOLVED,
+                    )
+                ),
+            )
 
 
 def _events(db: sqlite3.Connection, scope: Scope) -> Iterator[Event]:

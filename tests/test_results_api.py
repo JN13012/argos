@@ -7,13 +7,17 @@ from uuid import uuid4
 
 import pytest
 from argos.backend.api.main import create_app
-from argos.backend.api.routes.results import classification, database
+from argos.backend.api.routes.results import classification, database, details
 from argos.backend.attack.pentest.evidence_store import EvidenceStore, ScanEvidence
 from argos.backend.attack.pentest.models import PortObservation, ScanObservation
 from argos.backend.attack.recon.store import ReconStore
 from argos.backend.attack.web.contracts import WebRequest
 from argos.backend.attack.web.transport import HTTPExchange
 from argos.backend.core.config import ResultReport, ResultSource, Settings
+from argos.backend.core.mission_store import MissionRecord, MissionStore
+from argos.backend.core.missions import Mission
+from argos.backend.core.policy import Action
+from argos.backend.core.scope import TargetScope
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 from pydantic_settings import SettingsConfigDict
@@ -100,6 +104,47 @@ def dataset(setup, tmp_path):
     )
     settings = IsolatedSettings(result_sources={"lab": source})
     return create_app(settings), runtime.database, mid, rid, source, report
+
+
+def test_results_do_not_follow_a_recon_receipt_into_another_mission(dataset):
+    _, path, owner, _, source, _ = dataset
+    other = Mission.draft("Another mission", "synthetic", datetime.now(UTC))
+    with MissionStore(path) as missions:
+        missions.create(
+            MissionRecord(
+                other,
+                TargetScope(("127.0.0.1/32",)),
+                frozenset({Action.TCP_CONNECT_SCAN}),
+            )
+        )
+    with ReconStore(path) as store:
+        with EvidenceStore(path) as evidence:
+            [evidence_id] = evidence.list_for_mission(owner)
+            proof = evidence.get_verified(evidence_id)
+            assert proof is not None
+        store.save(
+            dict(
+                id=str(uuid4()),
+                mission_id=str(other.id),
+                created_at=datetime.now(UTC).isoformat(),
+                status="completed",
+                stages=[
+                    dict(
+                        tool="nmap",
+                        state="completed",
+                        job_id=str(evidence_id),
+                        evidence_sha256=proof.receipt.record_sha256,
+                    ),
+                ],
+            )
+        )
+    with database(source) as web:
+        result = details(web, source, other.id)
+        assert result["evidence"] == result["ports"] == []
+        assert result["tools"] == [
+            {"tool": "nmap", "state": "completed", "receipt_status": "unavailable"}
+        ]
+        assert details(web, source, owner)["evidence"][0]["id"] == str(evidence_id)
 
 
 @pytest.mark.anyio

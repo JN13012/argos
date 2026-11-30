@@ -172,11 +172,10 @@ def details(web, source, mission_id):
                     nmap_refs[stage["job_id"]] = stage.get("evidence_sha256")
                 for req in stage.get("requests", []):
                     stage_requests[req["request_id"]] = (tool, req["evidence_sha256"])
-    if nmap_refs and not exists(connection, "pentest_scan_evidence"):
-        raise EvidenceIntegrityError("Missing scan store")
+    verified_scan_ids = set()
     if exists(connection, "pentest_scan_evidence"):
-        store = EvidenceStore("", connection=connection)
-        job_ids = set(store.list_for_mission(mission_id)) | {UUID(v) for v in nmap_refs}
+        store = EvidenceStore("", connection=connection, initialize=False)
+        job_ids = set(store.list_for_mission(mission_id))
         for job_id in sorted(job_ids, key=str):
             proof = store.get_verified(job_id)
             if proof is None or (
@@ -185,6 +184,7 @@ def details(web, source, mission_id):
             ):
                 raise EvidenceIntegrityError("Missing or changed scan evidence")
             scan = proof.record
+            verified_scan_ids.add(str(job_id))
             for tool in result["tools"]:
                 if tool.get("job_id") == str(job_id):
                     tool["exit_code"] = scan.exit_code
@@ -226,6 +226,14 @@ def details(web, source, mission_id):
                             ),
                         )
                     )
+    for tool in result["tools"]:
+        if tool["tool"] == "nmap" and "job_id" in tool:
+            if tool["job_id"] in verified_scan_ids:
+                tool["receipt_status"] = "verified"
+            else:
+                tool.pop("job_id")
+                tool.pop("exit_code", None)
+                tool["receipt_status"] = "unavailable"
     if exists(connection, "web_discovery_runs"):
         frontier = Frontier(connection)
         for row in connection.execute(

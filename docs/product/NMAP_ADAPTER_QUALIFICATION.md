@@ -216,3 +216,24 @@ ces octets et les observations normalisées restent réservées aux jobs
 terminés avec succès. Après perte du processus, une récupération ne peut
 pas recréer les sorties qu’il n’a pas remises au gestionnaire. Les reçus
 antérieurs relisent leurs observations persistées sans reparsing.
+
+### Phase B — Traçabilité
+
+Le reçu terminal distingue la décision de prévalidation de celle relue
+avant l’exécution. Seul l’identifiant de la seconde est attaché au reçu.
+L’empreinte de cette liaison est enregistrée dans la même transaction que
+le reçu. La projection vérifie la mission, la cible, l’action, le verdict
+et l’intervalle temporel du job avant de publier la référence. Les reçus
+antérieurs et les archives dépourvues de la décision restent lisibles avec
+un lien indisponible. Le format et les empreintes des reçus de base restent
+lisibles par les décodeurs historiques.
+
+Recon vérifie la référence au reçu auprès du store propriétaire, avec
+comparaison d’empreinte et d’état, dans le périmètre de la mission lue.
+Dans un parcours Web associé à une mission IP distincte, la vue Web garde
+la référence indisponible et le lecteur autorisé consulte la preuve dans
+la vue IP. Une autorisation portant sur les deux missions permet de lire
+les deux vues séparément. L’inventaire Lifecycle reprend la filiation
+vérifiée dans le même périmètre et l’API de résultats filtre également les
+reçus par mission. Le résumé du pipeline comptabilise les ports demandés,
+observés et non résolus à partir du plan et des observations normalisées.

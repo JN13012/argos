@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from argos.backend.attack.pentest.authorized_execution import AuthorizedNmapRunner
 from argos.backend.attack.pentest.execution_manager import ExecutionManager, JobState
+from argos.backend.attack.pentest.models import OBSERVED_TCP_STATES
 from argos.backend.attack.pentest.nmap_runner import ScanExecutionError
 from argos.backend.attack.pentest.planner import ScanPlan
 from argos.backend.attack.pentest.runtime_lock import RuntimeLock
@@ -102,6 +103,11 @@ def run_pipeline(
                 nmap.update(state="blocked", reason="no_signed_ip_mission")
             else:
                 assert network_mission_id is not None and target_ip is not None
+                nmap["coverage"] = dict(
+                    requested_ports=len(plan.ports),
+                    observed_ports=0,
+                    unresolved_ports=len(plan.ports),
+                )
                 runner = AuthorizedNmapRunner(database, verifier)
                 worker = NetworkWorker(
                     WorkerLimits(wall_seconds=75, output_bytes=2 * 1024 * 1024), tools
@@ -130,6 +136,14 @@ def run_pipeline(
                                 dict(port=p.port, state=p.state, protocol=p.protocol)
                                 for p in result.observation.ports
                             ]
+                            observed = sum(
+                                p.state in OBSERVED_TCP_STATES
+                                for p in result.observation.ports
+                            )
+                            nmap["coverage"].update(
+                                observed_ports=observed,
+                                unresolved_ports=len(plan.ports) - observed,
+                            )
                 except ScanExecutionError:
                     nmap.update(state="blocked", reason="ip_approval_or_scope_denied")
                 except IsolationError:

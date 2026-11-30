@@ -29,7 +29,10 @@ from argos.backend.attack.pentest.nmap_runner import ScanExecutionError
 from argos.backend.attack.pentest.observability import PENTEST
 from argos.backend.attack.pentest.planner import ScanPlan, ScanPlanner
 from argos.backend.attack.pentest.runtime_lock import RuntimeOwnershipError
+from argos.backend.attack.recon.observability import RECON
+from argos.backend.attack.recon.store import ReconStore
 from argos.backend.core.approvals import ApprovalVerifier, issue_offline_approval
+from argos.backend.core.decision_audit import DecisionAudit
 from argos.backend.core.isolated_worker import WorkerLimits, WorkerResult
 from argos.backend.core.lifecycle.inventory import inspect
 from argos.backend.core.mission_store import MissionRecord, MissionStore
@@ -812,7 +815,11 @@ def test_offline_nmap_fixture_receipt_and_archive(
     references = dict(events[-1].references)
     assert references[Role.RECEIPT].sha256 == proof.receipt.record_sha256
     assert references[Role.OUTPUT].status == Availability.VERIFIED
-    assert references[Role.POLICY].status == Availability.UNAVAILABLE
+    with DecisionAudit(database) as audit:
+        admission, execution = audit.list_for_mission(mission_id)
+    assert admission.id != execution.id
+    assert references[Role.POLICY].status == Availability.RECORDED
+    assert references[Role.POLICY].key == proof.record.authorization_id == execution.id
     inventory = inspect(
         tmp_path,
         read_inventory,
@@ -825,3 +832,60 @@ def test_offline_nmap_fixture_receipt_and_archive(
         and entry.content_sha256 == proof.receipt.record_sha256
         for entry in inventory.entries
     )
+    if job_state != JobState.COMPLETED:
+        return
+
+    _, other_mission = approved(tmp_path)
+    for owner in (mission_id, other_mission):
+        with ReconStore(database) as store:
+            store.initialize()
+            store.save(
+                dict(
+                    id=str(uuid4()),
+                    mission_id=str(owner),
+                    status="completed",
+                    stages=[
+                        dict(
+                            tool="nmap",
+                            job_id=str(job_id),
+                            state="completed",
+                            evidence_sha256=proof.receipt.record_sha256,
+                        ),
+                        dict(
+                            tool="nmap",
+                            job_id=str(job_id),
+                            state="completed",
+                            evidence_sha256="0" * 64,
+                        ),
+                    ],
+                )
+            )
+    with pytest.raises(PermissionError):
+        read_page(grant, other_mission, (RECON, PENTEST))
+    joint_grant = replace(grant, missions=frozenset({mission_id, other_mission}))
+    for owner in (mission_id, other_mission):
+        page = read_page(joint_grant, owner, (RECON, PENTEST))
+        receipts = [
+            dict(event.references)[Role.RECEIPT]
+            for event in page.events
+            if event.component_id == "recon.nmap"
+        ]
+        verified = [ref for ref in receipts if ref.status == Availability.VERIFIED]
+        assert len(receipts) == 2
+        if owner == mission_id:
+            assert verified == [references[Role.RECEIPT]]
+        else:
+            assert not verified and all(ref.key is None for ref in receipts)
+        inventory = inspect(
+            tmp_path, read_inventory, mission=owner, selected=(grant.relative_database,)
+        )
+        links = [
+            link
+            for link in inventory.dependencies
+            if link.kind == "pentest.scan_receipt"
+        ]
+        assert any(
+            link.expected_sha256 == proof.receipt.record_sha256
+            and link.resolution == "verified"
+            for link in links
+        ) == (owner == mission_id)
