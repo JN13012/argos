@@ -391,3 +391,38 @@ def test_process_sampling_qualifies_clocks_scope_and_unavailable_volumes():
         assert sample.system_us is not None and sample.system_us >= 0
         assert sample.peak_rss_bytes is not None
         assert sample.peak_rss_bytes >= 8 * 1024 * 1024
+
+
+def test_recon_cache_revalidates_after_another_writer_and_rollback(tmp_path):
+    path = tmp_path / "recon.sqlite"
+    sqlite3.connect(path).close()
+    mission, run = uuid4(), uuid4()
+    value = dict(id=str(run), mission_id=str(mission), status="running", stages=[])
+    with ReconStore(path) as first, ReconStore(path) as second:
+        first.initialize()
+        first.save(value)
+        second.save(dict(value, status="partial"))
+        first.save(value)
+        assert [entry["run_state"] for _, entry in first.revisions(mission)] == [
+            "running",
+            "partial",
+            "running",
+        ]
+        with second.db:
+            second.db.execute(
+                "CREATE TRIGGER reject_facts BEFORE INSERT ON recon_revisions "
+                "BEGIN SELECT RAISE(ABORT,'synthetic failure'); END"
+            )
+        with pytest.raises(sqlite3.IntegrityError):
+            first.save(dict(value, status="completed"))
+        with second.db:
+            second.db.execute("DROP TRIGGER reject_facts")
+        first.save(dict(value, status="completed"))
+        assert len(list(first.revisions(mission))) == 4
+        with second.db:
+            second.db.execute(
+                "UPDATE recon_runs SET payload=payload || ' ',sha256=? WHERE id=?",
+                ("f" * 64, str(run)),
+            )
+        with pytest.raises(WebIntegrityError, match="snapshot differs"):
+            first.save(value)

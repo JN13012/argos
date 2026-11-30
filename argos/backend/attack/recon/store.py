@@ -2,7 +2,7 @@
 
 import json
 import sqlite3
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
@@ -168,11 +168,20 @@ def _facts(value: dict) -> list[dict]:
     return facts
 
 
+@dataclass(frozen=True)
+class _CommittedFacts:
+    run_id: str
+    row: tuple[str, str]
+    mission_id: str | None
+    facts: dict
+
+
 class ReconStore:
     def __init__(
         self, path, *, readonly=False, archive: sqlite3.Connection | None = None
     ):
         self._owns_connection = archive is None
+        self._committed_facts: _CommittedFacts | None = None
         self.db = (
             archive
             if archive is not None
@@ -219,30 +228,49 @@ class ReconStore:
             "ON recon_revision_heads(mission_id,run_id)"
         )
 
-    def _snapshot(self, run_id: str):
-        row = self.db.execute(
+    def _snapshot_row(self, run_id: str):
+        return self.db.execute(
             "SELECT payload,sha256 FROM recon_runs WHERE id=?", (run_id,)
         ).fetchone()
-        if row is None:
-            return None
+
+    @staticmethod
+    def _decode_snapshot(run_id: str, row):
         try:
             value = json.loads(row[0])
             if digest(value) != row[1] or value["id"] != run_id:
                 raise ValueError
-            return value, row[1]
+            return value
         except (ValueError, KeyError, TypeError):
             raise WebIntegrityError("Recon snapshot differs") from None
 
+    def _snapshot(self, run_id: str):
+        row = self._snapshot_row(run_id)
+        return (self._decode_snapshot(run_id, row), row[1]) if row is not None else None
+
     def save(self, value, *, metrics: RunMetrics | None = None):
-        run_id = value["id"]
-        mission = value.get("mission_id")
         encoded = canonical(value)
         sha = sha256(encoded.encode()).hexdigest()
+        persisted = json.loads(encoded)
+        run_id = persisted["id"]
+        mission = persisted.get("mission_id")
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
-            previous = self._snapshot(run_id)
-            if previous is not None and previous[0].get("mission_id") != mission:
-                raise WebIntegrityError("Recon mission differs")
+            row = self._snapshot_row(run_id)
+            previous_sha = row[1] if row is not None else None
+            cached = self._committed_facts
+            previous = None
+            old_facts = {}
+            if row is not None:
+                # Compare the persisted bytes and digest inside the transaction.
+                # A concurrent writer or different SQLite representation takes
+                # the normal verifier path.
+                if cached is not None and cached.run_id == run_id and row == cached.row:
+                    previous_mission, old_facts = cached.mission_id, cached.facts
+                else:
+                    previous = self._decode_snapshot(run_id, row)
+                    previous_mission = previous.get("mission_id")
+                if previous_mission != mission:
+                    raise WebIntegrityError("Recon mission differs")
             # Existing writable databases can reach a checkpoint without initialize().
             if not self.db.execute(
                 "SELECT 1 FROM sqlite_schema "
@@ -263,25 +291,22 @@ class ReconStore:
                 raise WebIntegrityError("Recon history head differs")
             if head is not None:
                 if (
-                    previous is None
+                    row is None
                     or head[3] != mission
                     or self._verify_revision(
                         run_id, mission, head[0], head[1], head[2]
                     )["snapshot_sha256"]
-                    != previous[1]
+                    != previous_sha
                 ):
                     raise WebIntegrityError("Recon history head differs")
-            if previous is not None and previous[1] == sha and metrics is None:
+            if row is not None and previous_sha == sha and metrics is None:
                 return
-            old_facts = (
-                {
+            if previous is not None:
+                old_facts = {
                     (item["index"], item.get("request_id")): item
-                    for item in _facts(previous[0])
+                    for item in _facts(previous)
                 }
-                if previous
-                else {}
-            )
-            new_facts = _facts(value)
+            new_facts = _facts(persisted)
             new_by_key = {
                 (item["index"], item.get("request_id")): item for item in new_facts
             }
@@ -299,9 +324,9 @@ class ReconStore:
                 run_id=run_id,
                 mission_id=mission,
                 revision=revision,
-                legacy_anchor=previous is not None and head is None,
+                legacy_anchor=row is not None and head is None,
                 previous_revision_sha256=head[2] if head else None,
-                previous_snapshot_sha256=previous[1] if previous else None,
+                previous_snapshot_sha256=previous_sha,
                 snapshot_sha256=sha,
                 recorded_at=datetime.now(UTC).isoformat(),
                 run_state=new_facts[0]["state"],
@@ -313,17 +338,24 @@ class ReconStore:
                 "payload=excluded.payload, sha256=excluded.sha256",
                 (run_id, encoded, sha),
             )
-            history_sha = digest(entry)
+            history_payload = canonical(entry)
+            history_sha = sha256(history_payload.encode()).hexdigest()
             self.db.execute(
                 "INSERT INTO recon_revisions "
                 "(run_id,mission_id,revision,payload,sha256) VALUES(?,?,?,?,?)",
-                (run_id, mission, revision, canonical(entry), history_sha),
+                (run_id, mission, revision, history_payload, history_sha),
             )
             self.db.execute(
                 "INSERT INTO recon_revision_heads VALUES(?,?,?,?) ON CONFLICT(run_id) "
                 "DO UPDATE SET revision=excluded.revision,sha256=excluded.sha256",
                 (run_id, mission, revision, history_sha),
             )
+        # Publish the cache only after commit. Keep a single bounded entry.
+        self._committed_facts = (
+            _CommittedFacts(run_id, (encoded, sha), mission, new_by_key)
+            if len(encoded) <= 1024**2 and (mission is None or isinstance(mission, str))
+            else None
+        )
 
     @staticmethod
     def _verify_revision(run_id, mission, revision, payload, sha):
