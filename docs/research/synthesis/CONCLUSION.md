@@ -25,8 +25,7 @@ les limites de performance et de mesure native. Les statuts courants,
 l’ordre des lots, leurs dépendances et les rattachements GAP relèvent
 de la [roadmap](../../product/ROADMAP.md#séquence-de-consolidation-pentest).
 
-La prochaine tâche de développement est
-[M4.3d.0-D](../../product/ROADMAP.md#objectif-et-prochaine-tâche),
-inventaire et compatibilité en lecture seule. La première offre Pentest
-Web/API précède les extensions défensives. La clôture R&D.7 est soumise à
-validation finale.
+Les suites du chantier et la validation du cycle de vie sont suivies
+dans la [roadmap](../../product/ROADMAP.md#objectif-et-prochaine-tâche).
+La première offre Pentest Web/API précède les extensions défensives.
+La clôture R&D.7 est soumise à validation finale.

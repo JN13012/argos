@@ -6,7 +6,9 @@ et les portes de qualification consolidés en R&D.7. L’[audit de l’existant]
 L’[ADR accepté](adr/0008-observability-lifecycle.md) porte les arbitrages.
 Les statuts de livraison sont dans la [roadmap](../product/ROADMAP.md).
 Le [rapport C.1](OBSERVABILITY_C1_QUALIFICATION.md) porte la qualification
-de la lecture fédérée et la première mesure de coût.
+de la lecture fédérée et la première mesure de coût. Le [dossier E](OBSERVABILITY_E_QUALIFICATION.md)
+décrit les commandes d’archive, les vérifications de restauration et
+les limites observées du pilote SQLite par mission.
 
 ## Frontières et flux
 
