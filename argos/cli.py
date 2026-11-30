@@ -26,6 +26,8 @@ from .backend.intel.osint.reporting import (
 from .backend.intel.osint.storage import SQLiteStorage
 from .backend.knowledge.cli import add_parser as add_knowledge_parser
 from .backend.knowledge.cli import execute as execute_knowledge
+from .data_cli import add_commands as add_data_commands
+from .data_cli import execute as execute_data
 from .data_paths import initialize_data, prepare_area
 
 
@@ -90,6 +92,7 @@ def build_parser() -> argparse.ArgumentParser:
     data_commands = data.add_subparsers(required=True)
     initialize = data_commands.add_parser("init", help="Initialize private data areas")
     initialize.set_defaults(action="data_init")
+    add_data_commands(data_commands)
     add_web_parser(commands)
     add_recon_parser(commands)
     add_review_parser(commands)
@@ -151,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Error: {error}", file=sys.stderr)
             return 1
         return 0
+    if args.action.startswith("data_"):
+        return execute_data(args)
     if args.action == "doctor":
         from .backend.core.doctor import doctor
 
