@@ -84,7 +84,10 @@ def wait_state(manager, job_id, desired):
 @pytest.mark.parametrize("incomplete", [False, True])
 def test_lifecycle_completed_and_result(tmp_path, incomplete):
     runner, mission_id = approved(tmp_path)
-    xml = b'<nmaprun><host><address addr="127.0.0.1" addrtype="ipv4"/></host></nmaprun>'
+    xml = (
+        b'<nmaprun><host><address addr="127.0.0.1" addrtype="ipv4"/></host>'
+        b'<runstats><finished exit="success"/></runstats></nmaprun>'
+    )
     if incomplete:
         xml = xml.replace(b"<host>", b'<host timedout="true">')
     expected = JobState.FAILED if incomplete else JobState.COMPLETED
@@ -369,11 +372,13 @@ def test_revocation_stops_running_scan(tmp_path):
 def test_timeout_reaps_process_and_records_evidence(tmp_path):
     runner, mission_id = approved(tmp_path)
 
+    partial_xml = b"<nmaprun><host>"
+
     class Hanging:
         returncode = None
 
         def __init__(self, *args, **kwargs):
-            pass
+            kwargs["stdout"].write(partial_xml)
 
         def poll(self):
             return self.returncode
@@ -403,6 +408,8 @@ def test_timeout_reaps_process_and_records_evidence(tmp_path):
                 saved = evidence.get_verified(job_id)
                 assert saved is not None
                 assert saved.record.state == "timed_out"
+                assert saved.record.stdout_xml == partial_xml
+                assert saved.record.observation is None
             second = manager.submit(mission_id, "127.0.0.1", ScanPlanner().initial())
             assert manager.cancel(second)
             wait_state(manager, second, JobState.CANCELLED)
@@ -411,7 +418,10 @@ def test_timeout_reaps_process_and_records_evidence(tmp_path):
 @pytest.mark.parametrize("stage", ["submission", "running", "terminal"])
 def test_storage_failure_is_visible_and_prevents_new_work(tmp_path, stage):
     runner, mission_id = approved(tmp_path)
-    xml = b'<nmaprun><host><address addr="127.0.0.1" addrtype="ipv4"/></host></nmaprun>'
+    xml = (
+        b'<nmaprun><host><address addr="127.0.0.1" addrtype="ipv4"/></host>'
+        b'<runstats><finished exit="success"/></runstats></nmaprun>'
+    )
 
     class Finished:
         returncode = 0
@@ -778,13 +788,8 @@ def test_offline_nmap_fixture_receipt_and_archive(
     assert proof.record.target_ip == "127.0.0.1"
     assert proof.record.arguments[-1] == profile["connect_ip"]
     assert proof.record.exit_code == exit_code
-    if worker_state == "completed":
-        assert proof.record.stdout_xml == xml
-        assert proof.receipt.xml_sha256 == hashlib.sha256(xml).hexdigest()
-    else:
-        # NMAP-03 documents this loss despite the worker returning bytes.
-        assert proof.record.stdout_xml is None
-        assert proof.receipt.xml_sha256 is None
+    assert proof.record.stdout_xml == xml
+    assert proof.receipt.xml_sha256 == hashlib.sha256(xml).hexdigest()
     assert proof.receipt.stderr_sha256 == hashlib.sha256(b"fixture stderr").hexdigest()
     observation = proof.record.observation
     if job_state == JobState.COMPLETED:

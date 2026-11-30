@@ -1,10 +1,12 @@
 # M4.3d.1 — Audit et qualification hors ligne de l’adaptateur Nmap
 
-**Verdict du 30 novembre 2026.** Le parsing nominal et la chaîne locale de
+**Audit initial du 30 novembre 2026 à `575fdf0`.** Le parsing nominal et la chaîne locale de
 preuve sont vérifiés sur fixtures. Le contrat de complétude, la conservation
 des sorties interrompues et plusieurs liens d’observabilité restent ouverts.
 Les résultats ne qualifient ni le confinement sur l’hôte ni la couverture
-d’un scan réel. Les corrections ci-dessous attendent validation.
+d’un scan réel. Les sections suivantes conservent les constats de l’audit
+initial. La [qualification des corrections](#m43d11--qualification-des-corrections)
+consigne les résultats de la suite du lot.
 
 L’audit part de `855f7ebde047b485e290711b20c298f1693a8a02`. Avant la création
 de la branche locale, le [run Repository validation de main](https://github.com/JN13012/argos/actions/runs/46496833012)
@@ -196,3 +198,21 @@ git diff --check
 | Suite régulière, Python 3.14.6 | 1 545 réussites, 122 ignorés, 3 `xfail` |
 | Suite régulière, Python 3.12.15 | 1 545 réussites, 122 ignorés, 3 `xfail` |
 | Ruff, formatage, Pyright, liens locaux, `git diff --check` | Réussite, 269 liens locaux et ancres contrôlés dans les quatre documents modifiés |
+
+## M4.3d.1.1 — Qualification des corrections
+
+### Phase A — Fiabilité
+
+Le parsing d’une nouvelle capture exige une unique section `runstats`
+et un unique `finished exit="success"`. La complétude XML reste distincte
+de la couverture des ports. Les adresses invalides et champs numériques
+malformés du corpus lèvent `NmapParseError`. Les trois `xfail` de l’audit
+deviennent des tests de rejet ordinaires.
+
+Le gestionnaire conserve les préfixes effectivement reçus, même si le
+processus ou le worker a échoué, expiré ou été annulé. Les plafonds restent
+2 000 000 octets pour stdout et 65 536 pour stderr. Les reçus couvrent
+ces octets et les observations normalisées restent réservées aux jobs
+terminés avec succès. Après perte du processus, une récupération ne peut
+pas recréer les sorties qu’il n’a pas remises au gestionnaire. Les reçus
+antérieurs relisent leurs observations persistées sans reparsing.

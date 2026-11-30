@@ -80,7 +80,8 @@ time.sleep({self.delay})
 family = 'ipv6' if ':' in target else 'ipv4'
 print(f'<nmaprun><host><address addr="{{target}}" addrtype="{{family}}"/>'
       '<ports><port protocol="tcp" portid="{plan.ports[0]}">'
-      '<state state="open"/></port></ports></host></nmaprun>')
+      '<state state="open"/></port></ports></host>'
+      '<runstats><finished exit="success"/></runstats></nmaprun>')
 '''
         return PreparedScan(("/usr/bin/python3", "-c", code, target_ip), target_ip)
 

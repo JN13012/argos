@@ -76,21 +76,21 @@ def test_reject_incomplete_or_wrong_document(name: str, message: str) -> None:
         parse_nmap_xml((FIXTURES / f"{name}.xml").read_bytes(), IPV4, (22,))
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="NMAP-01")
 @pytest.mark.parametrize("name", ["missing-finished", "missing-exit"])
 def test_require_explicit_success_for_a_fresh_capture(name: str) -> None:
-    try:
+    with pytest.raises(NmapParseError, match="incomplete"):
         parse_nmap_xml((FIXTURES / f"{name}.xml").read_bytes(), IPV4, (22,))
-    except NmapParseError:
-        return
-    raise AssertionError("XML lacking explicit success was accepted")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="NMAP-02")
 def test_malformed_address_uses_parser_error_contract() -> None:
-    try:
+    with pytest.raises(NmapParseError, match="Invalid host address"):
         parse_nmap_xml((FIXTURES / "invalid-address.xml").read_bytes(), IPV4, (22,))
-    except ValueError as error:
-        assert isinstance(error, NmapParseError)
-    else:
-        pytest.fail("Malformed network address was accepted")
+
+
+@pytest.mark.parametrize("attribute", [b'portid="443"', b'conf="10"'])
+def test_oversized_numeric_fields_use_parser_error_contract(attribute: bytes) -> None:
+    xml = (FIXTURES / "complete.xml").read_bytes()
+    field = attribute.split(b"=")[0]
+    xml = xml.replace(attribute, field + b'="' + b"9" * 5000 + b'"')
+    with pytest.raises(NmapParseError):
+        parse_nmap_xml(xml, IPV4, (22, 80, 443))

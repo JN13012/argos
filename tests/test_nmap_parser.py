@@ -8,7 +8,7 @@ def scan(target: str = "127.0.0.1") -> bytes:
         '<ports><port protocol="tcp" portid="22"><state state="open"/>'
         '<service name="ssh" version="9.2"/></port>'
         '<port protocol="tcp" portid="80"><state state="closed"/></port>'
-        "</ports></host></nmaprun>"
+        '</ports></host><runstats><finished exit="success"/></runstats></nmaprun>'
     ).encode()
 
 
@@ -105,7 +105,11 @@ def test_exact_aggregate_closed_ports_and_ambiguous_missing_ports():
     }
     # A count mismatch does not make any unknown port closed.
     assert len(parse_nmap_xml(xml, "127.0.0.1", (22, 80)).ports) == 1
-    assert not parse_nmap_xml(b"<nmaprun/>", "127.0.0.1", (80,)).ports
+    assert not parse_nmap_xml(
+        b'<nmaprun><runstats><finished exit="success"/></runstats></nmaprun>',
+        "127.0.0.1",
+        (80,),
+    ).ports
 
 
 @pytest.mark.parametrize(
@@ -116,7 +120,13 @@ def test_exact_aggregate_closed_ports_and_ambiguous_missing_ports():
             scan().replace(b"</ports>", b'<port protocol="tcp" portid="22"/></ports>'),
             (22, 80),
         ),
-        (scan().replace(b"</nmaprun>", scan().split(b"<nmaprun>")[1]), (22, 80)),
+        (
+            scan().replace(
+                b"</host>",
+                b"</host>" + scan().split(b"<nmaprun>")[1].split(b"<runstats>")[0],
+            ),
+            (22, 80),
+        ),
         (scan().replace(b'version="9.2"', b'conf="11"'), (22, 80)),
     ],
 )

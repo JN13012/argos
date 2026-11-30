@@ -68,7 +68,8 @@ def test_signed_scope_approved_scan_runs_without_shell(tmp_path) -> None:
     xml = (
         b'<nmaprun><host><address addr="192.168.56.10" '
         b'addrtype="ipv4"/><ports><port protocol="tcp" portid="22">'
-        b'<state state="open"/></port></ports></host></nmaprun>'
+        b'<state state="open"/></port></ports></host>'
+        b'<runstats><finished exit="success"/></runstats></nmaprun>'
     )
     with patch(
         "argos.backend.attack.pentest.authorized_execution.subprocess.run"

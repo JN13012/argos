@@ -46,7 +46,8 @@ def test_local_scan_uses_fixed_non_shell_args_and_parses_xml() -> None:
     xml = (
         b'<nmaprun><host><address addr="127.0.0.1" addrtype="ipv4"/>'
         b'<ports><port protocol="tcp" portid="22">'
-        b'<state state="open"/></port></ports></host></nmaprun>'
+        b'<state state="open"/></port></ports></host>'
+        b'<runstats><finished exit="success"/></runstats></nmaprun>'
     )
     with patch("argos.backend.attack.pentest.nmap_runner.subprocess.run") as run:
         run.return_value = CompletedProcess(
