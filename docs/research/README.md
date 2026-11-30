@@ -15,8 +15,11 @@ décisions techniques restent dans les ADR et les statuts dans la roadmap.
 
 - [R&D.4 — Comparaison globale](synthesis/COMPARISON.md), validée sur le plan
   documentaire. Matrice des quatre projets et compromis pour Argos.
-- [R&D.5 — Analyse des écarts](synthesis/GAP_ANALYSIS.md), soumise à validation.
-  Écarts, risques et portes de qualification avant R&D.6.
+- [R&D.5 — Analyse des écarts](synthesis/GAP_ANALYSIS.md), validée sur le plan
+  documentaire. Écarts, risques et portes de qualification.
+- R&D.6 — [Architecture cible](synthesis/TARGET_ARCHITECTURE.md) et
+  [recommandations](synthesis/RECOMMENDATIONS.md), soumises à validation.
+  Frontières, arbitrages et traçabilité vers les documents officiels.
 
 [Index documentaire](../README.md) · [Roadmap](../product/ROADMAP.md) ·
 [ADR 0008](../architecture/adr/0008-observability-lifecycle.md)
