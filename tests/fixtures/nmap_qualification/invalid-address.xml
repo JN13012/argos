@@ -1,0 +1,4 @@
+<nmaprun>
+  <host><address addr="not-an-ip" addrtype="ipv4"/></host>
+  <runstats><finished exit="success"/></runstats>
+</nmaprun>

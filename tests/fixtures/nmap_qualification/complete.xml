@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<nmaprun scanner="nmap" version="7.99-fixture" xmloutputversion="1.05">
+  <host>
+    <status state="up" reason="user-set"/>
+    <address addr="192.0.2.15" addrtype="ipv4"/>
+    <ports>
+      <extraports state="closed" count="2"/>
+      <port protocol="tcp" portid="443">
+        <state state="open" reason="syn-ack"/>
+        <service name="https" product="Example Server" version="2.4" extrainfo="A &amp; B" tunnel="ssl" method="probed" conf="10"/>
+      </port>
+    </ports>
+  </host>
+  <runstats><finished exit="success"/><hosts up="1" down="0" total="1"/></runstats>
+</nmaprun>

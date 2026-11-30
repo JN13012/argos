@@ -1,0 +1,12 @@
+<nmaprun>
+  <host>
+    <address addr="2001:0db8:0:0::15" addrtype="ipv6"/>
+    <ports>
+      <extraports state="closed" count="1"/>
+      <extraports state="filtered" count="1"/>
+      <port protocol="tcp" portid="22"><state state="open"/></port>
+      <port protocol="tcp" portid="443"/>
+    </ports>
+  </host>
+  <runstats><finished exit="success"/></runstats>
+</nmaprun>

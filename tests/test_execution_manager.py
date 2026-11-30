@@ -1,11 +1,13 @@
 """Lifecycle tests use fake subprocesses; they never scan a real host."""
 
+import hashlib
 import sqlite3
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -24,13 +26,20 @@ from argos.backend.attack.pentest.job_store import (
     JobStore,
 )
 from argos.backend.attack.pentest.nmap_runner import ScanExecutionError
-from argos.backend.attack.pentest.planner import ScanPlanner
+from argos.backend.attack.pentest.observability import PENTEST
+from argos.backend.attack.pentest.planner import ScanPlan, ScanPlanner
 from argos.backend.attack.pentest.runtime_lock import RuntimeOwnershipError
 from argos.backend.core.approvals import ApprovalVerifier, issue_offline_approval
+from argos.backend.core.isolated_worker import WorkerLimits, WorkerResult
+from argos.backend.core.lifecycle.inventory import inspect
 from argos.backend.core.mission_store import MissionRecord, MissionStore
 from argos.backend.core.missions import Mission
+from argos.backend.core.network_worker import NetworkWorker
+from argos.backend.core.observability.contracts import Availability, Role
+from argos.backend.core.observability.journal import ArchiveGrant, read_page
 from argos.backend.core.policy import Action
 from argos.backend.core.scope import TargetScope
+from argos.backend.lifecycle import read_inventory
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
@@ -712,3 +721,102 @@ def test_resume_requires_bounded_reason(tmp_path, reason):
         with JobStore(runner.database_path) as store:
             assert store.owner(pending.id) == owner
             assert store.recovery_events(pending.id) == ()
+
+
+@pytest.mark.parametrize(
+    ("filename", "worker_state", "exit_code", "job_state"),
+    [
+        ("translated.xml", "completed", 0, JobState.COMPLETED),
+        ("truncated.xml", "completed", 0, JobState.FAILED),
+        ("truncated.xml", "failed", 1, JobState.FAILED),
+        ("truncated.xml", "timed_out", -15, JobState.TIMED_OUT),
+        ("truncated.xml", "cancelled", -15, JobState.CANCELLED),
+    ],
+)
+def test_offline_nmap_fixture_receipt_and_archive(
+    tmp_path, monkeypatch, filename, worker_state, exit_code, job_state
+):
+    runner, mission_id = approved(tmp_path)
+    fixtures = Path(__file__).parent / "fixtures" / "nmap_qualification"
+    xml = (fixtures / filename).read_bytes()
+    worker = NetworkWorker(WorkerLimits(wall_seconds=1))
+
+    def fixture_profile(job_id, owner_id, arguments, policy):
+        return {
+            "job_id": str(job_id),
+            "mission_id": str(owner_id),
+            "target_ip": policy.target_ip,
+            "connect_ip": policy.connect_ip,
+            "ports": list(policy.ports),
+            "arguments": list(arguments[:-1] + (policy.connect_ip,)),
+        }
+
+    def fixture_output(args, *, policy, cancel, active):
+        assert not cancel.is_set() and active()
+        assert args[-1] == policy.connect_ip == "10.253.0.2"
+        return WorkerResult(worker_state, exit_code, xml, b"fixture stderr")
+
+    monkeypatch.setattr(worker, "profile", fixture_profile)
+    monkeypatch.setattr(worker, "run_in_scope", fixture_output)
+    with ExecutionManager(runner, network_worker=worker) as manager:
+        job_id = manager.submit(
+            mission_id,
+            "127.0.0.1",
+            ScanPlan("offline-fixture", (443,), False, "fixture"),
+        )
+        final = wait_state(manager, job_id, job_state)
+        if worker_state == "completed" and job_state == JobState.FAILED:
+            assert final.error == "Invalid Nmap XML"
+
+    with JobStore(runner.database_path) as store:
+        stored, proof = store.read_verified(job_id)
+        profile = store.isolation_profile(job_id)
+    assert stored is not None and proof is not None and profile is not None
+    assert stored.plan.ports == (443,)
+    assert profile["connect_ip"] == "10.253.0.2"
+    assert proof.record.job_id == job_id and proof.record.mission_id == mission_id
+    assert proof.record.target_ip == "127.0.0.1"
+    assert proof.record.arguments[-1] == profile["connect_ip"]
+    assert proof.record.exit_code == exit_code
+    if worker_state == "completed":
+        assert proof.record.stdout_xml == xml
+        assert proof.receipt.xml_sha256 == hashlib.sha256(xml).hexdigest()
+    else:
+        # NMAP-03 documents this loss despite the worker returning bytes.
+        assert proof.record.stdout_xml is None
+        assert proof.receipt.xml_sha256 is None
+    assert proof.receipt.stderr_sha256 == hashlib.sha256(b"fixture stderr").hexdigest()
+    observation = proof.record.observation
+    if job_state == JobState.COMPLETED:
+        assert observation is not None
+        assert observation.target == observation.ports[0].host == "127.0.0.1"
+        assert observation.open_tcp_ports == frozenset({443})
+    else:
+        assert observation is None
+
+    database = Path(runner.database_path)
+    database.chmod(0o600)
+    grant = ArchiveGrant(
+        tmp_path, database.relative_to(tmp_path), uuid4(), frozenset({mission_id})
+    )
+    page = read_page(grant, mission_id, (PENTEST,))
+    events = [
+        event for event in page.events if event.source.kind == "pentest.job_event"
+    ]
+    assert [event.state for event in events] == ["pending", "running", job_state.value]
+    references = dict(events[-1].references)
+    assert references[Role.RECEIPT].sha256 == proof.receipt.record_sha256
+    assert references[Role.OUTPUT].status == Availability.VERIFIED
+    assert references[Role.POLICY].status == Availability.UNAVAILABLE
+    inventory = inspect(
+        tmp_path,
+        read_inventory,
+        mission=mission_id,
+        selected=(grant.relative_database,),
+    )
+    assert any(
+        entry.owner == "pentest"
+        and entry.kind == "evidence"
+        and entry.content_sha256 == proof.receipt.record_sha256
+        for entry in inventory.entries
+    )

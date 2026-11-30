@@ -738,10 +738,9 @@ restent ouverts. [Décisions et limites](../architecture/OBSERVABILITY_F_QUALIFI
 
 ### Qualification des outils et consolidation Recon
 
-**M4.3d.1 — Qualification individuelle des outils.** Le premier travail
-est l’audit de conformité de l’adaptateur Nmap existant sur fixtures hors
-ligne et contrôlées. L’audit porte sur le contrat de l’adaptateur, les
-contrôles d’exécution déjà en place et la restitution des résultats.
+**M4.3d.1 — Qualification individuelle des outils.** L’[audit de l’adaptateur Nmap](NMAP_ADAPTER_QUALIFICATION.md)
+documente le contrat, les contrôles d’exécution et la restitution sur
+fixtures hors ligne. Les corrections proposées restent à valider.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,

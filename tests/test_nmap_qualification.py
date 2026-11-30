@@ -1,0 +1,96 @@
+"""Offline qualification against manually specified XML expectations."""
+
+from pathlib import Path
+
+import pytest
+from argos.backend.attack.pentest.models import PortObservation, ScanObservation
+from argos.backend.attack.pentest.nmap_parser import NmapParseError, parse_nmap_xml
+
+FIXTURES = Path(__file__).parent / "fixtures" / "nmap_qualification"
+IPV4 = "192.0.2.15"
+IPV6 = "2001:db8::15"
+
+
+def test_complete_observation_and_exact_aggregate() -> None:
+    result = parse_nmap_xml(
+        (FIXTURES / "complete.xml").read_bytes(), IPV4, (22, 80, 443)
+    )
+    expected = {
+        22: PortObservation(IPV4, 22, "tcp", "closed"),
+        80: PortObservation(IPV4, 80, "tcp", "closed"),
+        443: PortObservation(
+            IPV4,
+            443,
+            "tcp",
+            "open",
+            service="https",
+            version="2.4",
+            product="Example Server",
+            extra_info="A & B",
+            tunnel="ssl",
+            service_method="probed",
+            service_confidence=10,
+            reason="syn-ack",
+        ),
+    }
+    assert len(result.ports) == 3
+    assert {observation.port: observation for observation in result.ports} == expected
+    assert result.open_tcp_ports == frozenset({443})
+    assert (result.target, result.host_state, result.host_reason) == (
+        IPV4,
+        "up",
+        "user-set",
+    )
+
+
+def test_missing_data_does_not_invent_service_or_disambiguate_ports() -> None:
+    result = parse_nmap_xml(
+        (FIXTURES / "missing-data.xml").read_bytes(), IPV6, (22, 80, 443, 8443)
+    )
+    assert result == ScanObservation(
+        IPV6,
+        (
+            PortObservation(IPV6, 22, "tcp", "open"),
+            PortObservation(IPV6, 443, "tcp", "unknown"),
+        ),
+    )
+
+
+def test_explicit_success_without_host_has_no_port_observation() -> None:
+    assert parse_nmap_xml(
+        (FIXTURES / "no-host.xml").read_bytes(), IPV4, (22,)
+    ) == ScanObservation(IPV4, ())
+
+
+@pytest.mark.parametrize(
+    ("name", "message"),
+    [
+        ("host-timeout", "host timeout"),
+        ("tool-error", "incomplete"),
+        ("truncated", "Invalid Nmap XML"),
+        ("wrong-root", "Unexpected XML root"),
+    ],
+)
+def test_reject_incomplete_or_wrong_document(name: str, message: str) -> None:
+    with pytest.raises(NmapParseError, match=message):
+        parse_nmap_xml((FIXTURES / f"{name}.xml").read_bytes(), IPV4, (22,))
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="NMAP-01")
+@pytest.mark.parametrize("name", ["missing-finished", "missing-exit"])
+def test_require_explicit_success_for_a_fresh_capture(name: str) -> None:
+    try:
+        parse_nmap_xml((FIXTURES / f"{name}.xml").read_bytes(), IPV4, (22,))
+    except NmapParseError:
+        return
+    raise AssertionError("XML lacking explicit success was accepted")
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="NMAP-02")
+def test_malformed_address_uses_parser_error_contract() -> None:
+    try:
+        parse_nmap_xml((FIXTURES / "invalid-address.xml").read_bytes(), IPV4, (22,))
+    except ValueError as error:
+        assert isinstance(error, NmapParseError)
+    else:
+        pytest.fail("Malformed network address was accepted")
