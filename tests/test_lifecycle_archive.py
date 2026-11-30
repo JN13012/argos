@@ -269,3 +269,37 @@ def test_archive_cli_pins_manifest_and_separates_export(store, monkeypatch, caps
 def test_declaration_rejects_unsafe_paths(path):
     with pytest.raises(Unavailable, match="path_invalid"):
         Request.parse(_spec([(path, "opaque", "data")]))
+
+
+def test_abrupt_exit_before_publish_can_be_retried(store):
+    source, workspace, _ = store
+    request = Request.parse(_spec([("data/test.sqlite", "sqlite", "data")]))
+    identifier = capture(workspace, {"data": source}, request, encoding="plain")[
+        "manifest_id"
+    ]
+    code = (
+        "import os, sys\n"
+        "from pathlib import Path\n"
+        "from argos.backend.core.lifecycle import archive\n"
+        "original = archive._decode\n"
+        "def interrupt(*args):\n"
+        "    original(*args)\n"
+        "    os._exit(79)\n"
+        "archive._decode = interrupt\n"
+        "archive.verify(Path(sys.argv[1]), sys.argv[2], restore_into='after-crash')\n"
+    )
+    import subprocess
+
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", code, str(workspace), identifier],
+        timeout=20,
+        check=False,
+        capture_output=True,
+    )
+    assert result.returncode == 79
+    assert list(workspace.glob(".stage-*/data/test.sqlite"))
+    assert not (workspace / "isolated-after-crash").exists()
+    assert (
+        verify(workspace, identifier, restore_into="after-crash")["state"]
+        == State.RESTORE_TESTED
+    )
