@@ -66,9 +66,11 @@ def add_commands(commands: argparse._SubParsersAction) -> None:
     verify.set_defaults(action="data_verify_plan")
 
 
-def _stdin() -> dict:
-    content = sys.stdin.buffer.read(_MAX_INPUT + 1)
-    if len(content) > _MAX_INPUT:
+def _stdin(limit: int | None = None) -> dict:
+    content = (
+        sys.stdin.buffer.read() if limit is None else sys.stdin.buffer.read(limit + 1)
+    )
+    if limit is not None and len(content) > limit:
         raise ValueError("input_limit")
     return decode_json_object(content)
 
@@ -98,7 +100,11 @@ def execute(args: argparse.Namespace) -> int:
         if args.action == "data_inventory":
             value = snapshot.document()
         else:
-            authority = Authority.parse(_stdin()) if args.policy_stdin else Authority()
+            authority = (
+                Authority.parse(_stdin(_MAX_INPUT))
+                if args.policy_stdin
+                else Authority()
+            )
             value = simulate(snapshot, instant(args.as_of), authority)
         print(json.dumps(value, ensure_ascii=True, sort_keys=True, allow_nan=False))
         return 0
