@@ -305,7 +305,9 @@ def test_abrupt_exit_before_publish_can_be_retried(store):
     )
 
 
-@pytest.mark.parametrize("boundary", ["before_publish", "after_publish"])
+@pytest.mark.parametrize(
+    "boundary", ["before_publish", "after_publish", "before_receipt", "after_receipt"]
+)
 @pytest.mark.parametrize("operation", ["capture", "restore"])
 def test_reconcile_real_process_exit_at_publication(store, boundary, operation):
     import subprocess
@@ -326,9 +328,12 @@ from argos.backend.core.lifecycle import archive
 workspace, source, declaration, operation, boundary, identifier = sys.argv[1:]
 rename = archive._rename
 def crash(root, old, new, fd):
-    if not new.startswith(("package-", "isolated-")):
+    target = old.startswith(".receipt-") if boundary.endswith("_receipt") else (
+        new.startswith(("package-", "isolated-"))
+    )
+    if not target:
         return rename(root, old, new, fd)
-    if boundary == "after_publish":
+    if boundary.startswith("after_"):
         rename(root, old, new, fd)
     os._exit(74)
 archive._rename = crash
@@ -368,7 +373,8 @@ else:
         else:
             assert len(published) == 1
             identifier = published[0].name.removeprefix("package-")
-            assert not (workspace / "catalog" / identifier).exists()
+            catalog = workspace / "catalog" / identifier
+            assert bool(list(catalog.glob("*.json"))) == (boundary == "after_receipt")
             receipt = archive.reconcile(workspace, identifier)
             assert receipt["state"] == State.VERIFIED
             assert archive.reconcile(workspace, identifier) == receipt
@@ -432,7 +438,18 @@ def test_concurrent_reconciliation_and_corrupt_restoration(store):
             pool.map(lambda _: archive.reconcile(workspace, identifier), range(8))
         )
     assert all(status == statuses[0] for status in statuses)
-    verify(workspace, identifier, restore_into="modified")
+
+    def competing_restore(_):
+        try:
+            return verify(workspace, identifier, restore_into="modified")["state"]
+        except FileExistsError:
+            return "collision"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert set(pool.map(competing_restore, range(2))) == {
+            State.RESTORE_TESTED,
+            "collision",
+        }
     path = workspace / "isolated-modified/data/test.sqlite"
     path.chmod(0o600)
     path.write_bytes(b"x" * path.stat().st_size)

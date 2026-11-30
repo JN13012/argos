@@ -2,6 +2,7 @@
 
 import argparse
 import ctypes
+import errno
 import hashlib
 import json
 import os
@@ -74,6 +75,16 @@ def _child():
     database = Path(target)
     facts = json.loads(payload)
     abi = _write_boundary(None if guard == "yes" else database.parent)
+    if guard == "yes":
+        try:
+            descriptor = os.open(database, os.O_RDWR)
+        except OSError as error:
+            if error.errno not in (errno.EACCES, errno.EPERM, errno.EROFS):
+                raise
+        else:
+            os.close(descriptor)
+            raise AssertionError("Landlock allowed a writable descriptor")
+
     try:
         if case == "refusal":
             with WebStore(database) as store:
