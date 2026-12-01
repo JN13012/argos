@@ -43,8 +43,13 @@ l’intégration est laissé à cette étude.
   le motif d’un refus ou d’une borne appliquée. Évaluer une représentation
   versionnée de la configuration effective, liée à la révision du plan
   et aux preuves, et reproductible à partir d’une archive. Un changement
-  de profil en cours de mission doit avoir une révision identifiable
-  et préserver les faits déjà enregistrés.
+  de profil en cours de mission doit être explicite, attribué, motivé
+  et journalisé avec les valeurs demandées et effectives. La révision
+  préserve les décisions, reçus, observations et compteurs antérieurs.
+  Réutiliser une observation encore valide par référence au reçu
+  d’origine, après contrôle de mission, droits, cible, portée et
+  fraîcheur. Le runtime revalide les demandes selon les contrôles
+  existants. [Exigence proposée en M4.3d.1.6](../architecture/adr/0009-nmap-reader.md#exigence-future-de-changement-de-profil-en-cours-de-mission)
 - **Compatibilité interdomaines.** Partager les concepts de résolution,
   provenance et validation. Laisser chaque domaine choisir ses paramètres,
   unités, préconditions et valeurs supportées. Une option étrangère au

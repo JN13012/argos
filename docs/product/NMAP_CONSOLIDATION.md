@@ -8,6 +8,9 @@ est la référence de consultation. La CI de départ est verte pour Python
 [Qualification M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md) ·
 [CI du commit de départ](https://github.com/JN13012/argos/actions/runs/46667687398)
 
+La [revue M4.3d.1.6](NMAP_COVERAGE_REVIEW.md) reprend les écarts de
+lecture, la parité entre mission et archive et les critères de clôture.
+
 ## Interfaces de consultation
 
 Le CLI restitue la projection versionnée complète d’un reçu à la fois.
