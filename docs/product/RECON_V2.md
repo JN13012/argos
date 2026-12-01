@@ -744,6 +744,10 @@ fixtures hors ligne. Les [corrections M4.3d.1.1](NMAP_ADAPTER_QUALIFICATION.md#m
 ont été exercées sur fixtures et processus synthétiques. Leurs résultats
 hors ligne restent à valider.
 
+La [revue statique Nmap M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) prépare
+l’extension du modèle de lecture, du corpus hors ligne et de la
+filiation des données.
+
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,
 le mandat, la fixture et la vérité terrain indépendante. Relever portée,
@@ -752,6 +756,11 @@ préconditions hôte et l’isolement des données d’évaluation. Un outil don
 une mesure est indisponible le déclare avec sa cause. Un contrôle
 d’installation, un essai intégré et une qualification de couverture
 restent des résultats distincts.
+
+Après la qualification individuelle des outils, étudier le
+[Mission Profile Engine](MISSION_PROFILE_ENGINE.md). Ce chantier précède
+la consolidation Recon V2 et porte sur la résolution et la provenance
+des réglages à travers la mission, les phases et les outils.
 
 La consolidation M4.3d compare les résultats par outil et les parcours
 Recon V2 appariés aux témoins M4.3a/b/c. Elle vérifie la filiation des

@@ -280,3 +280,6 @@ avec `ARGOS_TEST_NETWORK`, `ARGOS_TEST_ISOLATION` et
 XML de fixture ou des processus synthétiques. Le confinement de l’hôte,
 les scans actifs et le coût propre du binaire restent hors qualification
 dans M4.3d.1.1.
+
+La [revue M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) documente la suite
+de l’étude sur les formats et données Nmap.
