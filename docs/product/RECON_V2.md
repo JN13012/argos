@@ -747,7 +747,9 @@ hors ligne sont validés.
 La [revue statique Nmap M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) est validée
 sur le plan documentaire. La [conception M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md)
 propose le modèle étendu et le protocole de qualification hors ligne.
-Elle attend validation.
+Elle est validée sur le plan architectural. La
+[qualification M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md) compare
+les deux lecteurs du prototype A. Ses résultats attendent validation.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,

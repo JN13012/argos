@@ -1,6 +1,6 @@
 # M4.3d.1.3 — Nmap Extended Data Model
 
-**Proposition du 1er décembre 2026, soumise à validation.** La conception
+**Conception validée sur le plan architectural.** La conception
 part de `65e9895a767174e86e9f17b8bc6bd299ab0627cd`. Les jobs Python 3.12,
 Python 3.14 et frontend/navigateur y sont verts.
 [CI du commit de référence](https://github.com/JN13012/argos/actions/runs/46574509273)
@@ -227,7 +227,6 @@ le lecteur existant. Ils ne changent aucun plafond d’exécution.
    étendu, et des rejets stables quels que soient les ordres testés.
    Examiner ensuite les seuils et la nécessité de persister B.
 
-Cette tranche livre le schéma et le protocole à valider. Vérifications
-de livraison documentaire limitées à l’inspection statique, aux liens
-locaux, à la cohérence des statuts et à `git diff --check`. Les essais
-du protocole restent à effectuer après décision.
+La qualification du prototype A est consignée dans le
+[bilan M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md). Les décisions
+de persistance et de choix du lecteur en production restent ouvertes.

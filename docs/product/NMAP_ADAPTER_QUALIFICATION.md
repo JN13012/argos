@@ -286,3 +286,5 @@ dans M4.3d.1.1.
 
 La [revue M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) documente la suite
 de l’étude sur les formats et données Nmap.
+Le [bilan M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md) couvre le
+prototype de lecture étendue sur cette base.

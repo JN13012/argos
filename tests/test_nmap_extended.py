@@ -5,8 +5,9 @@ import json
 import sqlite3
 from contextlib import closing
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from argos.backend.attack.pentest.evidence_store import (
@@ -63,9 +64,9 @@ def both(xml, **kwargs):
 )
 def test_pinned_oracle(name, state, diagnostic):
     content = (FIXTURES / name).read_bytes()
-    assert hashlib.sha256(content).hexdigest() == PINNED[name]
+    assert hashlib.sha256(content).hexdigest() == PINNED["xml"][name]
     result = both(content)
-    assert result["source"]["xml_sha256"] == PINNED[name]
+    assert result["source"]["xml_sha256"] == PINNED["xml"][name]
     assert result["capture"]["document_state"] == state
     assert (result["observations"]["availability"] == "available") is (
         state == "complete"
@@ -338,13 +339,18 @@ def test_independent_plan_rejects_mismatches(xml, diagnostic):
 )
 def test_scoped_read_only_archive_reuses_the_original_receipt(tmp_path, case):
     database = tmp_path / "jobs.sqlite3"
-    pending = request()
+    pending = replace(
+        request(),
+        id=UUID(int=1),
+        mission_id=UUID(int=2),
+        submitted_at=datetime(2024, 1, 1, tzinfo=UTC),
+    )
     done, evidence = terminal(
         running(pending),
         JobState.TIMED_OUT if case in {"partial", "missing"} else JobState.COMPLETED,
     )
     plan = ScanPlan(evidence.phase, (443,), False, "Synthetic")
-    profile = None
+    profile: dict[str, object] | None = None
     if case in {"capture", "saturated"}:
         xml = (FIXTURES / "translated.xml").read_bytes()
         args = ("synthetic", "10.253.0.2")
@@ -401,7 +407,8 @@ def test_scoped_read_only_archive_reuses_the_original_receipt(tmp_path, case):
         selected=(Path(database.name),),
         mission=pending.mission_id,
     )
-    receipt = original.receipt.record_sha256
+    receipt = PINNED["archive_receipts"][case]
+    assert original.receipt.record_sha256 == receipt
     result = project_archive(
         grant, pending.mission_id, pending.id, expected_receipt=receipt
     )
@@ -410,6 +417,7 @@ def test_scoped_read_only_archive_reuses_the_original_receipt(tmp_path, case):
     )
     assert result["source"]["receipt_sha256"] == receipt
     assert result["source"]["xml_sha256"] == original.receipt.xml_sha256
+    assert result["source"]["read_plan"]["sha256"] == PINNED["read_plans"][case]
     assert result["observations"]["availability"] == (
         "available" if case == "capture" else "unavailable"
     )

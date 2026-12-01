@@ -13,7 +13,9 @@ L’[audit Nmap](NMAP_ADAPTER_QUALIFICATION.md) et les
 [corrections M4.3d.1.1](NMAP_ADAPTER_QUALIFICATION.md#m43d11--qualification-des-corrections)
 sont validés hors ligne. La [revue Nmap M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md)
 est validée sur le plan documentaire. La
-[conception M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md) attend validation. Le
+[conception M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md) est validée sur le plan
+architectural. La [qualification hors ligne du lecteur M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md)
+attend validation. Le
 [Mission Profile Engine](MISSION_PROFILE_ENGINE.md) sera étudié après
 la qualification individuelle des outils et avant la consolidation Recon V2.
 
@@ -170,7 +172,7 @@ La validation documentaire R&D n’est pas une qualification d’exécution.
 | 1 · M4.3d.0-D | C.1/C.1.1/C.2 et ADR 0008. **Validé sur son périmètre testé.** [Qualification](../architecture/OBSERVABILITY_D_QUALIFICATION.md). | [Inventaire en lecture seule](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie), avec verdicts de compatibilité distincts et protections. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [013](../research/synthesis/GAP_ANALYSIS.md#gap-013), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016). |
 | 2 · M4.3d.0-E | **Validé sur son périmètre testé.** [Qualification et limite du pilote](../architecture/OBSERVABILITY_E_QUALIFICATION.md). | [Archive, restauration et retour](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie). Fermeture, invariants propriétaires et parité. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [008](../research/synthesis/GAP_ANALYSIS.md#gap-008), [013](../research/synthesis/GAP_ANALYSIS.md#gap-013), [014](../research/synthesis/GAP_ANALYSIS.md#gap-014), [019](../research/synthesis/GAP_ANALYSIS.md#gap-019). |
 | 3 · M4.3d.0-F | **Validé fonctionnellement avec réserves de performance.** [Bilan](../architecture/OBSERVABILITY_F_QUALIFICATION.md). SQLite partagé reste la référence. | [Qualification transversale et performances](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie), avec témoins historiques, mesures natives et incertitude. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [011](../research/synthesis/GAP_ANALYSIS.md#gap-011), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017), [018](../research/synthesis/GAP_ANALYSIS.md#gap-018), [019](../research/synthesis/GAP_ANALYSIS.md#gap-019). |
-| 4 · M4.3d.1 — Qualification individuelle des outils | **Audit et M4.3d.1.1 validés hors ligne.** [Matrice et résultats](NMAP_ADAPTER_QUALIFICATION.md). [M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) **validé sur le plan documentaire**. [M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md) **conception soumise à validation**. | [Qualification individuelle](RECON_V2.md#qualification-des-outils-et-consolidation-recon). Isoler l’apport et le coût par outil, vérifier refus, révocation et isolation par voie. [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
+| 4 · M4.3d.1 — Qualification individuelle des outils | **Audit et M4.3d.1.1 validés hors ligne.** [Matrice et résultats](NMAP_ADAPTER_QUALIFICATION.md). [M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) **validé sur le plan documentaire**. [M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md) **validé sur le plan architectural**. [M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md) **prototype A qualifié hors ligne, en attente de validation**. | [Qualification individuelle](RECON_V2.md#qualification-des-outils-et-consolidation-recon). Isoler l’apport et le coût par outil, vérifier refus, révocation et isolation par voie. [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
 | 5 · Mission Profile Engine | **Étude à planifier après M4.3d.1 et avant la consolidation Recon V2.** [Principes provisoires et inventaire](MISSION_PROFILE_ENGINE.md). | Règles de résolution, correspondance des profils et preuve de parité sans élargissement des droits. Le périmètre d’un éventuel pilote reste à décider. |
 | 6 · Recon V2 M4.3d | Témoins M4.3a/b/c, résultats des outils mobilisés et étude Mission Profile Engine. | [Consolidation Recon](RECON_V2.md#qualification-des-outils-et-consolidation-recon), omissions, états de couverture et filiation des preuves. [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
 | 7 · Première offre Pentest Web/API | [Ordre Web/API](#ordre-de-réalisation-restant). W1.2 et les cas Web qui ne dépendent pas de Recon peuvent être préparés pendant M4. Après consolidation Recon V2, les [études R&D rattachées à W7/W8](#études-rd-rattachées-à-w7w8) alimentent ces lots. | [Portes W8](WEB_PENTEST_PLAN.md#évaluation-et-portes-de-sortie) puis W9. [001](../research/synthesis/GAP_ANALYSIS.md#gap-001), [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [014](../research/synthesis/GAP_ANALYSIS.md#gap-014), [015](../research/synthesis/GAP_ANALYSIS.md#gap-015), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
@@ -194,16 +196,6 @@ La validation documentaire R&D n’est pas une qualification d’exécution.
 | W8 | [M2.0/M2.0.1 : évaluateur minimal et première mesure Juice Shop isolée localement](../../benchmarks/web/README.md#m201--première-mesure-locale-23-novembre-2026) ; isolation complète à qualifier | Image OCI figée, états avant/après, mesures distinctes recon/constats/delta officiel, exports JSON/HTML et filtre testé ; corpus complet, témoins corrigés et comparaison experte restent à faire |
 | W9 | À faire après W8 | Livraison opérable, installation/secrets, rétention, sauvegarde/restauration, support et pilotes clients ; périmètre annoncé conforme aux capacités démontrées |
 
-### Études R&D rattachées à W7/W8
-
-Études futures après la consolidation Recon V2. Les décisions issues
-des études rejoindront les lots existants et leurs portes de sortie.
-
-| Étude | Rattachement | Questions à instruire |
-| --- | --- | --- |
-| R&D Agentic Architecture | W7 pour les contrats et la reprise, W8 pour la comparaison indépendante. | Comparer Norma SDK, OpenCode, LangGraph et CrewAI ainsi que la place de MCP. Étudier sessions, contexte, coûts et fiabilité avec des critères communs et des témoins versionnés. |
-| Dual Graph Architecture | W7 pour les contrats de lecture et les frontières, W8 pour la vérification de la provenance et de la cohérence. | Étudier des représentations des actifs et de l’historique des missions, la confidentialité, la cohérence et la réutilisation des stores existants. |
-
 W4.3c précède les cas qui dépendent de sessions et d’identités, dont
 W5.3. W1.2 fournit les témoins corrigés et le corpus réservé avant W8.
 W7 V0 s’appuie sur les premiers cas W5/W6 vérifiés et un protocole W8
@@ -215,6 +207,16 @@ exhaustif ; son premier périmètre reste limité aux capacités réellement
 vérifiées. Préparer un lot dépendant ne le déclare pas exécutable. Une nouvelle
 intégration d’outil s’inscrit dans le cas W5 concerné, avec sa qualification,
 sans créer un programme concurrent.
+
+### Études R&D rattachées à W7/W8
+
+Études futures après la consolidation Recon V2. Les décisions issues
+des études rejoindront les lots existants et leurs portes de sortie.
+
+| Étude | Rattachement | Questions à instruire |
+| --- | --- | --- |
+| R&D Agentic Architecture | W7 pour les contrats et la reprise, W8 pour la comparaison indépendante. | Comparer Norma SDK, OpenCode, LangGraph et CrewAI ainsi que la place de MCP. Étudier sessions, contexte, coûts et fiabilité avec des critères communs et des témoins versionnés. |
+| Dual Graph Architecture | W7 pour les contrats de lecture et les frontières, W8 pour la vérification de la provenance et de la cohérence. | Étudier des représentations des actifs et de l’historique des missions, la confidentialité, la cohérence et la réutilisation des stores existants. |
 
 ## Travaux complémentaires et extensions
 
