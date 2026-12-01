@@ -8,21 +8,25 @@ import stat
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 
 from argos.backend.attack.pentest.evidence_store import (
     EvidenceIntegrityError,
     EvidenceStore,
 )
+from argos.backend.attack.pentest.nmap_consultation import public_archive_summary
+from argos.backend.attack.pentest.nmap_extended import project_archive
 from argos.backend.attack.web.frontier import Frontier
 from argos.backend.attack.web.receipts import WebIntegrityError, digest
 from argos.backend.attack.web.store import WebStore
 from argos.backend.core.config import ResultSource, Settings
 from argos.backend.core.mission_store import MissionStore
+from argos.backend.core.observability.journal import ArchiveGrant
 
 MAX_REPORT = 16 * 1024 * 1024
 
@@ -380,6 +384,26 @@ def results_router(settings: Settings):
         try:
             with database(source) as web:
                 value = details(web, source, mission_id)
+                access = source.nmap_archive
+                if (
+                    access is not None
+                    and mission_id in access.missions
+                    and exists(web.db, "pentest_jobs")
+                ):
+                    receipts = dict(
+                        web.db.execute(
+                            "SELECT id, receipt_sha256 FROM pentest_jobs "
+                            "WHERE mission_id=? AND receipt_sha256 IS NOT NULL",
+                            (str(mission_id),),
+                        )
+                    )
+                    for item in value["evidence"]:
+                        if receipts.get(item["id"]) == item["sha256"]:
+                            item["extended_url"] = (
+                                f"/api/v1/results/{source_id}/missions/{mission_id}"
+                                f"/evidence/nmap/{item['id']}/extended"
+                                f"?receipt_sha256={item['sha256']}"
+                            )
         except (WebIntegrityError, EvidenceIntegrityError):
             raise HTTPException(409, "Stored evidence verification failed") from None
         except (sqlite3.Error, ValueError, KeyError, TypeError, IndexError, OSError):
@@ -427,5 +451,34 @@ def results_router(settings: Settings):
                 "Cache-Control": "no-store",
             },
         )
+
+    @router.get("/{source_id}/missions/{mission_id}/evidence/nmap/{job_id}/extended")
+    def nmap_archive_receipt(
+        source_id: str,
+        mission_id: UUID,
+        job_id: UUID,
+        receipt_sha256: Annotated[str, Query(pattern=r"^[a-f0-9]{64}$")],
+    ):
+        source = source_for(source_id)
+        access = source.nmap_archive
+        if access is None or mission_id not in access.missions:
+            raise HTTPException(404, "Archived Nmap receipt not found")
+        grant = ArchiveGrant(
+            source.database.parent,
+            Path(source.database.name),
+            access.archive_id,
+            access.missions,
+        )
+        try:
+            projection = project_archive(
+                grant, mission_id, job_id, expected_receipt=receipt_sha256
+            )
+        except PermissionError:
+            raise HTTPException(404, "Archived Nmap receipt not found") from None
+        except EvidenceIntegrityError:
+            raise HTTPException(409, "Stored evidence verification failed") from None
+        except (sqlite3.Error, ValueError, KeyError, TypeError, OSError):
+            raise HTTPException(503, "Result source unavailable") from None
+        return public_archive_summary(projection)
 
     return router

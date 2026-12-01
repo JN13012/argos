@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,11 +23,17 @@ class ResultReport(BaseModel):
         return value
 
 
+class ResultArchiveAccess(BaseModel):
+    archive_id: UUID
+    missions: frozenset[UUID] = Field(min_length=1)
+
+
 class ResultSource(BaseModel):
     label: str
     database: Path
     wordlist_provenance: Literal["default", "targeted", "unspecified"] = "unspecified"
     reports: dict[SourceID, ResultReport] = Field(default_factory=dict)
+    nmap_archive: ResultArchiveAccess | None = None
 
     @field_validator("database")
     @classmethod

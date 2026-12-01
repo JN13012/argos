@@ -8,6 +8,7 @@ import zlib
 from pathlib import Path
 from uuid import UUID
 
+from argos.backend.attack.pentest.nmap_extended import project_archive, projection_bytes
 from argos.backend.attack.web.report_files import decode_json_object
 from argos.backend.core.lifecycle.archive import (
     MAX_MANIFEST,
@@ -18,11 +19,24 @@ from argos.backend.core.lifecycle.archive import (
     verify,
 )
 from argos.backend.core.lifecycle.inventory import inspect
+from argos.backend.core.observability.journal import ArchiveGrant
 from argos.backend.lifecycle import read_file, read_inventory
 from argos.data_paths import data_home
 
 
 def add_archive_commands(commands: argparse._SubParsersAction) -> None:
+    receipt = commands.add_parser(
+        "archive-nmap-receipt", help="Inspect a single Nmap receipt in a local archive"
+    )
+    receipt.set_defaults(action="data_archive_nmap_receipt")
+    receipt.add_argument("--root", required=True, type=Path)
+    receipt.add_argument(
+        "--db", required=True, type=Path, help="Relative database path"
+    )
+    receipt.add_argument("--archive-id", required=True, type=UUID)
+    receipt.add_argument("--mission-id", required=True, type=UUID)
+    receipt.add_argument("--job-id", required=True, type=UUID)
+    receipt.add_argument("--receipt-sha256", required=True)
     for action in ("capture", "export", "verify", "restore", "reconcile"):
         parser = commands.add_parser(
             f"archive-{action}", help=f"Local lifecycle archive {action}"
@@ -78,6 +92,21 @@ def _sources(options: list[str]) -> dict[str, Path]:
 
 def execute_archive(args: argparse.Namespace) -> int:
     try:
+        if args.action == "data_archive_nmap_receipt":
+            grant = ArchiveGrant(
+                _absolute(args.root),
+                args.db,
+                args.archive_id,
+                frozenset({args.mission_id}),
+            )
+            projection = project_archive(
+                grant,
+                args.mission_id,
+                args.job_id,
+                expected_receipt=args.receipt_sha256,
+            )
+            print(projection_bytes(projection).decode())
+            return 0
         workspace = _absolute(args.workspace)
         if args.action == "data_archive_capture":
             raw = sys.stdin.buffer.read(MAX_MANIFEST + 1)

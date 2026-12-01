@@ -228,5 +228,6 @@ le lecteur existant. Ils ne changent aucun plafond d’exécution.
    Examiner ensuite les seuils et la nécessité de persister B.
 
 La qualification du prototype A est consignée dans le
-[bilan M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md). Les décisions
-de persistance et de choix du lecteur en production restent ouvertes.
+[bilan M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md). La
+[consolidation M4.3d.1.5](NMAP_CONSOLIDATION.md) retient l’arbre pour
+la consultation des archives et évalue la persistance.

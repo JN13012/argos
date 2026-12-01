@@ -1,6 +1,6 @@
 # M4.3d.1.4 — Qualification du lecteur XML Nmap étendu
 
-**Prototype A hors ligne, soumis à validation.** La conception M4.3d.1.3
+**Prototype A validé sur son périmètre hors ligne.** La conception M4.3d.1.3
 est validée sur le plan architectural. Le run de référence sur
 `dc69b3c362783a746fa723e7b7e60e2890e7649f` est vert pour Python 3.12,
 Python 3.14 et le frontend/navigateur.
@@ -124,3 +124,6 @@ absent. Le cache local était incomplet. La suite a été exécutée après
 recréation de l’environnement à partir du verrou du dépôt.
 La lecture évaluée ne qualifie ni l’isolation réseau ni une exécution
 réelle de Nmap.
+
+La [consolidation M4.3d.1.5](NMAP_CONSOLIDATION.md) décrit les interfaces
+de consultation qui utilisent l’arbre et les mesures de reconstruction.
