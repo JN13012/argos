@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<nmaprun scanner="nmap" version="7.99-fixture" xmloutputversion="1.05" start="1700000000">
+  <scaninfo type="connect" protocol="tcp" numservices="1" services="443"/>
+  <taskprogress percent="0" time="1700000001"/>
+  <host>
+    <status state="unknown" reason="synthetic"/>
+    <address addr="192.0.2.15" addrtype="ipv4"/>
+    <address addr="2001:0db8:0:0::15" addrtype="ipv6"/>
+    <address addr="02:00:00:00:00:15" addrtype="mac" vendor="Synthetic"/>
+    <hostnames>
+      <hostname name="device.invalid" type="user"/>
+      <hostname name="alias.invalid" type="PTR"/>
+    </hostnames>
+    <ports>
+      <extraports state="filtered" count="0"/>
+      <port protocol="tcp" portid="443">
+        <state state="open" reason="synthetic"/>
+        <service name="https" product="Example Web" version="2.4" method="probed"
+                 tunnel="ssl" hostname="service.invalid" conf="10">
+          <cpe>cpe:/a:example:web:2.4</cpe>
+          <cpe>cpe:2.3:a:example:web:2.4:*:*:*:*:*:*:*</cpe>
+        </service>
+      </port>
+      <port protocol="udp" portid="443"><state state="unknown"/></port>
+      <port protocol="sctp" portid="443"/>
+      <port protocol="ip" portid="0"><state state="filtered"/></port>
+    </ports>
+    <os>
+      <osmatch name="Example One" accuracy="98">
+        <osclass type="general purpose" vendor="Example" osfamily="ExampleOS"
+                 osgen="1" accuracy="96"><cpe>cpe:/o:example:os:1</cpe></osclass>
+      </osmatch>
+      <osmatch name="Example Two" accuracy="95">
+        <osclass type="general purpose" vendor="Example" osfamily="ExampleOS"
+                 osgen="2" accuracy="94"><cpe>cpe:/o:example:os:2</cpe></osclass>
+      </osmatch>
+    </os>
+    <distance value="2"/>
+    <trace proto="tcp" port="443">
+      <hop ttl="1" ipaddr="198.51.100.1" host="hop.invalid" rtt="1.25"/>
+      <hop ttl="2" ipaddr="192.0.2.15"/>
+    </trace>
+  </host>
+  <future_field>Unprojected synthetic field</future_field>
+  <runstats><finished exit="success" elapsed="1.25" time="1700000002"/>
+    <hosts up="0" down="0" total="1"/>
+  </runstats>
+</nmaprun>
