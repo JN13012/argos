@@ -1,6 +1,7 @@
 # M4.3d.1.2 — Nmap Capability Review
 
-**Revue statique du 30 novembre 2026, sur `d1ba2cc`.** Cette note prépare
+**Revue statique du 30 novembre 2026, sur `d1ba2cc`, validée sur le plan
+documentaire le 1er décembre 2026.** Cette note prépare
 la couverture des formats et données. La [qualification M4.3d.1.1](NMAP_ADAPTER_QUALIFICATION.md#m43d11--qualification-des-corrections)
 reste la référence pour les captures et reçus déjà exercés. Les options
 de conception ci-dessous sont provisoires.
@@ -98,3 +99,6 @@ La revue a comparé le code Argos, les [fixtures existantes](../../tests/fixture
 la documentation Nmap et le code épinglé d’ARTEX. Le résultat est une
 proposition de conception. Aucune nouvelle capacité, exécution, fixture
 ou qualification hôte n’en découle.
+
+La [conception M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md) précise le schéma
+cible, la compatibilité des reçus et le protocole hors ligne proposé.

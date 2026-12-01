@@ -742,11 +742,12 @@ restent ouverts. [Décisions et limites](../architecture/OBSERVABILITY_F_QUALIFI
 documente le contrat, les contrôles d’exécution et la restitution sur
 fixtures hors ligne. Les [corrections M4.3d.1.1](NMAP_ADAPTER_QUALIFICATION.md#m43d11--qualification-des-corrections)
 ont été exercées sur fixtures et processus synthétiques. Leurs résultats
-hors ligne restent à valider.
+hors ligne sont validés.
 
-La [revue statique Nmap M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) prépare
-l’extension du modèle de lecture, du corpus hors ligne et de la
-filiation des données.
+La [revue statique Nmap M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) est validée
+sur le plan documentaire. La [conception M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md)
+propose le modèle étendu et le protocole de qualification hors ligne.
+Elle attend validation.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,

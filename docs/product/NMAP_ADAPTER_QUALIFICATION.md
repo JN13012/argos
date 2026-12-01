@@ -201,6 +201,9 @@ git diff --check
 
 ## M4.3d.1.1 — Qualification des corrections
 
+**Validation hors ligne le 1er décembre 2026.** La validation couvre
+les fixtures et processus synthétiques consignés dans ce bilan.
+
 ### Phase A — Fiabilité
 
 Le parsing d’une nouvelle capture exige une unique section `runstats`

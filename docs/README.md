@@ -42,6 +42,7 @@ universelle sur des applications client.
 | Recon V2 | [Corpus et qualification M4](product/RECON_V2.md) |
 | Qualification Nmap | [Audit M4.3d.1 et fixtures hors ligne](product/NMAP_ADAPTER_QUALIFICATION.md) |
 | Capacités et formats Nmap | [Revue statique M4.3d.1.2](product/NMAP_CAPABILITY_REVIEW.md) |
+| Modèle de données Nmap | [Conception M4.3d.1.3 et protocole hors ligne](product/NMAP_EXTENDED_DATA_MODEL.md) |
 | Profils transversaux | [Mission Profile Engine et inventaire des profils](product/MISSION_PROFILE_ENGINE.md) |
 | Observabilité et cycle de vie | [Audit M4.3d.0-A](architecture/OBSERVABILITY_LIFECYCLE_AUDIT.md) et [conception M4.3d.0-B](architecture/OBSERVABILITY_LIFECYCLE.md) |
 | Revue de mission M3.1 | [Fondations, contexte et journal opérateur](product/M31_FOUNDATIONS.md) et [audit préalable](product/DECISION_ENGINE_AUDIT.md) |
