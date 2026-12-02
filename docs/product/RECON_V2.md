@@ -760,8 +760,10 @@ du [cadre transversal](TOOL_QUALIFICATION_FRAMEWORK.md) sont validés
 sur le plan architectural. Les
 [contrats et oracles M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md) fixent
 les six écarts, les seuils de passage et les critères de retrait du
-code historique. Ils sont soumis à validation avant .1.8. La
-[séquence jusqu’à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
+code historique. Ils sont validés. Le
+[lecteur canonique de consultation M4.3d.1.8](NMAP_UNIFIED_READER.md)
+et son bilan de qualification sont soumis à validation. Le runtime
+reste sur la voie historique. La [séquence jusqu’à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
 prévoit un lecteur XML et un modèle canonique uniques en production,
 puis qualifie les vues, le cycle de vie, le XML/NSE passif, l’usage
 Mapping et les mesures avant la revue de clôture.

@@ -1,9 +1,10 @@
 # ADR 0009 — Lecture commune des preuves Nmap
 
-**Principes validés sur le plan architectural en M4.3d.1.6.** La
-précision M4.3d.1.7 prescrit un lecteur XML Nmap et un modèle de données
-canonique en production. L’approche de migration ci-dessous est soumise
-à validation. L’arbre reste la référence de consultation actuelle.
+**Architecture et stratégie de migration validées en M4.3d.1.7.**
+La consultation M4.3d.1.8 utilise l’arbre borné et le modèle canonique.
+La qualification du candidat et le passage des voies restantes sont
+traités séparément. Le parseur historique reste utilisé par le runtime.
+[Implémentation et qualification](../../product/NMAP_UNIFIED_READER.md) ·
 [Contrats et oracles](../../product/NMAP_QUALIFICATION_CONTRACTS.md) ·
 [ADR 0008](0008-observability-lifecycle.md)
 

@@ -186,8 +186,10 @@ des autorisations existantes.
 | **M4.3d.1.12 — Qualification intégrée et coûts** | Protocole et seuils préparés en .1.7, rejoués après les lots d’intégration. C09–C12. | Rejeu par voie et version, mesures froid/chaud et concurrence, vérification des préconditions et refus via preuves hôte historiques ou métriques réellement disponibles. Toute validation hôte non démontrée reste listée. |
 | **M4.3d.1.13 — Revue de clôture Nmap** | Réconcilier statuts, risques, preuves, dépendances Recon et reports. | Critères ci-dessous satisfaits, bilan vérifiable, validation explicite. |
 
-Les [contrats M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md) fixent les
-oracles, seuils et conditions de retrait avant .1.8.
+Les [contrats M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md) validés fixent
+les oracles, seuils et conditions de retrait. Le
+[bilan M4.3d.1.8](NMAP_UNIFIED_READER.md) décrit le candidat mesuré
+et les conditions restantes.
 
 L’ordre protège d’abord l’historique et les frontières. Les témoins
 NSE et Mapping peuvent être préparés dès .1.7. Imposer tout le travail

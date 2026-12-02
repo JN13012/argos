@@ -1,4 +1,4 @@
-"""Offline vectors for the two Nmap readers and owner archive compatibility."""
+"""Offline vectors for the canonical Nmap reader and owner archive compatibility."""
 
 import hashlib
 import json
@@ -21,7 +21,6 @@ from argos.backend.attack.pentest.nmap_extended import (
     ReadPlan,
     project_archive,
     project_fixture,
-    projection_bytes,
 )
 from argos.backend.attack.pentest.nmap_parser import MAX_XML_BYTES, parse_nmap_xml
 from argos.backend.attack.pentest.observability import PENTEST
@@ -39,13 +38,6 @@ PINNED = json.loads((FIXTURES / "extended_manifest.json").read_text())
 TARGET = "192.0.2.15"
 PLAN = ReadPlan(TARGET, TARGET, (22, 80, 443))
 END = b'<runstats><finished exit="success"/></runstats></nmaprun>'
-
-
-def both(xml, **kwargs):
-    left = project_fixture(xml, strategy="tree", **kwargs)
-    right = project_fixture(xml, strategy="incremental", **kwargs)
-    assert projection_bytes(left) == projection_bytes(right)
-    return left
 
 
 @pytest.mark.parametrize(
@@ -68,7 +60,7 @@ def both(xml, **kwargs):
 def test_pinned_oracle(name, state, diagnostic):
     content = (FIXTURES / name).read_bytes()
     assert hashlib.sha256(content).hexdigest() == PINNED["xml"][name]
-    result = both(content)
+    result = project_fixture(content)
     assert result["source"]["xml_sha256"] == PINNED["xml"][name]
     assert result["capture"]["document_state"] == state
     assert (result["observations"]["availability"] == "available") is (
@@ -81,7 +73,9 @@ def test_pinned_oracle(name, state, diagnostic):
 
 
 def test_independent_extended_values():
-    result = both((FIXTURES / "extended_v1.xml").read_bytes(), kind="external")
+    result = project_fixture(
+        (FIXTURES / "extended_v1.xml").read_bytes(), kind="external"
+    )
     assert result["source"]["kind"] == "external"
     assert {"job_id", "receipt_sha256", "mission_id"}.isdisjoint(result["source"])
     assert result["capture"]["xml_format"]["value"] == "1.05"
@@ -148,7 +142,7 @@ def test_independent_extended_values():
 def test_tcp_parity_and_aggregate_provenance():
     xml = (FIXTURES / "complete.xml").read_bytes()
     observed = parse_nmap_xml(xml, TARGET, PLAN.tcp_ports)
-    [host] = both(xml, plan=PLAN)["observations"]["value"]
+    [host] = project_fixture(xml, plan=PLAN)["observations"]["value"]
     ports = host["ports"]
     assert {
         p["port"]["number"]: p["state"]["value"]
@@ -178,7 +172,7 @@ def test_tcp_parity_and_aggregate_provenance():
 def test_conflicting_aggregate_leaves_ports_unresolved(conflict):
     xml = (FIXTURES / "complete.xml").read_bytes()
     xml = xml.replace(b'count="2"/>', b'count="2">' + conflict + b"</extraports>")
-    [host] = both(xml, plan=PLAN)["observations"]["value"]
+    [host] = project_fixture(xml, plan=PLAN)["observations"]["value"]
     assert host["ports"]["attributed"] == []
     assert host["ports"]["unresolved"]["value"] == [22, 80]
 
@@ -186,7 +180,7 @@ def test_conflicting_aggregate_leaves_ports_unresolved(conflict):
 def test_two_aggregates_and_missing_state_remain_explicit():
     target = "2001:db8::15"
     xml = (FIXTURES / "missing-data.xml").read_bytes()
-    [host] = both(xml, plan=ReadPlan(target, target, (22, 80, 443, 8443)))[
+    [host] = project_fixture(xml, plan=ReadPlan(target, target, (22, 80, 443, 8443)))[
         "observations"
     ]["value"]
     assert host["ports"]["unresolved"]["value"] == [80, 8443]
@@ -195,7 +189,7 @@ def test_two_aggregates_and_missing_state_remain_explicit():
 
 def test_complete_host_before_cut_stays_diagnostic():
     prefix = b'<nmaprun><host><address addr="192.0.2.15"/></host>'
-    result = both(prefix)
+    result = project_fixture(prefix)
     assert result["diagnostics"] == [
         {"code": "xml_incomplete", "section": "document", "closed_hosts": 1}
     ]
@@ -291,16 +285,19 @@ def document(body):
     ],
 )
 def test_limits_and_external_references(xml, code):
-    result = both(xml)
+    result = project_fixture(xml)
     assert result["diagnostics"][0]["code"] == code
     assert result["observations"]["availability"] == "unavailable"
 
 
 def test_boundary_values_and_inert_stylesheet():
     xml = document(b"<x>" * 31 + b"x" * 4096 + b"</x>" * 31)
-    assert both(xml)["capture"]["document_state"] == "complete"
+    assert project_fixture(xml)["capture"]["document_state"] == "complete"
     xml = b'<?xml-stylesheet href="file:///synthetic"?>' + document(b"")
-    assert both(xml)["observations"] == {"availability": "available", "value": []}
+    assert project_fixture(xml)["observations"] == {
+        "availability": "available",
+        "value": [],
+    }
 
 
 @pytest.mark.parametrize(
@@ -332,7 +329,7 @@ def test_boundary_values_and_inert_stylesheet():
     ],
 )
 def test_independent_plan_rejects_mismatches(xml, diagnostic):
-    result = both(xml, plan=PLAN)
+    result = project_fixture(xml, plan=PLAN)
     assert result["diagnostics"][0]["code"] == diagnostic
     assert result["observations"]["availability"] == "unavailable"
 
@@ -447,7 +444,7 @@ def test_scoped_read_only_archive_reuses_the_original_receipt(tmp_path, case):
         grant, pending.mission_id, pending.id, expected_receipt=receipt
     )
     assert result == project_archive(
-        grant, pending.mission_id, pending.id, strategy="incremental"
+        grant, pending.mission_id, pending.id, expected_receipt=receipt
     )
     assert result["source"]["receipt_sha256"] == receipt
     assert result["source"]["xml_sha256"] == original.receipt.xml_sha256

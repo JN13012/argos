@@ -25,6 +25,11 @@ une projection provisoire jusqu’à validation de la clôture. Un
 document rejeté, incomplet ou dont la capture est saturée conserve
 des diagnostics sans publier les observations provisoires.
 
+Le banc arbre/incrémental et ses commandes ci-dessous correspondent au
+code du commit `eaa24b2`. La
+[qualification M4.3d.1.8](NMAP_UNIFIED_READER.md) documente le lecteur
+en arbre canonique et le banc apparié actuel.
+
 ## Résultats de fidélité et de compatibilité
 
 | Vérification | Résultat et portée |

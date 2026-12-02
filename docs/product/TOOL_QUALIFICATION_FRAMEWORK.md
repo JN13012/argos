@@ -89,6 +89,7 @@ Lifecycle et Mapping. Mesurer à froid et à chaud sur fixture typique,
 32 ports, capture partielle et document dense. Ajouter le cas de lectures
 concurrentes si la vue service l’exige, avec parité du contenu vérifiée
 avant interprétation des coûts. Les [seuils et le protocole M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md#seuils-avant-refactorisation)
-sont soumis à validation. Le périmètre de charge reste celui des
-mesures à réaliser en .1.8 et .1.12. Les autres outils pourront changer les unités et les
+sont validés. Les [mesures de .1.8](NMAP_UNIFIED_READER.md) couvrent
+la lecture isolée et la consultation synthétique. La concurrence et
+les mesures intégrées relèvent de .1.12. Les autres outils pourront changer les unités et les
 préconditions après leur propre revue.

@@ -1,149 +1,332 @@
-"""Compare the standalone readers on pinned and generated synthetic XML.
-
-Run from the checkout with python -m benchmarks.recon_v2.nmap_extended.
-Each sample uses a fresh Python process and no target, file import or worker.
-"""
+"""Paired offline Nmap benchmarks against a checkout of the pinned baseline."""
 
 import argparse
 import hashlib
 import json
 import math
+import multiprocessing
 import platform
 import resource
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
+from collections.abc import Callable
+from dataclasses import asdict
+from functools import partial
 from pathlib import Path
-from typing import cast
+from typing import Any
 
-from argos.backend.attack.pentest.nmap_extended import project_fixture, projection_bytes
-from argos.backend.attack.pentest.nmap_xml_input import Strategy
-
-_FIXTURES = Path(__file__).resolve().parents[2] / "tests/fixtures/nmap_qualification"
-_CLOSE = b'<runstats><finished exit="success"/></runstats></nmaprun>'
-
-
-def _case(name: str) -> bytes:
-    if name == "pinned":
-        return (_FIXTURES / "extended_v1.xml").read_bytes()
-    if name == "sparse":
-        return b"<nmaprun>" + b"<padding/>" * 49_990 + _CLOSE
-    if name == "dense":
-        ports = b"".join(
-            f'<port protocol="tcp" portid="{port}"><state state="open"/>'
-            '<service name="example" product="Synthetic" conf="8"/></port>'.encode()
-            for port in range(1, 65)
-        )
-        return (
-            b"<nmaprun>"
-            + b"".join(
-                f'<host><address addr="192.0.2.{host}"/><ports>'.encode()
-                + ports
-                + b"</ports></host>"
-                for host in range(1, 17)
-            )
-            + _CLOSE
-        )
-    return b"<nmaprun>" + b"<padding/>" * 49_990 + b"<host></host>"
+_CASES = ("fixture", "32_ports", "element_limit", "cut_after_host")
+_VIEWS = ("legacy", "extended", "verify", "full", "summary")
+_MODES = ("cold", "warm")
+_TARGET = "192.0.2.15"
+_BASE = "60dcd27daa2fc12ab3d5c07b87e31b0a75bd62ba"
+_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _sample(case: str, strategy: Strategy) -> dict:
-    xml = _case(case)
-    before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    start = time.monotonic_ns()
-    report = project_fixture(xml, strategy=strategy)
-    output = projection_bytes(report)
-    elapsed = time.monotonic_ns() - start
+def _sample(read: Callable[[], bytes], warm: bool) -> dict:
+    if warm:
+        for _ in range(5):
+            read()
+    baseline_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    cpu = time.process_time_ns()
+    wall = time.monotonic_ns()
+    output = read()
+    elapsed = time.monotonic_ns() - wall
+    cpu_elapsed = time.process_time_ns() - cpu
+    peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    stable = output
+    if output.startswith(b"{"):
+        record = json.loads(output)
+        record.pop("reader_version", None)
+        stable = json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
     return {
-        "input_sha256": hashlib.sha256(xml).hexdigest(),
-        "input_bytes": len(xml),
-        "projection_sha256": hashlib.sha256(output).hexdigest(),
-        "projection_bytes": len(output),
-        "document_state": report["capture"]["document_state"],
-        "elapsed_ns": elapsed,
-        "baseline_rss_kib": before,
-        "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "wall_ns": elapsed,
+        "cpu_ns": cpu_elapsed,
+        "peak_rss_kib": peak_rss,
+        "start_rss_kib": baseline_rss,
+        "output_bytes": len(output),
+        "sha256": hashlib.sha256(stable).hexdigest(),
     }
 
 
-def _compare(repeats: int) -> dict:
-    report = {
+def _child(read, warm, connection) -> None:
+    with connection:
+        connection.send(_sample(read, warm))
+
+
+def _worker(checkout: Path | None) -> None:
+    # Each worker loads one implementation, with the same benchmark harness.
+    if checkout is not None:
+        sys.path.insert(0, str(checkout))
+    from argos.backend.attack.pentest.models import ScanObservation
+    from argos.backend.attack.pentest.nmap_consultation import public_archive_summary
+    from argos.backend.attack.pentest.nmap_extended import (
+        ReadPlan,
+        project_archive,
+        project_fixture,
+        projection_bytes,
+    )
+    from argos.backend.attack.pentest.nmap_parser import (
+        NmapParseError,
+        parse_nmap_capture,
+    )
+
+    # Keep the harness from this revision even for a full baseline checkout.
+    if checkout is not None:
+        del sys.path[0]
+
+    from .nmap_archive import archive_inputs, prepare_archive, verify_receipt
+
+    if checkout is None:
+        from argos.backend.attack.pentest.nmap_projection import project_legacy
+        from argos.backend.attack.pentest.nmap_reader import read_nmap
+
+    def read(view, xml, ports, plan, grant, mission, job, receipt) -> bytes:
+        if view == "verify":
+            return verify_receipt(grant, mission, job, receipt)
+        if view == "legacy":
+            try:
+                if checkout is None:
+                    data = project_legacy(read_nmap(xml, plan))
+                else:
+                    data = parse_nmap_capture(xml, _TARGET, ports)
+                record = {
+                    "observation": asdict(data[0]),
+                    "versions": list(data[1:]),
+                }
+            except NmapParseError as error:
+                record = {"error": str(error)}
+            return projection_bytes(record)
+
+        if view == "extended":
+            projection = project_fixture(xml, plan=plan)
+        else:
+            projection = project_archive(grant, mission, job, expected_receipt=receipt)
+            if view == "summary":
+                projection = public_archive_summary(projection)
+        return projection_bytes(projection)
+
+    inputs = archive_inputs()
+    raw = _ROOT / "tests/fixtures/nmap_qualification/contracts/cut-after-host.xml"
+    inputs["cut_after_host"] = (
+        raw.read_bytes().replace(b"192.0.2.1", _TARGET.encode()),
+        (80,),
+    )
+    context = multiprocessing.get_context("fork")
+    with tempfile.TemporaryDirectory(prefix="argos-nmap-pair-") as scratch:
+        path = Path(scratch)
+        archived = {
+            key: prepare_archive(
+                path,
+                key,
+                xml,
+                ports,
+                None if key == "cut_after_host" else ScanObservation(_TARGET, ()),
+            )
+            for key, (xml, ports) in inputs.items()
+        }
+        original = {key: archive[0].read_bytes() for key, archive in archived.items()}
+        for line in sys.stdin:
+            case, view, mode = json.loads(line)
+            xml, ports = inputs[case]
+            plan = ReadPlan(_TARGET, _TARGET, ports)
+            _, grant, mission, job, receipt = archived[case]
+
+            load = partial(read, view, xml, ports, plan, grant, mission, job, receipt)
+            parent, child = context.Pipe(duplex=False)
+            with parent, child:
+                process = context.Process(
+                    target=_child, args=(load, mode == "warm", child)
+                )
+                process.start()
+                child.close()
+                if not parent.poll(30):
+                    process.kill()
+                    process.join()
+                    raise TimeoutError("Benchmark sample exceeded 30 seconds")
+                row = parent.recv()
+                process.join()
+                if process.exitcode:
+                    raise RuntimeError(
+                        f"Benchmark sample failed with {process.exitcode}"
+                    )
+            row.update(
+                input_bytes=len(xml),
+                input_sha256=hashlib.sha256(xml).hexdigest(),
+                receipt=receipt,
+            )
+            print(json.dumps(row), flush=True)
+        for key, archive in archived.items():
+            assert archive[0].read_bytes() == original[key]
+
+
+def _stats(samples: list[dict]) -> dict:
+    rank = math.ceil(0.95 * len(samples)) - 1
+    return {
+        metric: {
+            "median": round(statistics.median(row[metric] for row in samples), 3),
+            "p95": sorted(row[metric] for row in samples)[rank],
+        }
+        for metric in ("wall_ns", "cpu_ns", "peak_rss_kib", "start_rss_kib")
+    }
+
+
+def _gates(view: str, baseline: dict, candidate: dict) -> list[str]:
+    if view == "verify":
+        return []  # Archive verification alone is the performance control.
+    allowances = {
+        "wall_ns": 250_000 if view in {"full", "summary"} else 100_000,
+        "cpu_ns": 100_000,
+        "peak_rss_kib": 1024,
+    }
+    return [
+        f"{metric}.{quantile}"
+        for metric, allowance in allowances.items()
+        for quantile in ("median", "p95")
+        if candidate[metric][quantile] > 1.15 * baseline[metric][quantile] + allowance
+    ]
+
+
+def _verify_baseline(checkout: Path) -> None:
+    entries = subprocess.check_output(
+        ["git", "ls-tree", "-rz", _BASE, "--", "argos"], cwd=_ROOT
+    )
+    for entry in entries.split(b"\0"):
+        if not entry:
+            continue
+        description, name = entry.split(b"\t", 1)
+        mode, _, expected = description.split()
+        path = checkout / name.decode()
+        if mode == b"120000":
+            content = str(path.readlink()).encode()
+        elif path.is_file() and not path.is_symlink():
+            content = path.read_bytes()
+        else:
+            raise ValueError(f"Missing baseline file: {name.decode()}")
+        header = f"blob {len(content)}\0".encode()
+        digest = hashlib.sha1(header + content, usedforsecurity=False).hexdigest()
+        if digest.encode() != expected:
+            raise ValueError(f"Baseline file differs: {name.decode()}")
+
+
+def _comparison(
+    baseline: Path,
+    repeats: int,
+    labels: tuple[str, ...],
+    views: tuple[str, ...],
+    modes: tuple[str, ...],
+) -> dict:
+    invocation = [
+        sys.executable,
+        "-B",
+        "-m",
+        "benchmarks.recon_v2.nmap_extended",
+        "--worker",
+    ]
+    workers = {
+        name: subprocess.Popen(
+            invocation + ([str(baseline)] if name == "baseline" else []),
+            cwd=_ROOT,
+            text=True,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+        )
+        for name in ("baseline", "candidate")
+    }
+    result: dict[str, Any] = {
         "python": platform.python_version(),
         "system": platform.platform(),
-        "repeats_per_strategy": repeats,
+        "baseline": _BASE,
+        "repeats": repeats,
         "cases": {},
     }
-    for case in ("pinned", "dense", "sparse", "interrupted"):
-        strategies = ("tree", "incremental")
-        samples: dict[str, list[dict]] = {strategy: [] for strategy in strategies}
-        for index in range(repeats):
-            for strategy in strategies[:: 1 if index % 2 == 0 else -1]:
-                result = subprocess.run(
-                    [
-                        sys.executable,
-                        "-m",
-                        "benchmarks.recon_v2.nmap_extended",
-                        "--sample",
-                        case,
-                        strategy,
-                    ],
-                    check=True,
-                    capture_output=True,
-                    timeout=30,
-                )
-                samples[strategy].append(json.loads(result.stdout))
-        stable = {
-            (row["input_sha256"], row["projection_sha256"])
-            for rows in samples.values()
-            for row in rows
-        }
-        if len(stable) != 1:
-            raise ValueError(f"Projection differs for {case}")
-        first = samples["tree"][0]
-        case_result = {
-            key: first[key]
-            for key in (
-                "input_sha256",
-                "input_bytes",
-                "projection_sha256",
-                "projection_bytes",
-                "document_state",
-            )
-        }
-        for strategy, rows in samples.items():
-            elapsed = sorted(row["elapsed_ns"] for row in rows)
-            case_result[strategy] = {
-                "median_ms": round(statistics.median(elapsed) / 1e6, 3),
-                "p95_ms": round(elapsed[math.ceil(0.95 * len(elapsed)) - 1] / 1e6, 3),
-                "median_peak_rss_kib": statistics.median(
-                    row["peak_rss_kib"] for row in rows
-                ),
-                "median_baseline_rss_kib": statistics.median(
-                    row["baseline_rss_kib"] for row in rows
-                ),
-            }
-        report["cases"][case] = case_result
-    return report
+    try:
+        for case in labels:
+            for view in views:
+                for mode in modes:
+                    samples: dict[str, list[dict]] = {name: [] for name in workers}
+                    ordered = tuple(workers)
+                    for index in range(repeats):
+                        for name in ordered[:: 1 if index % 2 == 0 else -1]:
+                            worker = workers[name]
+                            assert (
+                                worker.stdin is not None and worker.stdout is not None
+                            )
+                            worker.stdin.write(json.dumps([case, view, mode]) + "\n")
+                            worker.stdin.flush()
+                            reply = worker.stdout.readline()
+                            if not reply:
+                                raise RuntimeError(f"No sample returned by {name}")
+                            samples[name].append(json.loads(reply))
+                    signatures = {
+                        (row["input_sha256"], row["receipt"], row["sha256"])
+                        for rows in samples.values()
+                        for row in rows
+                    }
+                    if len(signatures) != 1:
+                        raise ValueError(
+                            f"Output or source differs: {case}/{view}/{mode}"
+                        )
+                    stats = {key: _stats(rows) for key, rows in samples.items()}
+                    gates = _gates(view, stats["baseline"], stats["candidate"])
+                    ceiling = {"32_ports": 4_000_000, "element_limit": 175_000_000}.get(
+                        case
+                    )
+                    if ceiling and view in {"full", "summary"} and mode == "warm":
+                        if stats["candidate"]["wall_ns"]["p95"] > ceiling:
+                            gates.append("absolute.wall_ns.p95")
+                    sizes = {
+                        key: rows[0]["output_bytes"] for key, rows in samples.items()
+                    }
+                    if view != "verify" and sizes["candidate"] > 1024 * 1024:
+                        gates.append("output_bytes")
+                    result["cases"][f"{case}/{view}/{mode}"] = {
+                        **stats,
+                        "failed_gates": gates,
+                        "output_bytes": sizes,
+                        "samples": samples,
+                    }
+    finally:
+        failed = []
+        for name, worker in workers.items():
+            if worker.stdin is not None:
+                worker.stdin.close()
+            if worker.wait(timeout=30):
+                failed.append(name)
+        if failed and sys.exc_info()[0] is None:
+            raise RuntimeError(f"Benchmark worker failed: {', '.join(failed)}")
+    return result
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repeats", type=int, default=15)
-    parser.add_argument("--sample", nargs=2, metavar=("CASE", "STRATEGY"))
+    parser.add_argument("--baseline", type=Path, help=f"Source snapshot at {_BASE}")
+    parser.add_argument("--repeats", type=int, default=60)
+    parser.add_argument("--case", choices=_CASES, action="append")
+    parser.add_argument("--view", choices=_VIEWS, action="append")
+    parser.add_argument("--mode", choices=_MODES, action="append")
+    parser.add_argument("--worker", type=Path, nargs="?", const=Path())
     args = parser.parse_args()
     if sys.platform != "linux" or not 1 <= args.repeats <= 100:
-        parser.error("Linux and 1 to 100 repeats are required")
-    if args.sample is not None:
-        case, strategy = args.sample
-        if case not in {"pinned", "dense", "sparse", "interrupted"} or strategy not in {
-            "tree",
-            "incremental",
-        }:
-            parser.error("Invalid synthetic benchmark sample")
-        print(json.dumps(_sample(case, cast(Strategy, strategy))))
+        parser.error("Linux and 1 to 100 pairs are required")
+    if args.worker is not None:
+        _worker(None if args.worker == Path() else args.worker)
         return
-    print(json.dumps(_compare(args.repeats), indent=2, sort_keys=True))
+    if args.baseline is None or not (args.baseline / "argos").is_dir():
+        parser.error("Provide the pinned baseline source snapshot with --baseline")
+    baseline = args.baseline.resolve()
+    _verify_baseline(baseline)
+    result = _comparison(
+        baseline,
+        args.repeats,
+        tuple(args.case or _CASES),
+        tuple(args.view or _VIEWS),
+        tuple(args.mode or _MODES),
+    )
+    print(json.dumps(result, separators=(",", ":"), sort_keys=True))
 
 
 if __name__ == "__main__":

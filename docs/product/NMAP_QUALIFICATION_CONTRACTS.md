@@ -1,12 +1,10 @@
 # M4.3d.1.7 — Contrats de qualification et oracles indépendants
 
-**Référentiel hors ligne préparé, en attente de validation.** Base
+**Référentiel, seuils et migration validés pour M4.3d.1.8.** Base
 `60dcd27daa2fc12ab3d5c07b87e31b0a75bd62ba`. M4.3d.1.5 est validé sur son
 périmètre synthétique. M4.3d.1.6, les principes du cadre transversal
-et l’ADR 0009 sont validés sur le plan architectural. La présente tranche
-complète l’ADR avec la cible à lecteur et modèle uniques. Les nouvelles
-décisions de qualification, les seuils et la migration demandent validation
-avant .1.8.
+et l’ADR 0009 sont validés sur le plan architectural.
+[Qualification M4.3d.1.8](NMAP_UNIFIED_READER.md) ·
 [CI de départ](https://github.com/JN13012/argos/actions/runs/46797755667) ·
 [ADR 0009](../architecture/adr/0009-nmap-reader.md) ·
 [Cadre transversal](TOOL_QUALIFICATION_FRAMEWORK.md)
@@ -114,7 +112,7 @@ reste explicitement indisponible.
 
 Les seuils absolus ajoutent environ 23 % et 27 % aux p95 hauts observés
 en .1.5. Ils qualifient les charges de laboratoire décrites. La tolérance
-relative est une décision de qualification à valider. Sur une machine
+relative est validée pour le banc de qualification. Sur une machine
 non comparable, les critères absolus sont bloqués et la comparaison
 appariée reste publiable. La CI générique ne fournit pas de preuve de
 performance.
