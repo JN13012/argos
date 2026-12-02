@@ -16,6 +16,7 @@ from argos.backend.attack.pentest.evidence_store import (
 )
 from argos.backend.attack.pentest.execution_manager import JobState
 from argos.backend.attack.pentest.job_store import JobStore
+from argos.backend.attack.pentest.models import PortObservation, ScanObservation
 from argos.backend.attack.pentest.nmap_extended import (
     ReadPlan,
     project_archive,
@@ -30,6 +31,8 @@ from argos.backend.core.observability.journal import ArchiveGrant, read_page
 from argos.backend.lifecycle import read_inventory
 
 from test_job_store import request, running, terminal
+from test_nmap_contracts import CONSUMERS, pinned_xml
+from test_nmap_contracts import TARGET as CONTRACT_TARGET
 
 FIXTURES = Path(__file__).parent / "fixtures" / "nmap_qualification"
 PINNED = json.loads((FIXTURES / "extended_manifest.json").read_text())
@@ -335,7 +338,7 @@ def test_independent_plan_rejects_mismatches(xml, diagnostic):
 
 
 @pytest.mark.parametrize(
-    "case", ["legacy", "capture", "partial", "missing", "saturated"]
+    "case", ["legacy", "legacy_populated", "capture", "partial", "missing", "saturated"]
 )
 def test_scoped_read_only_archive_reuses_the_original_receipt(tmp_path, case):
     database = tmp_path / "jobs.sqlite3"
@@ -345,6 +348,9 @@ def test_scoped_read_only_archive_reuses_the_original_receipt(tmp_path, case):
         mission_id=UUID(int=2),
         submitted_at=datetime(2024, 1, 1, tzinfo=UTC),
     )
+    historical = CONSUMERS["historical_receipt"]
+    if case == "legacy_populated":
+        pending = replace(pending, target_ip=CONTRACT_TARGET)
     done, evidence = terminal(
         running(pending),
         JobState.TIMED_OUT if case in {"partial", "missing"} else JobState.COMPLETED,
@@ -380,14 +386,37 @@ def test_scoped_read_only_archive_reuses_the_original_receipt(tmp_path, case):
                 (FIXTURES / "truncated.xml").read_bytes() if case == "partial" else None
             ),
         )
+    elif case == "legacy_populated":
+        plan = replace(plan, ports=(80,))
+        observation = historical["observation"]
+        evidence = replace(
+            evidence,
+            arguments=("synthetic-nmap", CONTRACT_TARGET),
+            stdout_xml=pinned_xml(historical),
+            observation=ScanObservation(
+                observation["target"],
+                tuple(PortObservation(**port) for port in observation["ports"]),
+                observation["host_state"],
+                observation["host_reason"],
+            ),
+        )
     with JobStore(database) as jobs:
         jobs.create(pending, plan, isolation_profile=profile)
         jobs.advance(running(pending))
         jobs.advance(done, evidence=evidence)
         _, original = jobs.read_verified(pending.id)
     assert original is not None
-    if case == "legacy":
+    if case in {"legacy", "legacy_populated"}:
         with closing(sqlite3.connect(database)) as conn, conn:
+            if case == "legacy_populated":
+                row = conn.execute(
+                    "SELECT observations_json FROM pentest_scan_evidence"
+                ).fetchone()
+                assert (
+                    hashlib.sha256(row[0].encode()).hexdigest()
+                    == historical["observation_sha256"]
+                )
+                assert json.loads(row[0]) == historical["observation"]
             for column in (
                 "authorization_id",
                 "authorization_sha256",
@@ -407,7 +436,12 @@ def test_scoped_read_only_archive_reuses_the_original_receipt(tmp_path, case):
         selected=(Path(database.name),),
         mission=pending.mission_id,
     )
-    receipt = PINNED["archive_receipts"][case]
+    if case == "legacy_populated":
+        receipt = historical["record_sha256"]
+        plan_sha = historical["read_plan_sha256"]
+    else:
+        receipt = PINNED["archive_receipts"][case]
+        plan_sha = PINNED["read_plans"][case]
     assert original.receipt.record_sha256 == receipt
     result = project_archive(
         grant, pending.mission_id, pending.id, expected_receipt=receipt
@@ -417,7 +451,9 @@ def test_scoped_read_only_archive_reuses_the_original_receipt(tmp_path, case):
     )
     assert result["source"]["receipt_sha256"] == receipt
     assert result["source"]["xml_sha256"] == original.receipt.xml_sha256
-    assert result["source"]["read_plan"]["sha256"] == PINNED["read_plans"][case]
+    assert result["source"]["read_plan"]["sha256"] == plan_sha
+    if case == "legacy_populated":
+        assert result["diagnostics"][0]["code"] == "data_after_completion"
     assert result["observations"]["availability"] == (
         "available" if case == "capture" else "unavailable"
     )

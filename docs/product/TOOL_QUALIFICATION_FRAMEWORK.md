@@ -1,6 +1,6 @@
 # Tool Qualification & Benchmark Framework
 
-**Proposition M4.3d.1.6, pour validation.** Cadre d’évaluation par outil,
+**Principes M4.3d.1.6 validés sur le plan architectural.** Cadre d’évaluation par outil,
 voie, version et environnement. Il réutilise les infrastructures
 existantes. L’évaluation en cours est documentaire et hors ligne.
 [Qualification Recon V2](RECON_V2.md#qualification-des-outils-et-consolidation-recon) ·
@@ -88,7 +88,7 @@ Prévoir un témoin par vue CLI privée, résumé API, Observability, Data
 Lifecycle et Mapping. Mesurer à froid et à chaud sur fixture typique,
 32 ports, capture partielle et document dense. Ajouter le cas de lectures
 concurrentes si la vue service l’exige, avec parité du contenu vérifiée
-avant interprétation des coûts. Épingler les seuils et le protocole en
-.1.7, sans prendre les mesures M4.3d.1.4/.1.5 pour une qualification de
-charge. Les autres outils pourront changer les unités et les
+avant interprétation des coûts. Les [seuils et le protocole M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md#seuils-avant-refactorisation)
+sont soumis à validation. Le périmètre de charge reste celui des
+mesures à réaliser en .1.8 et .1.12. Les autres outils pourront changer les unités et les
 préconditions après leur propre revue.

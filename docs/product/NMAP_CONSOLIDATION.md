@@ -1,6 +1,6 @@
 # M4.3d.1.5 — Consolidation du lecteur Nmap étendu
 
-**Consultation sur archives synthétiques, en attente de validation.**
+**Consultation validée sur son périmètre synthétique.**
 M4.3d.1.4 est validé sur son périmètre hors ligne. Le lecteur en arbre
 est la référence de consultation. La CI de départ est verte pour Python
 3.12, Python 3.14 et le frontend sur

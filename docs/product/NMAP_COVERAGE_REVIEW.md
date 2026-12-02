@@ -1,6 +1,6 @@
 # M4.3d.1.6 — Couverture Nmap et revue comparative
 
-**Revue du 1er décembre 2026, proposée pour validation.** Base Argos
+**Revue du 1er décembre 2026, validée sur le plan architectural.** Base Argos
 `510af25cdec191c4f8983bee503eb4e528d08b24`. La CI de ce SHA a réussi sur
 Python 3.12, Python 3.14 et frontend/navigateur. La revue examine les
 contrats et leurs preuves existantes, puis compare les deux lecteurs sur
@@ -179,12 +179,15 @@ des autorisations existantes.
 | Lot | Périmètre et dépendances | Porte de passage |
 | --- | --- | --- |
 | **M4.3d.1.7 — Contrats historiques et oracles** | C01–C04, C07. Épingler versions de schéma, reçus, plans, règles et assertions. Figer les cas différentiels et une référence indépendante de l’implémentation. Recenser les archives représentatives autorisées ou leurs équivalents synthétiques. | Chaque divergence a un verdict approuvé, un oracle et un consommateur identifié. Les cas historiques distinguent résultat préservé et interprétation nouvelle. |
-| **M4.3d.1.8 — Lecteur en arbre commun** | Après .1.7. Un décodage borné partagé et deux adaptations de contrat tant que la parité l’exige. C01, C03, C10–C11. Garder la bascule derrière une validation distincte. | Tests différentiels, reproduction des reçus et couverture des échecs. Toute divergence non approuvée bloque la substitution. L’incrémental reste témoin jusqu’à décision. |
+| **M4.3d.1.8 — Lecteur en arbre commun** | Après .1.7. Un lecteur XML et un modèle canonique uniques en production. Adaptations de sortie minimales pour les contrats démontrés. C01, C03, C10–C11. Garder la bascule derrière une validation distincte. | Tests différentiels, reproduction des reçus et couverture des échecs. Toute divergence non approuvée bloque la substitution. L’incrémental reste témoin jusqu’à décision. |
 | **M4.3d.1.9 — Parité de consultation et cycle de vie** | Après .1.7, intégration après .1.8. Vérifier archives et lectures de résultats d’une mission sous leurs grants respectifs. C02–C04. | Projections publiques équivalentes sur source et droits équivalents. Échecs et indisponibilités vérifiables. Observation et reçu historiques intacts après restauration. |
 | **M4.3d.1.10 — Couverture XML et NSE passif** | Établir le corpus dès .1.7. Ajouter seulement les données XML justifiées et qualifiées en lecture. C07–C08. | Sur synthétiques et captures autorisées disponibles, attribution des portées, valeurs répétées, diagnostics, expurgation et plafonds. Aucune filiation vers une action ou un constat automatique. |
 | **M4.3d.1.11 — Usage Application Mapping** | Après .1.8 et .1.9, avec ou sans extensions .1.10 selon le besoin. C05–C06. | Fixtures indépendantes entre adressage, preuve HTTP, état de port et identité service. Pas de relation d’exposition fondée sur un état fermé, filtré ou inconnu. Traçabilité, conflits et parité des vues historiques. |
 | **M4.3d.1.12 — Qualification intégrée et coûts** | Protocole et seuils préparés en .1.7, rejoués après les lots d’intégration. C09–C12. | Rejeu par voie et version, mesures froid/chaud et concurrence, vérification des préconditions et refus via preuves hôte historiques ou métriques réellement disponibles. Toute validation hôte non démontrée reste listée. |
 | **M4.3d.1.13 — Revue de clôture Nmap** | Réconcilier statuts, risques, preuves, dépendances Recon et reports. | Critères ci-dessous satisfaits, bilan vérifiable, validation explicite. |
+
+Les [contrats M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md) fixent les
+oracles, seuils et conditions de retrait avant .1.8.
 
 L’ordre protège d’abord l’historique et les frontières. Les témoins
 NSE et Mapping peuvent être préparés dès .1.7. Imposer tout le travail
@@ -196,10 +199,16 @@ autorisation de lecture. Les mesures commencent avant toute substitution
 et sont répétées en .1.12. La décision sur une persistance suit ces
 mesures. Les qualifications des autres outils relèvent de leur propre
 validation après le bilan Nmap.
-[ADR proposée](../architecture/adr/0009-nmap-reader.md) ·
+[ADR 0009](../architecture/adr/0009-nmap-reader.md) ·
 [Cadre transversal](TOOL_QUALIFICATION_FRAMEWORK.md)
 
 ### Critères de clôture proposés
+
+- Un seul lecteur XML Nmap et un seul modèle canonique en production.
+  Adaptations de sortie minimales, sans décodage ni règles sémantiques
+  dupliqués. Ancien parseur, repli et prototype incrémental retirés du
+  paquet de production après preuve de parité et revue des appelants.
+  [Critères de retrait](NMAP_QUALIFICATION_CONTRACTS.md#retrait-du-code-redondant)
 
 - Aucun écart inexpliqué dans le corpus historique ni changement de
   SHA-256 pour les octets reçus, les observations persistées ou les

@@ -45,7 +45,8 @@ universelle sur des applications client.
 | Modèle de données Nmap | [Conception M4.3d.1.3 et protocole hors ligne](product/NMAP_EXTENDED_DATA_MODEL.md) |
 | Lecteur XML Nmap étendu | [Qualification hors ligne M4.3d.1.4](product/NMAP_EXTENDED_XML_QUALIFICATION.md) |
 | Consultation Nmap archivée | [Interfaces, consolidation et limites M4.3d.1.5](product/NMAP_CONSOLIDATION.md) |
-| Couverture comparative Nmap | [Audit et séquence restante M4.3d.1.6](product/NMAP_COVERAGE_REVIEW.md) et [ADR proposée pour la lecture commune](architecture/adr/0009-nmap-reader.md) |
+| Couverture comparative Nmap | [Audit et séquence restante M4.3d.1.6](product/NMAP_COVERAGE_REVIEW.md) et [ADR du lecteur canonique](architecture/adr/0009-nmap-reader.md) |
+| Contrats de qualification Nmap | [Oracles, seuils et migration M4.3d.1.7](product/NMAP_QUALIFICATION_CONTRACTS.md) |
 | Qualification des outils | [Méthode transversale et benchmarks proposés](product/TOOL_QUALIFICATION_FRAMEWORK.md) |
 | Profils transversaux | [Mission Profile Engine et inventaire des profils](product/MISSION_PROFILE_ENGINE.md) |
 | Observabilité et cycle de vie | [Audit M4.3d.0-A](architecture/OBSERVABILITY_LIFECYCLE_AUDIT.md) et [conception M4.3d.0-B](architecture/OBSERVABILITY_LIFECYCLE.md) |

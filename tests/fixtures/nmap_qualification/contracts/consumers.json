@@ -1,0 +1,199 @@
+{
+  "nse": {
+    "file": "nse-scopes.xml",
+    "sha256": "dac0779f840867b6e92495779afbd4a418a83e0a15e4045ebe2e8b82e520f6cb",
+    "canonical_occurrences": [
+      {
+        "scope": "pre",
+        "index": 0,
+        "id": "fixture-pre",
+        "output": "pre"
+      },
+      {
+        "scope": "port",
+        "host": 0,
+        "port": [
+          "tcp",
+          80
+        ],
+        "index": 0,
+        "id": "fixture-repeat",
+        "output": "private & inert",
+        "children": [
+          {
+            "table": "group",
+            "children": [
+              {
+                "key": "same",
+                "text": "first"
+              },
+              {
+                "key": "same",
+                "text": "second"
+              },
+              {
+                "table": null,
+                "children": [
+                  {
+                    "key": null,
+                    "text": "<inert>"
+                  },
+                  {
+                    "key": null,
+                    "text": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "scope": "port",
+        "host": 0,
+        "port": [
+          "tcp",
+          80
+        ],
+        "index": 1,
+        "id": "fixture-repeat",
+        "output": "second occurrence"
+      },
+      {
+        "scope": "host",
+        "host": 0,
+        "index": 0,
+        "id": "fixture-host",
+        "output": "host"
+      },
+      {
+        "scope": "post",
+        "index": 0,
+        "id": "fixture-post",
+        "output": "post"
+      }
+    ],
+    "public_fields": [],
+    "permission_delta": 0,
+    "confirmed_findings": 0
+  },
+  "partial": {
+    "file": "cut-after-host.xml",
+    "sha256": "f522c9c7250a6d5681f9ffa3da88c555f6dca77d6799e1c1f640b9ed45bfe7cc",
+    "document_state": "incomplete",
+    "closed_hosts": 1,
+    "diagnostic": "xml_incomplete",
+    "normalized_observation": false
+  },
+  "mapping": [
+    {
+      "id": "open-pinned-http",
+      "port_state": "open",
+      "stage": "completed",
+      "http_binding": "pinned_same_endpoint",
+      "base_exposes": true,
+      "base_endpoint_sources": [
+        "http",
+        "nmap"
+      ],
+      "expected_exposes": true,
+      "expected_endpoint_sources": [
+        "http",
+        "nmap"
+      ],
+      "base_technology_state": "observed"
+    },
+    {
+      "id": "closed-and-http",
+      "port_state": "closed",
+      "stage": "completed",
+      "http_binding": "pinned_same_endpoint",
+      "base_exposes": true,
+      "base_endpoint_sources": [
+        "http",
+        "nmap"
+      ],
+      "expected_exposes": false,
+      "expected_endpoint_sources": [],
+      "base_technology_state": "inferred"
+    },
+    {
+      "id": "filtered-and-http",
+      "port_state": "filtered",
+      "stage": "completed",
+      "http_binding": "pinned_same_endpoint",
+      "base_exposes": true,
+      "base_endpoint_sources": [
+        "http",
+        "nmap"
+      ],
+      "expected_exposes": false,
+      "expected_endpoint_sources": [],
+      "base_technology_state": "inferred"
+    },
+    {
+      "id": "unknown-port-state",
+      "port_state": "unknown",
+      "stage": "completed",
+      "http_binding": "pinned_same_endpoint",
+      "base_exposes": true,
+      "base_endpoint_sources": [
+        "http",
+        "nmap"
+      ],
+      "expected_exposes": false,
+      "expected_endpoint_sources": [],
+      "base_technology_state": "inferred"
+    },
+    {
+      "id": "timeout-with-complete-host",
+      "port_state": null,
+      "stage": "timed_out",
+      "http_binding": "absent",
+      "expected_exposes": false,
+      "expected_endpoint_sources": [],
+      "base_exposes": false,
+      "base_endpoint_sources": [],
+      "base_technology_state": null
+    },
+    {
+      "id": "http-binding-other-address",
+      "port_state": "open",
+      "stage": "completed",
+      "http_binding": "different_address",
+      "expected_exposes": true,
+      "expected_endpoint_sources": [],
+      "base_exposes": true,
+      "base_endpoint_sources": [],
+      "base_technology_state": "inferred"
+    }
+  ],
+  "historical_receipt": {
+    "file": "post-completion-host.xml",
+    "sha256": "4c0137759d24eb90897cb554c275b4dcd072bef586b3b972bc70e78e2350d623",
+    "record_sha256": "67070fca27a62301ee6f845aacee11d25d2f6fac90d5c4c4f5e90ca1db002b2a",
+    "observation_sha256": "7b39f430ca2d3374af7c5b09e444f1a1547b12f13a9e70cd9522fd74540e958e",
+    "observation": {
+      "target": "192.0.2.1",
+      "host_state": "unknown",
+      "host_reason": null,
+      "ports": [
+        {
+          "host": "192.0.2.1",
+          "port": 80,
+          "protocol": "tcp",
+          "state": "open",
+          "service": null,
+          "version": null,
+          "product": null,
+          "extra_info": null,
+          "tunnel": null,
+          "service_method": null,
+          "service_confidence": null,
+          "reason": null
+        }
+      ]
+    },
+    "read_plan_sha256": "87b81693090f82e7ac6aaab73156d34e463602790d3d6defaf540c03003916bf"
+  }
+}

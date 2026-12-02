@@ -20,6 +20,7 @@ from argos.backend.attack.web.store import WebStore
 from argos.backend.attack.web.transport import HTTPExchange
 from argos.backend.core.mission_store import MissionStore
 
+from test_nmap_contracts import CONSUMERS, TARGET, pinned_xml
 from test_web_runtime import setup as setup
 
 REFERENCE = (
@@ -303,74 +304,98 @@ def test_owner_document_scope_limits_and_mission_binding(setup, tmp_path):
         map_application(runtime.database, mid, document_ids=["same", "same"])
 
 
-def test_network_service_relationships_use_verified_pinned_bindings(setup):
+@pytest.mark.parametrize(
+    "case",
+    CONSUMERS["mapping"],
+    ids=lambda case: case["id"],
+)
+def test_network_service_relationships_use_verified_pinned_bindings(setup, case):
     from dataclasses import asdict, replace
     from uuid import uuid4
 
+    from argos.backend.attack.pentest.execution_manager import JobState
     from argos.backend.attack.pentest.job_store import JobStore
     from argos.backend.attack.pentest.models import PortObservation, ScanObservation
     from argos.backend.attack.pentest.planner import ScanPlanner
 
     from test_job_store import request, running, terminal
 
-    runtime, mid, _ = collect_responses(
-        setup, [("/", "text/html", b"page", (("Server", "nginx/1.26.2"),), 200)]
-    )
-    pending = replace(request(), target_ip="127.0.0.1")
+    responses = []
+    binding = case["http_binding"]
+    if binding != "absent":
+        responses.append(
+            ("/", "text/html", b"page", (("Server", "nginx/1.26.2"),), 200)
+        )
+    runtime, mid, _ = collect_responses(setup, responses)
+    address = "127.0.0.1" if binding == "pinned_same_endpoint" else TARGET
+    pending = replace(request(), target_ip=address)
     active = running(pending)
-    done, proof = terminal(active)
-    observed = ScanObservation(
-        "127.0.0.1",
-        (
-            PortObservation(
-                "127.0.0.1",
-                80,
-                "tcp",
-                "open",
-                "http",
-                "1.26.2",
-                "nginx",
+    state = JobState(case["stage"])
+    done, proof = terminal(active, state)
+    observed = None
+    if state == JobState.COMPLETED:
+        port = PortObservation(address, 80, "tcp", case["port_state"])
+        if port.state == "open":
+            port = replace(
+                port,
+                service="http",
+                version="1.26.2",
+                product="nginx",
                 service_method="probed",
                 service_confidence=10,
-            ),
-        ),
-    )
-    proof = replace(proof, observation=observed, target_ip="127.0.0.1")
+            )
+        observed = ScanObservation(address, (port,))
+        proof = replace(proof, observation=observed)
+    else:
+        proof = replace(proof, stdout_xml=pinned_xml(CONSUMERS["partial"]))
+    plan = ScanPlanner().initial()
     with JobStore(runtime.database) as store:
-        store.create(pending, ScanPlanner().initial())
+        store.create(pending, plan)
         store.advance(active)
         store.advance(done, evidence=proof)
+    stage = dict(
+        target=address,
+        requested_ports=list(plan.ports),
+        job_id=str(pending.id),
+        state=state.value,
+    )
+    if observed is not None:
+        stage["observation"] = asdict(observed)
+    run_id = uuid4()
     run: dict = dict(
-        id=str(uuid4()),
+        id=str(run_id),
         kind="network",
         mission_id=str(pending.mission_id),
         status="completed",
         reason="fixture",
-        stages=[
-            dict(
-                target="127.0.0.1",
-                requested_ports=list(ScanPlanner().initial().ports),
-                job_id=str(pending.id),
-                state="completed",
-                observation=asdict(observed),
-            )
-        ],
+        stages=[stage],
     )
     with ReconStore(runtime.database) as store:
         store.initialize()
         store.save(run)
-    value = map_application(runtime.database, mid, UUID(run["id"]))
+    value = map_application(runtime.database, mid, run_id)
     assert_integrity(value)
-    service = node(value, "service", "tcp://127.0.0.1:80")
-    assert service["state"] == "observed"
-    endpoint = next(
-        e for e in value["relations"] if e["relation"] == "network_endpoint"
+    assert (
+        any(e["relation"] == "exposes" for e in value["relations"])
+        is case["base_exposes"]
     )
     by_source = {r["source_id"]: r for r in value["sources"]}
-    assert {by_source[s]["kind"] for s in endpoint["evidence"]} == {"nmap", "http"}
-    assert node(value, "technology", ["http://target", "nginx"])["state"] == "observed"
+    endpoint_sources = [
+        by_source[source]["kind"]
+        for edge in value["relations"]
+        if edge["relation"] == "network_endpoint"
+        for source in edge["evidence"]
+    ]
+    assert sorted(endpoint_sources) == case["base_endpoint_sources"]
+    if observed is not None:
+        assert node(value, "service", f"tcp://{address}:80")["state"] == "observed"
+    if case["base_technology_state"] is not None:
+        assert (
+            node(value, "technology", ["http://target", "nginx"])["state"]
+            == case["base_technology_state"]
+        )
     assert application_report(runtime.database, UUID(value["id"])) == value
-    network_only = map_application(runtime.database, network_run_id=UUID(run["id"]))
+    network_only = map_application(runtime.database, network_run_id=run_id)
     assert not any(n["kind"] == "application" for n in network_only["nodes"])
 
 

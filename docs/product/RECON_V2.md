@@ -753,17 +753,18 @@ les deux lecteurs du prototype A et est validée hors ligne. La
 [consolidation M4.3d.1.5](NMAP_CONSOLIDATION.md) retient l’arbre et
 documente les vues de consultation sur reçus et leur qualification.
 
-La [revue comparative M4.3d.1.6](NMAP_COVERAGE_REVIEW.md) est proposée
-pour validation. Elle couvre Nmap 7.98, Argos, ARTEX et Strix, recense
-les divergences entre lecteurs et propose une
-[lecture commune](../architecture/adr/0009-nmap-reader.md). La
-[séquence .1.7 à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
-fixe les contrats et oracles, puis traite la lecture, les vues, le cycle
-de vie, le XML/NSE passif, l’usage Mapping et les mesures avant revue
-de clôture. Les étapes de qualification et les reports restent
-explicites dans le bilan. Le
-[cadre transversal](TOOL_QUALIFICATION_FRAMEWORK.md) s’appuie sur les
-fixtures, bancs, références Observability et principes W8 existants.
+La consultation .1.5 est validée sur son périmètre synthétique. La
+[revue comparative M4.3d.1.6](NMAP_COVERAGE_REVIEW.md),
+l’[ADR 0009](../architecture/adr/0009-nmap-reader.md) et les principes
+du [cadre transversal](TOOL_QUALIFICATION_FRAMEWORK.md) sont validés
+sur le plan architectural. Les
+[contrats et oracles M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md) fixent
+les six écarts, les seuils de passage et les critères de retrait du
+code historique. Ils sont soumis à validation avant .1.8. La
+[séquence jusqu’à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
+prévoit un lecteur XML et un modèle canonique uniques en production,
+puis qualifie les vues, le cycle de vie, le XML/NSE passif, l’usage
+Mapping et les mesures avant la revue de clôture.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,

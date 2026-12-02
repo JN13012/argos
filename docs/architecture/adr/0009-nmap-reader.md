@@ -1,47 +1,63 @@
 # ADR 0009 — Lecture commune des preuves Nmap
 
-**Statut proposé, M4.3d.1.6.** Décision soumise à validation. Le code de
-départ contient un parseur historique et un lecteur étendu dont
-l’arbre est la référence de consultation. Les reçus déjà produits
-gardent leur contrat et leur identité. Les divergences reproduites
-font partie de la décision.
-[Audit et témoins](../../product/NMAP_COVERAGE_REVIEW.md#écarts-reproduits-hors-ligne) ·
+**Principes validés sur le plan architectural en M4.3d.1.6.** La
+précision M4.3d.1.7 prescrit un lecteur XML Nmap et un modèle de données
+canonique en production. L’approche de migration ci-dessous est soumise
+à validation. L’arbre reste la référence de consultation actuelle.
+[Contrats et oracles](../../product/NMAP_QUALIFICATION_CONTRACTS.md) ·
 [ADR 0008](0008-observability-lifecycle.md)
 
 ## Options
 
-| Option | Bénéfice | Coût et risque |
-| --- | --- | --- |
-| Maintenir deux parseurs | Contrats actuels préservés à court terme. | Correctifs et contrôles XML en double, mêmes champs normalisés différemment, divergence à chaque évolution. |
-| Remplacer immédiatement l’historique par la vue étendue | Un point de lecture. | Les verdicts divergent sur des entrées observables. Le remplacement peut modifier une observation nouvelle, dégrader une restitution historique ou introduire des limites de consultation dans le contrat historique. |
-| Partager le décodage et les primitives d’extraction, garder deux adaptations versionnées | Logique commune vérifiable avec un seul passage XML et séparation des contrats. | Des règles historiques demeurent pour les cas où elles protègent une compatibilité démontrée. La réduction de duplication se mesure après qualification. |
+| Option | Maintenabilité et complexité | Performances et duplication | Compatibilité |
+| --- | --- | --- | --- |
+| Refactoriser le lecteur étendu en arbre | Séparer l’arbre borné, les données canoniques typées et les projections aujourd’hui liées au dictionnaire de restitution. Réutiliser les contrôles et les sélecteurs existants. | Un seul passage XML et une seule extraction sémantique. Coût potentiel de typage et de conversions, mesurable avant bascule. Permet de supprimer le corps du parseur historique. | La consultation garde son comportement de référence. `ScanObservation` et les erreurs publiques viennent d’une adaptation minimale. Les six verdicts autorisés doivent être explicites. |
+| Fusionner les deux implémentations | Reprise sélective des invariants des deux lecteurs. Des branches de politique de parsing par appelant augmenteraient la complexité à long terme. | Risque de doubler validation et normalisation dans un même module. Un seul fichier ne réduit pas en soi le coût ou la duplication. | Offre une parité lexicale immédiate si toutes les branches sont conservées. Elle entretient alors les divergences au-delà de la migration. |
+| Reconstruire un lecteur ciblé | Possibilité de simplifier les types et la frontière entre preuve et observation. Coût maximal de réécriture, de maintenance simultanée et de revue des contrôles. | Un modèle et une extraction dès le départ. Aucun gain mesuré. Risque de réintroduire des coûts déjà maîtrisés par l’arbre borné. | Retrouver la parité des erreurs, sélecteurs et cas limites exige davantage d’essais. Cette piste demande un blocage démontré de la refactorisation. |
 
-## Proposition
+## Cible et migration proposées
 
-Retenir la troisième option. Le lecteur en arbre fait une seule lecture
-bornée des octets pour chaque projection. Il extrait des nœuds ou
-valeurs communs avec leurs positions, préserve la présence, l’ordre et
-les occurrences pertinentes et distingue valeurs lexicales et
-normalisées quand le contrat l’exige. Il renvoie un résultat de lecture
-structuré ou un diagnostic borné. Aucun accès aux stores, résolution
-externe, logique d’autorisation ou construction d’action dans cette
-couche. Éviter un nouveau schéma persistant intermédiaire, et éviter un
-second parcours complet de validation XML. Le lecteur incrémental
-demeure un témoin expérimental tant que sa valeur n’a pas été réévaluée.
+Retenir la refactorisation ciblée du lecteur étendu en arbre. Une seule
+lecture bornée produit un modèle canonique versionné. Ce modèle
+représente les données rapportées, les observations normalisées,
+les états explicites et attribués, leurs sélecteurs, la complétude
+du document et les diagnostics. Il conserve présence, ordre et
+forme lexicale quand l’oracle en dépend. La preuve brute, l’état
+terminal et l’autorisation du job sont fournis par leur contexte
+vérifié. Le lecteur ne consulte pas de store et n’accède à aucune
+ressource externe. Les structures NSE éventuelles restent des données
+de consultation, sous une version et une politique de diffusion
+propres. La représentation canonique n’implique aucune persistance.
 
-L’adaptation historique restitue `ScanObservation`, l’ordre, les valeurs
-facultatives et les erreurs publiques préservées sur le périmètre
-accepté. Une adaptation étendue produit la vue versionnée et distingue
-donnée rapportée, provenance d’attribution et diagnostic. Le contrat
-d’adaptation fixe le contexte de lecture, dont plan logique et effectif.
-Une règle commune peut appliquer deux conventions explicites si une
-différence est historiquement requise, par exemple la valeur par défaut
-d’`addrtype` ou la représentation lexicale du compte. Préserver les
-différences observées pendant le relevé de parité. Si les limites
-strictes du lecteur commun rendraient un document historiquement accepté
-illisible, garder l’ancien chemin pour les cas concernés jusqu’à une
-décision versionnée et un corpus démontrant la transition. Les faits
-persistés d’un ancien reçu restent sa représentation historique.
+Les interfaces projettent le même modèle. Un adaptateur de
+`ScanObservation` peut maintenir l’ordre, les valeurs facultatives
+et la classe d’erreur publique pour les appelants démontrés. Il ne voit
+aucun octet ni arbre XML et n’implémente aucune sémantique de parsing.
+Les reçus anciens utilisent l’observation stockée et ses empreintes.
+Une nouvelle projection explicite sa révision et peut diverger de ce
+témoin historique aux endroits prévus par le contrat. Les décisions
+d’autorisation et les budgets restent indépendants des projections.
+
+1. En .1.7, figer les témoins, six verdicts et seuils. Marquer chaque
+   consommateur et les adaptations encore nécessaires.
+2. En .1.8, préparer le candidat en arbre et le comparer hors ligne
+   aux oracles de fidélité et de compatibilité. Un ancien lecteur encore
+   présent sert seulement à la comparaison pendant la transition
+   approuvée. Le modèle canonique porte toutes les décisions de lecture.
+3. Valider séparément la bascule de chaque voie, en commençant par la
+   consultation selon ses droits et contrats. Les nouvelles lectures
+   qui changent de verdict portent une révision identifiable. Le
+   rattachement à la mission et à ses vues relève de .1.9. Les anciens
+   reçus sont toujours lus par leurs champs persistés. En cas d’écart,
+   arrêter la bascule et revenir à la version logicielle précédente
+   après contrôle d’accès aux données historiques.
+4. Supprimer l’implémentation historique et tout repli après preuve
+   de parité, inventaire d’appels sans ancien consommateur résiduel et
+   succès des seuils. Retirer aussi la stratégie incrémentale du chemin
+   et du paquet de production. Ses mesures restent reproductibles via
+   les références des bancs et, si justifié, un témoin de test. Vérifier
+   le chemin de lecture unique projeté et les adaptations minimales
+   avant .1.13.
 
 Les interfaces obtiennent un contexte vérifié avant de demander une
 projection. En archive, le grant, le job, l’empreinte et la copie
@@ -101,9 +117,10 @@ ou incomplets restent identifiables, avec leur historique en lecture.
 
 ## Validation de la décision
 
-.1.7 fige les oracles et écarts avant un prototype de lecture commune.
-La comparaison doit couvrir les reçus de différents âges, les cas
-aux limites, les refus et les lectures vues par les consommateurs.
-Aucune substitution silencieuse si un verdict, une disponibilité ou
-un état de couverture change. Relever coût et complexité en comparant
-le lecteur commun aux deux chemins actuels, avant toute adoption.
+Le [contrat M4.3d.1.7](../../product/NMAP_QUALIFICATION_CONTRACTS.md#seuils-avant-refactorisation)
+porte les portes de fidélité, performance et non-régression. Toute
+différence non déclarée bloque la substitution. La présence d’un seul
+décodeur XML est insuffisante si deux interprétations complètes
+subsistent. La clôture exige un lecteur et un modèle de production
+uniques, avec adaptations de sortie seulement, archives intactes et
+retrait démontré du code redondant.
