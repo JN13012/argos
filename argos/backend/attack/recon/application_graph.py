@@ -24,8 +24,9 @@ _RANK = {"unknown": 0, "inferred": 1, "observed": 2, "contradictory": 3}
 
 
 class ApplicationGraph:
-    def __init__(self, scope=None):
+    def __init__(self, scope=None, *, exclusive_attributes=()):
         self.scope = scope
+        self.exclusive_attributes = _EXCLUSIVE.union(exclusive_attributes)
         self.nodes: dict[str, dict] = {}
         self.edges: dict[str, dict] = {}
         self.claims = 0
@@ -221,14 +222,13 @@ class ApplicationGraph:
                         "unknown" if security == "unspecified" else "inferred",
                     )
 
-    @staticmethod
-    def _render(value):
+    def _render(self, value):
         result = {
             k: v for k, v in value.items() if k not in {"states", "claims", "evidence"}
         }
         claims = [value["claims"][key] for key in sorted(value["claims"])]
         conflicting = []
-        for attribute in _EXCLUSIVE:
+        for attribute in self.exclusive_attributes:
             values = {
                 digest(c["value"])
                 for c in claims

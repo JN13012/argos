@@ -18,6 +18,7 @@ from argos.backend.attack.web.store import WebStore
 from argos.backend.core.mission_store import MissionStore
 
 from .application_graph import ApplicationGraph
+from .application_network import map_network, read_mapping_network
 from .fingerprint import collect as collect_fingerprints
 from .fingerprint_signals import CORRELATION_RULESET
 from .fingerprint_signals import RULESET as LEGACY_FINGERPRINT
@@ -26,7 +27,8 @@ from .mapping_signals import MAX_BODY, RULESET, Facts, location, name, openapi_f
 from .network import network_report
 from .store import ReconStore
 
-VERSION = "application-map-v1"
+LEGACY_VERSION = "application-map-v1"
+VERSION = "application-map-v2"
 MAX_DOCUMENTS = 8
 
 
@@ -98,17 +100,24 @@ def collect_mapping(
     navigation_ids=None,
     navigation_selection_limitations=None,
     fingerprint_ruleset=LEGACY_FINGERPRINT,
+    version=VERSION,
 ):
     if len(document_ids) > MAX_DOCUMENTS or len(set(document_ids)) != len(document_ids):
         raise ValueError("Application document count budget or duplicate sources")
     if document_ids and mission_id is None:
         raise ValueError("Documents require an explicit web mission")
+    network = (
+        read_mapping_network(database, network_run_id)
+        if network_run_id and version == VERSION
+        else None
+    )
     fingerprints = collect_fingerprints(
         database,
         mission_id,
         network_run_id,
         http_ids=http_ids,
         ruleset=fingerprint_ruleset,
+        verified_network=network.fingerprints if network else None,
     )
     if http_selection_limited is None:
         http_selection_limited = "http_observation_limit" in fingerprints["limitations"]
@@ -120,7 +129,10 @@ def collect_mapping(
     if http_selection_limited:
         fingerprints["limitations"].append("http_observation_limit")
     config = configuration(database, mission_id) if mission_id else None
-    graph = ApplicationGraph(config.scope if config else None)
+    graph = ApplicationGraph(
+        config.scope if config else None,
+        exclusive_attributes=("port_state",) if version == VERSION else (),
+    )
     graph.limitations.update(fingerprints["limitations"])
     graph.limitations.add("origin_is_inferred_application_boundary")
     sources: dict[str, dict] = {}
@@ -245,7 +257,10 @@ def collect_mapping(
         graph.limitations.difference_update(selection_reasons)
         graph.limitations.update(navigation_selection_limitations)
     retained_navigation_limits = sorted(graph.limitations & selection_reasons)
-    if network_run_id:
+    if network is not None:
+        graph.limitations.update(network.limitations)
+        map_network(graph, network, bindings, asset_sources, source_keys)
+    elif network_run_id:
         run = network_report(database, network_run_id)
         for stage in run["stages"]:
             if stage["state"] != "completed":
@@ -383,7 +398,7 @@ def application_report(database, run_id):
         value = store.get(run_id)
     if (
         value.get("kind") != "application_map"
-        or value.get("version") != VERSION
+        or value.get("version") not in {LEGACY_VERSION, VERSION}
         or value.get("ruleset") != RULESET
     ):
         raise ValueError("Expected a supported application map")
@@ -397,6 +412,7 @@ def application_report(database, run_id):
         navigation_ids=value["navigation_ids"],
         navigation_selection_limitations=value["navigation_selection_limitations"],
         fingerprint_ruleset=value.get("fingerprint_ruleset", LEGACY_FINGERPRINT),
+        version=value["version"],
     )
     if any(current[key] != value[key] for key in current):
         raise WebIntegrityError(

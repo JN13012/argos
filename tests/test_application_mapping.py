@@ -8,11 +8,15 @@ from uuid import UUID
 import pytest
 from argos.backend.attack.recon.application_graph import ApplicationGraph
 from argos.backend.attack.recon.application_mapping import (
+    LEGACY_VERSION,
     application_report,
+    collect_mapping,
     import_document,
     map_application,
     query_application,
 )
+from argos.backend.attack.recon.fingerprint_signals import CORRELATION_RULESET
+from argos.backend.attack.recon.mapping_signals import RULESET as MAPPING_RULESET
 from argos.backend.attack.recon.store import ReconStore
 from argos.backend.attack.web.contracts import WebRequest
 from argos.backend.attack.web.receipts import WebIntegrityError, canonical, receipt
@@ -309,14 +313,20 @@ def test_owner_document_scope_limits_and_mission_binding(setup, tmp_path):
     CONSUMERS["mapping"],
     ids=lambda case: case["id"],
 )
-def test_network_service_relationships_use_verified_pinned_bindings(setup, case):
+def test_network_service_relationships_use_verified_pinned_bindings(
+    setup, case, monkeypatch
+):
+    import sqlite3
+    from contextlib import closing
     from dataclasses import asdict, replace
     from uuid import uuid4
 
+    from argos.backend.attack.pentest.evidence_store import EvidenceIntegrityError
     from argos.backend.attack.pentest.execution_manager import JobState
     from argos.backend.attack.pentest.job_store import JobStore
     from argos.backend.attack.pentest.models import PortObservation, ScanObservation
     from argos.backend.attack.pentest.planner import ScanPlanner
+    from argos.backend.attack.recon import application_network
 
     from test_job_store import request, running, terminal
 
@@ -345,7 +355,19 @@ def test_network_service_relationships_use_verified_pinned_bindings(setup, case)
                 service_confidence=10,
             )
         observed = ScanObservation(address, (port,))
-        proof = replace(proof, observation=observed)
+        service = (
+            '<service name="http" version="1.26.2" product="nginx" '
+            'method="probed" conf="10"/>'
+            if port.state == "open"
+            else ""
+        )
+        xml = (
+            f'<nmaprun><host><address addr="{address}"/><ports>'
+            f'<port protocol="tcp" portid="80"><state state="{port.state}"/>'
+            f"{service}</port></ports></host>"
+            '<runstats><finished exit="success"/></runstats></nmaprun>'
+        ).encode()
+        proof = replace(proof, observation=observed, stdout_xml=xml)
     else:
         proof = replace(proof, stdout_xml=pinned_xml(CONSUMERS["partial"]))
     plan = ScanPlanner().initial()
@@ -353,11 +375,14 @@ def test_network_service_relationships_use_verified_pinned_bindings(setup, case)
         store.create(pending, plan)
         store.advance(active)
         store.advance(done, evidence=proof)
+        _, verified = store.read_verified(pending.id)
+    assert verified is not None
     stage = dict(
         target=address,
         requested_ports=list(plan.ports),
         job_id=str(pending.id),
         state=state.value,
+        evidence_sha256=verified.receipt.record_sha256,
     )
     if observed is not None:
         stage["observation"] = asdict(observed)
@@ -373,22 +398,86 @@ def test_network_service_relationships_use_verified_pinned_bindings(setup, case)
     with ReconStore(runtime.database) as store:
         store.initialize()
         store.save(run)
-    value = map_application(runtime.database, mid, run_id)
-    assert_integrity(value)
-    assert (
-        any(e["relation"] == "exposes" for e in value["relations"])
-        is case["base_exposes"]
+    reader = application_network.read_nmap
+    decoded = []
+
+    def count_read(content, plan):
+        decoded.append(plan)
+        return reader(content, plan)
+
+    monkeypatch.setattr(application_network, "read_nmap", count_read)
+    old_id = uuid4()
+    historical = collect_mapping(
+        runtime.database,
+        mid,
+        run_id,
+        version=LEGACY_VERSION,
+        fingerprint_ruleset=CORRELATION_RULESET,
     )
-    by_source = {r["source_id"]: r for r in value["sources"]}
-    endpoint_sources = [
-        by_source[source]["kind"]
+    before = dict(
+        historical,
+        id=str(old_id),
+        version=LEGACY_VERSION,
+        kind="application_map",
+        ruleset=MAPPING_RULESET,
+        fingerprint_ruleset=CORRELATION_RULESET,
+        mission_id=str(mid),
+        network_run_id=str(run_id),
+        created_at=pending.submitted_at.isoformat(),
+        status="completed",
+        reason="offline_analysis",
+        stages=[],
+        network_requests_sent=0,
+    )
+    with ReconStore(runtime.database) as store:
+        store.save(before)
+    assert application_report(runtime.database, old_id) == before
+    assert not decoded
+    value = map_application(runtime.database, mid, run_id)
+    assert len(decoded) == (1 if observed else 0)
+
+    def verify_edges(value, exposure, endpoint):
+        assert_integrity(value)
+        by_source = {r["source_id"]: r for r in value["sources"]}
+        nmap_exposure = any(
+            edge["relation"] == "exposes"
+            and any(by_source[source]["kind"] == "nmap" for source in edge["evidence"])
+            for edge in value["relations"]
+        )
+        assert nmap_exposure is exposure
+        endpoint_sources = [
+            by_source[source]["kind"]
+            for edge in value["relations"]
+            if edge["relation"] == "network_endpoint"
+            for source in edge["evidence"]
+        ]
+        assert sorted(endpoint_sources) == endpoint
+
+    verify_edges(before, case["base_exposes"], case["base_endpoint_sources"])
+    verify_edges(value, case["expected_exposes"], case["expected_endpoint_sources"])
+    assert all(
+        edge["state"] == "inferred"
         for edge in value["relations"]
         if edge["relation"] == "network_endpoint"
-        for source in edge["evidence"]
-    ]
-    assert sorted(endpoint_sources) == case["base_endpoint_sources"]
+    )
     if observed is not None:
-        assert node(value, "service", f"tcp://{address}:80")["state"] == "observed"
+        mapped = node(value, "service", f"tcp://{address}:80")
+        assert mapped["state"] == ("unknown" if port.state == "unknown" else "observed")
+        [claim] = [o for o in mapped["observations"] if o["attribute"] == "port_state"]
+        assert claim["value"] == (None if port.state == "unknown" else port.state)
+        assert any(
+            s["source_id"] == claim["source"]
+            and s["sha256"] == verified.receipt.record_sha256
+            and s["mission_id"] == str(pending.mission_id)
+            for s in value["sources"]
+        )
+    if binding != "absent":
+        operation = node(value, "http_operation", ["http://target/", "GET"])
+        assert operation["state"] == "observed"
+        assert any(
+            o["attribute"] == "response_status" and o["value"] == 200
+            for o in operation["observations"]
+        )
     if case["base_technology_state"] is not None:
         assert (
             node(value, "technology", ["http://target", "nginx"])["state"]
@@ -397,6 +486,16 @@ def test_network_service_relationships_use_verified_pinned_bindings(setup, case)
     assert application_report(runtime.database, UUID(value["id"])) == value
     network_only = map_application(runtime.database, network_run_id=run_id)
     assert not any(n["kind"] == "application" for n in network_only["nodes"])
+    assert application_report(runtime.database, old_id) == before
+    if case["id"] == "open-pinned-http":
+        with closing(sqlite3.connect(runtime.database)) as db, db:
+            db.execute(
+                "UPDATE pentest_scan_evidence SET stdout_xml=? WHERE job_id=?",
+                (b"tampered", str(pending.id)),
+            )
+        for mapping_id in (old_id, UUID(value["id"])):
+            with pytest.raises(EvidenceIntegrityError, match="hash mismatch"):
+                application_report(runtime.database, mapping_id)
 
 
 def test_saved_selection_does_not_change_when_new_receipts_arrive(setup, monkeypatch):
@@ -549,3 +648,161 @@ def test_map_response_semantics_follow_each_receipt_on_one_operation(setup):
     }
     assert len({item["request_id"] for item in observations}) == 3
     assert "private-" not in canonical(observations)
+
+
+@pytest.mark.parametrize(
+    ("case", "expected_state", "limitation"),
+    [
+        ("contradictory", "contradictory", None),
+        ("aggregate", "inferred", None),
+        ("unresolved", "unknown", None),
+        ("saturated", None, "nmap_capture_saturated"),
+        ("xml_incomplete", None, "nmap_xml_incomplete"),
+        ("wrong_mission", None, None),
+        ("wrong_receipt", None, None),
+    ],
+)
+def test_canonical_network_claims_and_receipt_integrity(
+    setup, case, expected_state, limitation, monkeypatch
+):
+    from dataclasses import asdict, replace
+    from uuid import uuid4
+
+    from argos.backend.attack.pentest.evidence_store import (
+        CaptureMetadata,
+        EvidenceIntegrityError,
+    )
+    from argos.backend.attack.pentest.job_store import JobStore
+    from argos.backend.attack.pentest.models import PortObservation, ScanObservation
+    from argos.backend.attack.pentest.planner import ScanPlanner
+    from argos.backend.attack.recon import application_network
+
+    from test_job_store import request, running, terminal
+
+    runtime, _, _, _, _ = setup()
+    mission_id = uuid4()
+    run_id = uuid4()
+    stages = []
+    plan = replace(ScanPlanner().initial(), ports=(80,))
+    with JobStore(runtime.database) as store:
+        for index, state in enumerate(
+            ("open", "closed") if case == "contradictory" else ("open",)
+        ):
+            pending = replace(
+                request(),
+                target_ip=TARGET,
+                mission_id=uuid4() if case == "wrong_mission" else mission_id,
+            )
+            active = running(pending)
+            done, evidence = terminal(active)
+            body = (
+                '<extraports state="filtered" count="1"/>'
+                if case == "aggregate"
+                else ""
+                if case == "unresolved"
+                else f'<port protocol="tcp" portid="80"><state state="{state}"/></port>'
+            )
+            xml = (
+                f'<nmaprun><host><address addr="{TARGET}"/><ports>{body}</ports></host>'
+                '<runstats><finished exit="success"/></runstats></nmaprun>'
+            ).encode()
+            if case == "xml_incomplete":
+                xml = pinned_xml(CONSUMERS["partial"])
+            observation = ScanObservation(
+                TARGET, (PortObservation(TARGET, 80, "tcp", state),)
+            )
+            store.create(pending, plan)
+            store.advance(active)
+            store.advance(
+                done,
+                evidence=replace(
+                    evidence,
+                    stdout_xml=xml,
+                    observation=observation,
+                    capture=CaptureMetadata(
+                        stdout_bytes=len(xml),
+                        stdout_limit_reached=True,
+                        stderr_bytes=0,
+                        stderr_limit_reached=False,
+                    )
+                    if case == "saturated"
+                    else None,
+                ),
+            )
+            _, proof = store.read_verified(pending.id)
+            assert proof is not None
+            stages.append(
+                dict(
+                    target=TARGET,
+                    requested_ports=[80],
+                    job_id=str(pending.id),
+                    evidence_sha256="0" * 64
+                    if case == "wrong_receipt"
+                    else proof.receipt.record_sha256,
+                    state="completed",
+                    observation=asdict(observation),
+                )
+            )
+            if index == 0 and case == "contradictory":
+                stages.append(dict(stages[-1]))
+    with ReconStore(runtime.database) as store:
+        store.initialize()
+        store.save(
+            dict(
+                id=str(run_id),
+                kind="network",
+                mission_id=str(mission_id),
+                status="completed",
+                reason="fixture",
+                stages=stages,
+            )
+        )
+
+    reader = application_network.read_nmap
+    decoded = []
+
+    def count_read(content, plan):
+        decoded.append(plan)
+        return reader(content, plan)
+
+    monkeypatch.setattr(application_network, "read_nmap", count_read)
+    if case in {"wrong_mission", "wrong_receipt"}:
+        with pytest.raises(
+            EvidenceIntegrityError, match="binding differs|receipt differs"
+        ):
+            map_application(runtime.database, network_run_id=run_id)
+        assert not decoded
+        return
+    value = map_application(runtime.database, network_run_id=run_id)
+    assert len(decoded) == (
+        2 if case == "contradictory" else 0 if case == "saturated" else 1
+    )
+    assert not any(
+        e["relation"] in {"exposes", "network_endpoint"} for e in value["relations"]
+    )
+    assert_integrity(value)
+    if limitation:
+        assert limitation in value["limitations"]
+    if expected_state is None:
+        assert not any(n["kind"] == "service" for n in value["nodes"])
+    else:
+        endpoint = node(value, "service", f"tcp://{TARGET}:80")
+        assert endpoint["state"] == expected_state
+        facts = [
+            fact
+            for fact in endpoint["observations"]
+            if fact["attribute"] == "port_state"
+        ]
+        if case == "contradictory":
+            assert {fact["value"] for fact in facts} == {"open", "closed"}
+            assert endpoint["conflicting_attributes"] == ["port_state"]
+        elif case == "aggregate":
+            assert {fact["value"] for fact in facts} == {"filtered"}
+            assert any(
+                o["value"].get("kind") == "aggregate_inferred"
+                for o in endpoint["observations"]
+                if o["attribute"] == "port_provenance"
+            )
+        else:
+            assert {fact["value"] for fact in facts} == {None}
+    assert application_report(runtime.database, UUID(value["id"])) == value

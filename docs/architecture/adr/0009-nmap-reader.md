@@ -89,10 +89,11 @@ source, mission, job, reçu, versions de lecture et règle, ainsi que
 version de la vue et politique de diffusion applicable.
 Un éventuel artefact dérivé exigerait un contrat de rétention,
 invalidation et restauration sous l’autorité du store propriétaire.
-Les reçus historiques ne sont ni recréés ni recalculés. L’intégration
-à Mapping consomme des assertions versionnées, par référence, avec
-états et provenance. Un constat de service HTTP ou une identité
-observée doit garder l’autorité de sa preuve propre.
+Les reçus historiques ne sont ni recréés ni recalculés.
+La [cartographie .1.11](../../product/NMAP_APPLICATION_MAPPING.md)
+consomme des assertions versionnées par référence, avec état et
+provenance. Une observation HTTP conserve l’autorité de sa propre
+preuve. Le rapport d’une carte V1 rejoue sa projection historique.
 
 ## Responsabilités
 

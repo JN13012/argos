@@ -1,6 +1,6 @@
 # M4.3d.1.10 — Couverture des données XML et NSE
 
-**Qualification sur fixtures et reçus synthétiques soumise à validation.**
+**Qualification validée sur son périmètre de lecture.**
 M4.3d.1.9 est validé fonctionnellement sur son périmètre synthétique.
 La CI de `f3197c527f977eb9c745a9cb81af89116b3cad63` passe les jobs
 Python 3.12, Python 3.14 et frontend/navigateur.

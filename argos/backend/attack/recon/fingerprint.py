@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
-from argos.backend.attack.pentest.evidence_store import EvidenceStore
+from argos.backend.attack.pentest.models import PortObservation
 from argos.backend.attack.pentest.runtime_lock import RuntimeLock
 from argos.backend.attack.web.receipts import WebIntegrityError, digest
 from argos.backend.attack.web.store import WebStore
@@ -22,7 +22,7 @@ from .fingerprint_signals import (
     Indicator,
     nmap_indicators,
 )
-from .network import network_report
+from .network import network_evidence
 from .store import ReconStore
 
 MAX_HTTP = 256
@@ -42,6 +42,29 @@ class TechnologyObservation:
     asset: str
     indicator: Indicator
     evidence: EvidenceReference
+
+
+@dataclass(frozen=True)
+class NetworkFingerprints:
+    status: str
+    sources: tuple[tuple[EvidenceReference, tuple[PortObservation, ...]], ...]
+
+
+def network_fingerprints(database, run_id) -> NetworkFingerprints:
+    with network_evidence(database, run_id) as (run, stages, _jobs):
+        if len(run["stages"]) > MAX_NETWORK_JOBS:
+            raise ValueError("Network observation limit")
+        sources = []
+        for stage, _stored, proof in stages:
+            if stage["state"] != "completed":
+                continue
+            if proof is None or proof.record.observation is None:
+                raise WebIntegrityError("Missing network fingerprint evidence")
+            ref = EvidenceReference(
+                "nmap", stage["job_id"], run["mission_id"], proof.receipt.record_sha256
+            )
+            sources.append((ref, proof.record.observation.ports))
+        return NetworkFingerprints(run["status"], tuple(sources))
 
 
 def correlate(
@@ -110,7 +133,13 @@ def correlate(
 
 
 def collect(
-    database, mission_id=None, network_run_id=None, *, http_ids=None, ruleset=RULESET
+    database,
+    mission_id=None,
+    network_run_id=None,
+    *,
+    http_ids=None,
+    ruleset=RULESET,
+    verified_network: NetworkFingerprints | None = None,
 ):
     if ruleset not in {RULESET, CORRELATION_RULESET}:
         raise ValueError("Unsupported fingerprint ruleset")
@@ -197,36 +226,22 @@ def collect(
                 if address:
                     bindings.setdefault((address, port), set()).add(asset)
     if network_run_id is not None:
-        run = network_report(database, network_run_id)
-        if len(run["stages"]) > MAX_NETWORK_JOBS:
-            raise ValueError("Network observation limit")
-        if run["status"] != "completed":
+        network = verified_network or network_fingerprints(database, network_run_id)
+        if network.status != "completed":
             limitations.add("partial_network_run")
-        with EvidenceStore(database) as store:
-            for stage in run["stages"]:
-                if stage["state"] != "completed":
+        for ref, ports in network.sources:
+            references[ref.id] = asdict(ref)
+            for port in ports:
+                if port.state != "open":
                     continue
-                proof = store.get_verified(UUID(stage["job_id"]))
-                if proof is None or proof.record.observation is None:
-                    raise WebIntegrityError("Missing network fingerprint evidence")
-                ref = EvidenceReference(
-                    "nmap",
-                    stage["job_id"],
-                    run["mission_id"],
-                    proof.receipt.record_sha256,
+                host = f"[{port.host}]" if ":" in port.host else port.host
+                destinations = bindings.get(
+                    (port.host, port.port), {f"tcp://{host}:{port.port}"}
                 )
-                references[ref.id] = asdict(ref)
-                for port in proof.record.observation.ports:
-                    if port.state != "open":
-                        continue
-                    host = f"[{port.host}]" if ":" in port.host else port.host
-                    destinations = bindings.get(
-                        (port.host, port.port), {f"tcp://{host}:{port.port}"}
-                    )
-                    for asset in destinations:
-                        assets.add(asset)
-                        for item in nmap_indicators(port, ruleset=ruleset):
-                            observations.append(TechnologyObservation(asset, item, ref))
+                for asset in destinations:
+                    assets.add(asset)
+                    for item in nmap_indicators(port, ruleset=ruleset):
+                        observations.append(TechnologyObservation(asset, item, ref))
     return dict(
         identifications=correlate(observations, assets),
         sources=[references[k] for k in sorted(references)],

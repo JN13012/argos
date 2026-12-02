@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
@@ -12,10 +15,10 @@ from uuid import UUID, uuid4
 from argos.backend.attack.pentest.authorized_execution import AuthorizedNmapRunner
 from argos.backend.attack.pentest.evidence_store import (
     EvidenceIntegrityError,
-    EvidenceStore,
+    VerifiedEvidence,
 )
 from argos.backend.attack.pentest.execution_manager import ExecutionManager, JobState
-from argos.backend.attack.pentest.job_store import JobStore
+from argos.backend.attack.pentest.job_store import JobStore, StoredJob
 from argos.backend.attack.pentest.models import OBSERVED_TCP_STATES
 from argos.backend.attack.pentest.nmap_runner import ScanExecutionError
 from argos.backend.attack.pentest.planner import NETWORK_PROFILES, network_plans
@@ -27,37 +30,56 @@ from argos.backend.core.observability.metrics import SupervisionSpan
 from .store import ReconStore
 
 
-def network_report(database, run_id):
-    """Recheck persisted jobs/receipts before exposing a saved inventory."""
+@contextmanager
+def network_evidence(database, run_id):
+    """Read the snapshot and verify its job references in one read transaction."""
     with ReconStore(database, readonly=True) as archive:
+        archive.db.row_factory = sqlite3.Row
+        archive.db.execute("PRAGMA query_only=ON")
+        archive.db.execute("BEGIN")
         value = archive.get(run_id)
-    if value.get("kind") != "network":
-        raise ValueError("Expected a network recon run")
-    with JobStore(database) as jobs, EvidenceStore(database) as evidence:
-        for stage in value["stages"]:
-            if "job_id" not in stage:
-                continue
-            stored = jobs.get(UUID(stage["job_id"]))
-            if stored is None or (
-                str(stored.snapshot.mission_id) != value["mission_id"]
-                or stored.snapshot.target_ip != stage["target"]
-                or list(stored.plan.ports) != stage["requested_ports"]
-            ):
-                raise EvidenceIntegrityError("Network report job binding differs")
-            if stage.get("evidence_sha256"):
-                proof = evidence.get_verified(stored.snapshot.id)
-                if (
-                    proof is None
-                    or proof.receipt.record_sha256 != stage["evidence_sha256"]
-                ):
-                    raise EvidenceIntegrityError("Network report receipt differs")
-            result = jobs.result(stored.snapshot.id)
-            if (stage["state"] == "completed" or "observation" in stage) and (
-                result is None
-                or json.loads(json.dumps(asdict(result.observation)))
+        if value.get("kind") != "network":
+            raise ValueError("Expected a network recon run")
+        with JobStore(database, archive=archive.db) as jobs:
+            yield value, _verified_stages(value, jobs), jobs
+
+
+def _verified_stages(
+    value: dict, jobs: JobStore
+) -> Iterator[tuple[dict, StoredJob, VerifiedEvidence | None]]:
+    for stage in value["stages"]:
+        if "job_id" not in stage:
+            if stage["state"] == "completed":
+                raise EvidenceIntegrityError("Completed network stage has no job")
+            continue
+        stored, proof = jobs.read_verified(UUID(stage["job_id"]))
+        if stored is None or (
+            str(stored.snapshot.mission_id) != value["mission_id"]
+            or stored.snapshot.target_ip != stage["target"]
+            or list(stored.plan.ports) != stage["requested_ports"]
+        ):
+            raise EvidenceIntegrityError("Network report job binding differs")
+        if stage.get("evidence_sha256") and (
+            proof is None or proof.receipt.record_sha256 != stage["evidence_sha256"]
+        ):
+            raise EvidenceIntegrityError("Network report receipt differs")
+        if stage["state"] == "completed" or "observation" in stage:
+            if (
+                proof is None
+                or stored.snapshot.state is not JobState.COMPLETED
+                or proof.record.observation is None
+                or json.loads(json.dumps(asdict(proof.record.observation)))
                 != stage.get("observation")
             ):
                 raise EvidenceIntegrityError("Network report observation differs")
+        yield stage, stored, proof
+
+
+def network_report(database, run_id):
+    """Recheck persisted jobs/receipts before exposing a saved inventory."""
+    with network_evidence(database, run_id) as (value, stages, _jobs):
+        for _ in stages:
+            pass
     return value
 
 

@@ -42,6 +42,10 @@ python -m argos recon map-query --db BASE_PRIVEE --run-id UUID_CARTE \
   --node-id IDENTIFIANT_NOEUD
 ```
 
+La version `application-map-v2` utilise le lecteur canonique pour les
+nouvelles cartes. Les cartes V1 restent relisibles avec leurs assertions
+d’origine. [Intégration et qualification Nmap .1.11](NMAP_APPLICATION_MAPPING.md)
+
 L'API Python `map_application`, `application_report`, `query_application` est
 le même chemin que le CLI. `application-map-v1` expose `nodes`, `relations`,
 `sources`, `metrics`, `coverage` et `limitations`. Chaque nœud/relation a un ID
