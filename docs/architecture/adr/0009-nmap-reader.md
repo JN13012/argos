@@ -4,11 +4,12 @@
 Les consultations d’archive et de mission M4.3d.1.9 utilisent l’arbre
 borné et le modèle canonique, sous les droits de leur voie.
 Les trois voies de capture utilisent le lecteur canonique en
-M4.3d.1.13. La réouverture des reçus synthétiques par la version
-précédente a été vérifiée. Le corps historique est conservé comme
-témoin jusqu’à validation de Quick sur la version basculée.
+M4.3d.1.13. Quick post-bascule a réussi sur WSL. Les reçus
+synthétiques et le reçu natif de révision 3 se rouvrent sous `4b2c4df`.
+Le corps historique et ses points d’entrée ont été supprimés. Les
+bancs retrouvent le témoin historique dans la révision Git épinglée.
 [Arbitrage de performance et préparation de migration .1.8.2](../../product/NMAP_UNIFIED_READER_READINESS.md) ·
-[Consolidation et portes restantes .1.13](../../product/NMAP_FINAL_CONSOLIDATION.md) ·
+[Consolidation et clôture .1.13](../../product/NMAP_FINAL_CONSOLIDATION.md) ·
 [Qualification intégrée et retour arrière synthétique .1.12](../../product/NMAP_INTEGRATED_QUALIFICATION.md) ·
 [Parité de consultation .1.9](../../product/NMAP_CONSULTATION_PARITY.md) ·
 [Implémentation et qualification](../../product/NMAP_UNIFIED_READER.md) ·
@@ -66,7 +67,7 @@ d’autorisation et les budgets restent indépendants des projections.
    et du paquet de production. Ses mesures restent reproductibles via
    les références des bancs et, si justifié, un témoin de test. Vérifier
    le chemin de lecture unique projeté et les adaptations minimales
-   avant .1.13.
+   pour clôturer .1.13.
 
 Les interfaces obtiennent un contexte vérifié avant de demander une
 projection. En archive, le grant, le job, l’empreinte et la copie

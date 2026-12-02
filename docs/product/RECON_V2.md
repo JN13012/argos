@@ -777,12 +777,12 @@ périmètre de lecture. La [cartographie Nmap .1.11](NMAP_APPLICATION_MAPPING.md
 est validée fonctionnellement sur son périmètre synthétique. Le
 [bilan intégré .1.12](NMAP_INTEGRATED_QUALIFICATION.md) est validé sur
 son périmètre synthétique avec réserves opérationnelles. Le
-[bilan final .1.13](NMAP_FINAL_CONSOLIDATION.md) contient le diagnostic
-hôte, le rejeu des résumés NSE et la parité du reçu natif Quick
-avec la lecture canonique. Les trois voies de capture ont basculé
-sur ce lecteur et les reçus synthétiques se rouvrent sous `4b2c4df`.
-Quick post-bascule reste requis avant le retrait du corps historique. Le passage à
-M4.3d.2 — Gobuster reste soumis à validation.
+[bilan final .1.13](NMAP_FINAL_CONSOLIDATION.md) clôture Nmap sur son
+périmètre qualifié. Quick a réussi sur WSL après la bascule. Le reçu
+natif de révision 3 et les reçus synthétiques se rouvrent sous
+`4b2c4df`. Capture et consultation partagent le lecteur canonique et
+le parseur historique a été retiré. M4.3d.2 — Gobuster est la prochaine
+qualification individuelle après validation de ce bilan.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,

@@ -23,7 +23,7 @@ from argos.backend.attack.pentest.nmap_extended import (
     project_fixture,
     project_mission,
 )
-from argos.backend.attack.pentest.nmap_parser import MAX_XML_BYTES, parse_nmap_xml
+from argos.backend.attack.pentest.nmap_xml_input import MAX_XML_BYTES
 from argos.backend.attack.pentest.observability import PENTEST
 from argos.backend.attack.pentest.planner import ScanPlan
 from argos.backend.core.lifecycle.inventory import inspect
@@ -142,13 +142,12 @@ def test_independent_extended_values():
 
 def test_tcp_parity_and_aggregate_provenance():
     xml = (FIXTURES / "complete.xml").read_bytes()
-    observed = parse_nmap_xml(xml, TARGET, PLAN.tcp_ports)
     [host] = project_fixture(xml, plan=PLAN)["observations"]["value"]
     ports = host["ports"]
     assert {
         p["port"]["number"]: p["state"]["value"]
         for p in ports["explicit"] + ports["attributed"]
-    } == {p.port: p.state for p in observed.ports}
+    } == {22: "closed", 80: "closed", 443: "open"}
     assert ports["explicit"][0]["state"]["provenance"]["kind"] == "explicit"
     assert [p["port"]["number"] for p in ports["attributed"]] == [22, 80]
     for p in ports["attributed"]:

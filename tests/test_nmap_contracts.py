@@ -14,6 +14,7 @@ from argos.backend.attack.pentest.execution_manager import ExecutionManager, Job
 from argos.backend.attack.pentest.job_store import JobStore
 from argos.backend.attack.pentest.models import ScanObservation
 from argos.backend.attack.pentest.nmap_consultation import public_receipt_summary
+from argos.backend.attack.pentest.nmap_contract import NmapParseError
 from argos.backend.attack.pentest.nmap_extended import (
     ReadPlan,
     _read_projection,
@@ -22,11 +23,6 @@ from argos.backend.attack.pentest.nmap_extended import (
     projection_bytes,
 )
 from argos.backend.attack.pentest.nmap_model import Document
-from argos.backend.attack.pentest.nmap_parser import (
-    NmapParseError,
-    parse_nmap_capture,
-    parse_nmap_xml,
-)
 from argos.backend.attack.pentest.nmap_projection import project_legacy
 from argos.backend.attack.pentest.nmap_reader import read_nmap
 from argos.backend.attack.pentest.nmap_runner import NmapRunner
@@ -207,18 +203,9 @@ def test_canonical_verdict_persists_and_previous_reader_reopens(
 
 
 @pytest.mark.parametrize("name", DIVERGENCES["cases"])
-def test_baseline_and_canonical_contract(name):
+def test_canonical_contract(name):
     case = DIVERGENCES["cases"][name]
     xml = pinned_xml(case)
-    historical = case["legacy_at_base"]
-    if "error" in historical:
-        with pytest.raises(NmapParseError) as error:
-            parse_nmap_xml(xml, TARGET, PLAN.tcp_ports)
-        assert str(error.value) == historical["error"]
-    else:
-        legacy = parse_nmap_xml(xml, TARGET, PLAN.tcp_ports)
-        assert [[p.port, p.state] for p in legacy.ports] == historical["ports"]
-
     observed = project_fixture(xml, plan=PLAN)
     hosts = observed["observations"].get("value", [])
     rows = []
@@ -281,7 +268,7 @@ def test_cut_after_host_stays_diagnostic():
     expected = CONSUMERS["partial"]
     xml = pinned_xml(expected)
     with pytest.raises(NmapParseError):
-        parse_nmap_xml(xml, TARGET, PLAN.tcp_ports)
+        project_legacy(read_nmap(xml, PLAN))
     projection = project_fixture(xml, plan=PLAN)
     assert projection["capture"]["document_state"] == expected["document_state"]
     assert (projection["observations"]["availability"] == "available") is expected[
@@ -458,18 +445,48 @@ def test_summary_keeps_xml_limits_in_private_subtrees(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("name", "target", "tcp_ports"),
+    (
+        "name",
+        "target",
+        "tcp_ports",
+        "expected_rows",
+        "expected_host",
+        "expected_format",
+    ),
     [
-        ("complete.xml", "192.0.2.15", (22, 80, 443)),
-        ("translated.xml", "10.253.0.2", (443,)),
-        ("no-host.xml", "192.0.2.15", (22,)),
+        (
+            "complete.xml",
+            "192.0.2.15",
+            (22, 80, 443),
+            [(443, "open"), (22, "closed"), (80, "closed")],
+            ("up", "user-set"),
+            "1.05",
+        ),
+        (
+            "translated.xml",
+            "10.253.0.2",
+            (443,),
+            [(443, "open")],
+            ("up", "user-set"),
+            "1.05",
+        ),
+        ("no-host.xml", "192.0.2.15", (22,), [], ("unknown", None), None),
     ],
 )
-def test_legacy_shape_and_versions_from_typed_model(name, target, tcp_ports):
+def test_legacy_shape_and_versions_from_typed_model(
+    name, target, tcp_ports, expected_rows, expected_host, expected_format
+):
     xml = (CONTRACTS.parent / name).read_bytes()
-    assert project_legacy(read_nmap(xml, ReadPlan(target, target, tcp_ports))) == (
-        parse_nmap_capture(xml, target, tcp_ports)
+    observation, producer, format_version = project_legacy(
+        read_nmap(xml, ReadPlan(target, target, tcp_ports))
     )
+    assert (observation.target, observation.host_state, observation.host_reason) == (
+        target,
+        *expected_host,
+    )
+    assert [(row.port, row.state) for row in observation.ports] == expected_rows
+    assert all(row.host == target for row in observation.ports)
+    assert (producer, format_version) == (None, expected_format)
 
 
 @pytest.mark.parametrize("signed", [False, True])

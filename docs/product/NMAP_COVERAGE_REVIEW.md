@@ -65,7 +65,7 @@ certaines absences et son schéma décrit leur disponibilité.
 | `prescript`, `hostscript`, scripts de port, `postscript` | Hors observations. | Aucune projection des identifiants, sortie, texte ou structure `table` / `elem`. La taille du contenu ignoré peut quand même déclencher une limite. | Un futur inventaire explicite de NSE peut préserver portée, ordre, clés dupliquées et références, à titre de données consultables. |
 | `runstats/finished`, `runstats/hosts`, extensions inconnues | Succès explicite et absence de délai hôte exigés. Un rapport sans hôte ne prouve pas l’absence d’un service. | Fin, temps et compteurs déclarés, diagnostic si incohérence. Sections inconnues de premier niveau signalées génériquement. | Résumé/erreur textuels bruts, traitement des extensions et des répétitions non exhaustif. Distinction nécessaire entre complétude XML, succès du job et couverture par port. |
 
-[Parseur historique](../../argos/backend/attack/pentest/nmap_parser.py) ·
+[Parseur historique](https://github.com/JN13012/argos/blob/60dcd27daa2fc12ab3d5c07b87e31b0a75bd62ba/argos/backend/attack/pentest/nmap_parser.py) ·
 [Projection étendue](../../argos/backend/attack/pentest/nmap_extended.py) ·
 [Résumé API](../../argos/backend/attack/pentest/nmap_consultation.py)
 
@@ -253,7 +253,7 @@ Engine. L’historique Nmap n’est pas clôturé par cette revue.
 | Rejeu ciblé | 65 tests réussis par version Python 3.12.15 et 3.14.6. Les deux premières invocations ont été interrompues dans l’environnement restreint après 64 résultats. Le même ensemble a abouti hors de cet environnement avec les modes hôte désactivés et consultation ASGI synthétique. |
 | Documentation | Huit fichiers, 342 liens locaux ou ancres, cohérence des sept étapes et `git diff --check` vérifiés. |
 
-Commande ciblée, exécutée avec chaque interpréteur :
+Commande ciblée exécutée sur `60dcd27` avec chaque interpréteur.
 
 ```bash
 env -u ARGOS_TEST_NETWORK -u ARGOS_TEST_ISOLATION -u ARGOS_TEST_BROWSER \

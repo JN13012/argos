@@ -17,7 +17,6 @@ from argos.backend.attack.pentest.job_store import JobStore
 from argos.backend.attack.pentest.models import ScanObservation
 from argos.backend.attack.pentest.nmap_consultation import public_archive_summary
 from argos.backend.attack.pentest.nmap_extended import project_archive, projection_bytes
-from argos.backend.attack.pentest.nmap_parser import parse_nmap_xml
 from argos.backend.attack.pentest.planner import ScanPlan
 from argos.backend.core.observability.journal import ArchiveGrant, open_archive
 
@@ -93,7 +92,12 @@ def verify_receipt(
 
 
 def _measure(root: Path, label: str, xml: bytes, ports: tuple[int, ...]) -> dict:
-    observation = parse_nmap_xml(xml, "192.0.2.15", ports)
+    from argos.backend.attack.pentest.nmap_model import ReadPlan
+    from argos.backend.attack.pentest.nmap_projection import project_legacy
+    from argos.backend.attack.pentest.nmap_reader import read_nmap
+
+    target = "192.0.2.15"
+    observation, _, _ = project_legacy(read_nmap(xml, ReadPlan(target, target, ports)))
     path, grant, mission, job, receipt = prepare_archive(
         root, label, xml, ports, observation
     )

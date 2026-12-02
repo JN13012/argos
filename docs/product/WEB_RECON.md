@@ -112,7 +112,8 @@ sont séquentielles ; les quotas ne sont pas globaux entre plusieurs bases.
 
 ## Validation de consolidation
 
-Les tests `test_recon.py`, `test_recon_network.py` et `test_nmap_parser.py`
+Les tests `test_recon.py`, `test_recon_network.py` et les
+[tests de projection Nmap](../../tests/test_nmap_capture_projection.py)
 couvrent contrats, preuves, vrais binaires, CLI complet, chemins exclus,
 redirection hors origine, DNS mixte refusé, budget partagé, timeout/annulation,
 réponse générique, reprise sans replay, BLAS et XML. Les suites existantes

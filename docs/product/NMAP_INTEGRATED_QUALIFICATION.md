@@ -218,7 +218,7 @@ et `ExecutionManager` reprennent aussi la limite `MAX_XML_BYTES`, déjà
 définie dans `nmap_xml_input`. La suppression peut déplacer les seuls
 symboles encore nécessaires sans copier la logique ni changer la version
 des reçus.
-[Parseur historique](../../argos/backend/attack/pentest/nmap_parser.py) ·
+[Parseur historique](https://github.com/JN13012/argos/blob/aeb6e82bf02a8400e32562d9b29df869423b46fd/argos/backend/attack/pentest/nmap_parser.py) ·
 [Projection de compatibilité](../../argos/backend/attack/pentest/nmap_projection.py) ·
 [Limites à l'entrée](../../argos/backend/attack/pentest/nmap_xml_input.py)
 

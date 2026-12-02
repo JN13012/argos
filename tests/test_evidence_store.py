@@ -14,7 +14,7 @@ from argos.backend.attack.pentest.evidence_store import (
     ScanEvidence,
 )
 from argos.backend.attack.pentest.models import PortObservation, ScanObservation
-from argos.backend.attack.pentest.nmap_parser import MAX_XML_BYTES
+from argos.backend.attack.pentest.nmap_xml_input import MAX_XML_BYTES
 
 XML = b'<nmaprun><host><address addr="127.0.0.1" addrtype="ipv4"/></host></nmaprun>'
 

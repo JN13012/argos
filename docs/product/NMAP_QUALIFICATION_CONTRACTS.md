@@ -72,7 +72,7 @@ d’autorisation et de capture. Le reçu moderne peut les renseigner
 séparément avec leurs empreintes, tout en conservant le contrat du
 SHA de base. Le corpus réutilise le manifeste des plans de lecture et
 distingue IP logique et effective. Il n’atteste aucun binaire natif.
-[Historique](../../argos/backend/attack/pentest/nmap_parser.py) ·
+[Historique](https://github.com/JN13012/argos/blob/60dcd27daa2fc12ab3d5c07b87e31b0a75bd62ba/argos/backend/attack/pentest/nmap_parser.py) ·
 [Projection](../../argos/backend/attack/pentest/nmap_extended.py) ·
 [Résumé API](../../argos/backend/attack/pentest/nmap_consultation.py)
 

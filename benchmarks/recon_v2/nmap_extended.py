@@ -118,10 +118,19 @@ def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) 
         project_fixture,
         projection_bytes,
     )
-    from argos.backend.attack.pentest.nmap_parser import (
-        NmapParseError,
-        parse_nmap_capture,
-    )
+
+    if canonical:
+        from argos.backend.attack.pentest.nmap_projection import (
+            NmapParseError,
+            project_legacy,
+        )
+        from argos.backend.attack.pentest.nmap_reader import read_nmap
+    else:
+        # The historical parser is only available from the pinned witness.
+        from argos.backend.attack.pentest.nmap_parser import (
+            NmapParseError,
+            parse_nmap_capture,
+        )
 
     # Keep the harness from this revision even for a full baseline checkout.
     if checkout is not None:
@@ -134,9 +143,6 @@ def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) 
         verify_receipt,
     )
 
-    if canonical:
-        from argos.backend.attack.pentest.nmap_projection import project_legacy
-        from argos.backend.attack.pentest.nmap_reader import read_nmap
     supports_summary = "summary" in inspect.signature(project_archive).parameters
 
     def read(view, xml, ports, plan, grant, mission, job, receipt) -> bytes:
@@ -180,6 +186,9 @@ def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) 
         if case == "cut_after_host":
             return None
         if populated_archive:
+            if canonical:
+                plan = ReadPlan(_TARGET, _TARGET, ports)
+                return project_legacy(read_nmap(xml, plan))[0]
             return parse_nmap_capture(xml, _TARGET, ports)[0]
         return ScanObservation(_TARGET, ())
 

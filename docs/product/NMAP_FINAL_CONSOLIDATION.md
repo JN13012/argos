@@ -1,10 +1,11 @@
 # M4.3d.1.13 — Consolidation finale Nmap
 
-**Parité native Quick vérifiée sur le reçu de l’opérateur.** Les
-corrections de performance de `fdbe0b7` sont validées. Les trois
-interfaces de capture utilisent le lecteur canonique. Quick sur la
-version basculée et le retrait du code historique restent à valider. M4.3d.1.12 est validé
-fonctionnellement sur son périmètre synthétique, avec réserves opérationnelles. La CI du SHA
+**M4.3d.1 — Nmap clôturé sur son périmètre qualifié.** Les trois voies
+de capture utilisent le lecteur canonique. Quick post-bascule a réussi
+sur WSL, le reçu natif de révision 3 se rouvre sous `4b2c4df` et le
+parseur historique a été retiré. Les corrections de performance de
+`fdbe0b7` sont validées. M4.3d.1.12 conserve sa qualification synthétique
+et ses réserves opérationnelles. La CI du SHA
 `aeb6e82bf02a8400e32562d9b29df869423b46fd` passe les jobs Python 3.12,
 Python 3.14 et frontend/navigateur.
 [CI de départ](https://github.com/JN13012/argos/actions/runs/46897361903) ·
@@ -232,9 +233,9 @@ réouverture logicielle sur des données synthétiques.
 | --- | --- | --- |
 | Qualification synthétique | Les trois voies de capture basculées rejouent les six verdicts indépendants. Les douze reçus de la version basculée, voies locale et isolée simulées, se rouvrent avec `4b2c4df` sans relance ni réinterprétation. | Les processus de capture sont synthétiques. |
 | Qualification intégrée synthétique | Capture doublée → preuve → normalisation → stockage → Application Mapping → consultation → rapport. HTTP et Nmap gardent leurs propres preuves. Restauration et preuves identiques, droits et expurgation vérifiés. | La vérité terrain HTTP locale de .1.12 vérifie le service indépendamment de la capture. L’exécution Argos de .1.12 reste synthétique. |
-| Qualification native | Quick réussi par l’opérateur. Parité intégrale avec la lecture canonique sur ce reçu et filiation d’isolation et d’autorisation vérifiées. | Le reçu a été écrit par la révision 1 du parseur. |
-| Compatibilité des consommateurs | V1 conserve les observations historiques. Le reçu Quick de révision 1 se relit avec les mêmes empreintes. Cartographie V2, Results, CLI privé, Observability et Data Lifecycle gardent leur contrat. | Le reçu Quick de révision 3 doit être contrôlé après l’essai de l’opérateur. |
-| Unicité et suppression | Les trois interfaces appellent `read_nmap` et projettent son document en `ScanObservation`. Le corps historique est sans appelant de capture. | Le corps historique est conservé comme témoin jusqu’à validation de Quick post-bascule. |
+| Qualification native | Quick exécuté par l’opérateur avant et après la bascule. Les reçus de révisions 1 et 3 concordent chacun avec la projection canonique. La filiation d’isolation et d’autorisation est vérifiée. | Profil Quick, trois paires TCP, un job isolé sur services locaux bénins. |
+| Compatibilité des consommateurs | Les reçus natifs des deux révisions conservent leurs observations et leurs empreintes. Le reçu de révision 3 se rouvre sous `4b2c4df`. Cartographie V2, Results, CLI privé, Observability et Data Lifecycle gardent leur contrat. | La réouverture sous `4b2c4df` porte sur le reçu natif Quick et les douze reçus synthétiques. |
+| Unicité et suppression | Capture et consultation partagent `read_nmap`. `nmap_parser.py` est supprimé du paquet. | Le témoin historique se rejoue depuis `60dcd27`. |
 
 La bascule concerne `NmapRunner.execute`,
 `AuthorizedNmapRunner.execute` et `ExecutionManager`. Le gestionnaire
@@ -255,24 +256,60 @@ empreintes du reçu, du XML, de stderr et des métadonnées de capture.
 Les deux runners directs exercent aussi le témoin compatible et les
 six verdicts avec leurs réponses de sous-processus simulées.
 
-**Porte restante avant clôture.** L’opérateur doit exécuter Quick sur
-le commit de bascule selon le [protocole natif](#protocole-de-qualification-native-quick),
-puis transmettre le SHA testé, le verdict et les références du reçu
-de révision 3. La validation permettra de retirer le corps historique
-et de déplacer les symboles partagés `NmapParseError` et
-`numeric_xml_version`. Les oracles et les bancs comparatifs
-continueront d’utiliser les révisions témoins épinglées.
-Le contrôle final du paquet confirmera alors l’unicité du décodage
-et de la normalisation XML.
+### Quick post-bascule et réouverture du reçu privé
+
+Le 2 décembre 2026, l’opérateur a exécuté Quick sous WSL depuis
+`307214cb9696c75ceab706389551ee6b2494876e`. Pytest a retourné
+`1 passed, 5 deselected`. Le parcours a duré **10,153 s** et a observé
+**3/3 paires** (deux ports ouverts, un fermé), avec deux services
+identifiés, un job terminé, zéro erreur et `scope_expansion: false`.
+
+| Élément vérifié sur l’archive privée | Valeur |
+| --- | --- |
+| Révision de lecture | `3` |
+| Reçu du job et référence de l’étape Recon | `c52a69c6c00ec464470bb95b74b2034406b4d8fdde588c180104247355879c74` |
+| Preuve XML | `2ace24c45d259fbe22f5a99e3e131f1aee3e7a59140497c10c418f2675a6e16e` |
+| Métadonnées de capture | `b043c3a71d3657ac0bd5dfa9703d7af7ede9139c81ddce78eb4e0e1e96957d00` |
+| Base SQLite, avant et après les lectures | `fae016fc980df7769d46b4675546959327098d87c68775ce355de94ceaef0f08` |
+
+L’intégrité SQLite, la liaison entre le job et son profil d’isolation,
+les empreintes disponibles du binaire Nmap, du worker et des helpers,
+la décision d’autorisation et la signature du mandat à la date de
+cette décision ont été vérifiées. Les vues de mission et d’archive concordent.
+Observability et Data Lifecycle référencent la même empreinte du reçu.
+La réouverture avec le code exact de `4b2c4df` restitue le même parcours,
+la même étape, le même job et la même preuve vérifiée, y compris les
+observations persistées et les empreintes XML, stderr et capture.
+L’essai de réouverture bloque le lancement de processus et la lecture
+canonique. Les deux archives natives restent dans l’espace privé,
+avec leurs octets et leurs révisions d’origine.
+
+### Retrait du parseur et décision de clôture
+
+`nmap_reader.read_nmap` centralise l’interprétation du modèle
+`nmap_model.Document`. Il passe par l’unique décodeur XML borné dans
+`nmap_xml_input`. `project_legacy` transforme le document typé en
+`ScanObservation` et restitue les erreurs de capture. Le module
+`nmap_contract` porte uniquement le type d’erreur et le filtre de version
+partagés. L’inventaire du paquet confirme la suppression du parseur
+historique, de ses points d’entrée et de tout repli. Les six verdicts
+historiques ont été rejoués sur la référence Git `60dcd27`. Les oracles
+canoniques et les tests de réouverture restent exécutables avec le
+lecteur livré. Les résultats de performance approuvés et leurs
+références restent disponibles.
 [ADR 0009](../architecture/adr/0009-nmap-reader.md) ·
 [Contrats de retrait](NMAP_QUALIFICATION_CONTRACTS.md#retrait-du-code-redondant)
 
-Reports maintenus : exécution NSE sélectionnable, protocoles réseau
-supplémentaires, privilèges raw, détection OS, traceroute et extensions
-de périmètre. Les formats secondaires, la persistance des projections sans
-besoin démontré et le Mission Profile Engine restent dans leurs décisions
-prévues. M4.3d.2 — Gobuster est préparé dans la roadmap sous réserve de
-validation de ce bilan et de la décision sur les portes restantes.
+La qualification native couvre Quick avec Nmap 7.992 sur les services
+locaux de l’opérateur. Le bilan conserve séparément la qualification
+synthétique des trois voies, la chaîne intégrée avec capture doublée
+et la qualification hors ligne de la consultation et des données NSE.
+Restent reportés l’exécution NSE sélectionnable, les protocoles réseau
+supplémentaires, les privilèges raw, la détection OS, traceroute et
+les extensions de périmètre. Les formats secondaires, la persistance
+des projections sans besoin démontré et le Mission Profile Engine
+suivent les décisions déjà consignées. M4.3d.2 — Gobuster est la prochaine
+qualification individuelle, à engager après validation de ce bilan.
 
 ## Reproduction et vérification
 
@@ -330,7 +367,7 @@ Pyright, liens locaux et `git diff --check` passent.
 
 
 
-### Vérifications de la bascule
+### Vérifications de la bascule sur `307214c`
 
 ```bash
 precedent=$(mktemp -d)
@@ -344,8 +381,8 @@ env -u ARGOS_TEST_NETWORK -u ARGOS_TEST_ISOLATION -u ARGOS_TEST_BROWSER \
 Le rejeu en lecture seule du reçu natif de révision 1 conserve
 l’observation, la consultation et les empreintes vérifiées. La méthode
 de lecture désormais appelée par `ExecutionManager` produit sur ce XML
-la même observation et les mêmes versions du producteur et du format. Quick
-post-bascule reste à exécuter par l’opérateur.
+la même observation et les mêmes versions du producteur et du format.
+À ce stade, le résultat de Quick post-bascule était encore attendu.
 
 | Vérification | Résultat |
 | --- | --- |
@@ -359,3 +396,31 @@ Le premier passage parallèle sous 3.12 a donné un échec du témoin
 synthétique Web `test_resolver_kills_and_reaps_child[oversize]`.
 Le processus a atteint son délai de 100 ms avant le refus de taille
 attendu. Le rejeu ciblé puis la suite 3.12 seule ont réussi.
+
+### Vérifications du retrait définitif
+
+Le corpus canonique et le test de réouverture sous `4b2c4df` ont été
+rejoués avec la [commande ci-dessus](#vérifications-de-la-bascule-sur-307214c)
+et les scénarios hôte désactivés. Le parcours natif est celui exécuté
+par l’opérateur sur `307214c`. Les vérifications locales de retrait
+ont utilisé des fixtures ou ouvert des archives existantes en lecture seule.
+
+Le banc apparié a été vérifié sur un seul passage pour l’adaptation
+de la fixture et pour les résumés à 32 ports et NSE dense. Les
+signatures concordent avec les références épinglées sur ces vues.
+La comparaison interversions de la vue privée complète sur la fixture
+refuse une signature différente, comme avec le banc avant retrait
+sur `307214c`. Ce contrôle de fonctionnement du banc ne remplace
+pas les mesures de performance déjà validées.
+
+| Vérification | Résultat |
+| --- | --- |
+| Réouverture sous `4b2c4df` | Reçu natif Quick révision 3 sous Python 3.14 et douze reçus synthétiques sous chacun des deux interpréteurs. |
+| Suite Python 3.12.15 | 1 681 réussis, 125 ignorés. |
+| Suite Python 3.14.6 | 1 681 réussis, 125 ignorés. |
+| Ruff, formatage, Pyright, liens locaux, `git diff --check` | Réussite. |
+
+Le premier passage de la suite régulière sous 3.12 a été interrompu
+après un blocage AnyIO dans l’environnement restreint. Le rejeu dans
+l’environnement de test hôte, avec les scénarios hôte optionnels
+désactivés, a terminé.

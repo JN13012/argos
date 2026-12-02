@@ -4,15 +4,24 @@ from pathlib import Path
 
 import pytest
 from argos.backend.attack.pentest.models import PortObservation, ScanObservation
-from argos.backend.attack.pentest.nmap_parser import NmapParseError, parse_nmap_xml
+from argos.backend.attack.pentest.nmap_contract import NmapParseError
+from argos.backend.attack.pentest.nmap_model import ReadPlan
+from argos.backend.attack.pentest.nmap_projection import project_legacy
+from argos.backend.attack.pentest.nmap_reader import read_nmap
 
 FIXTURES = Path(__file__).parent / "fixtures" / "nmap_qualification"
 IPV4 = "192.0.2.15"
 IPV6 = "2001:db8::15"
 
 
+def capture_observation(
+    xml: bytes, target: str, ports: tuple[int, ...]
+) -> ScanObservation:
+    return project_legacy(read_nmap(xml, ReadPlan(target, target, ports)))[0]
+
+
 def test_complete_observation_and_exact_aggregate() -> None:
-    result = parse_nmap_xml(
+    result = capture_observation(
         (FIXTURES / "complete.xml").read_bytes(), IPV4, (22, 80, 443)
     )
     expected = {
@@ -44,7 +53,7 @@ def test_complete_observation_and_exact_aggregate() -> None:
 
 
 def test_missing_data_does_not_invent_service_or_disambiguate_ports() -> None:
-    result = parse_nmap_xml(
+    result = capture_observation(
         (FIXTURES / "missing-data.xml").read_bytes(), IPV6, (22, 80, 443, 8443)
     )
     assert result == ScanObservation(
@@ -57,7 +66,7 @@ def test_missing_data_does_not_invent_service_or_disambiguate_ports() -> None:
 
 
 def test_explicit_success_without_host_has_no_port_observation() -> None:
-    assert parse_nmap_xml(
+    assert capture_observation(
         (FIXTURES / "no-host.xml").read_bytes(), IPV4, (22,)
     ) == ScanObservation(IPV4, ())
 
@@ -73,18 +82,20 @@ def test_explicit_success_without_host_has_no_port_observation() -> None:
 )
 def test_reject_incomplete_or_wrong_document(name: str, message: str) -> None:
     with pytest.raises(NmapParseError, match=message):
-        parse_nmap_xml((FIXTURES / f"{name}.xml").read_bytes(), IPV4, (22,))
+        capture_observation((FIXTURES / f"{name}.xml").read_bytes(), IPV4, (22,))
 
 
 @pytest.mark.parametrize("name", ["missing-finished", "missing-exit"])
 def test_require_explicit_success_for_a_fresh_capture(name: str) -> None:
     with pytest.raises(NmapParseError, match="incomplete"):
-        parse_nmap_xml((FIXTURES / f"{name}.xml").read_bytes(), IPV4, (22,))
+        capture_observation((FIXTURES / f"{name}.xml").read_bytes(), IPV4, (22,))
 
 
 def test_malformed_address_uses_parser_error_contract() -> None:
     with pytest.raises(NmapParseError, match="Invalid host address"):
-        parse_nmap_xml((FIXTURES / "invalid-address.xml").read_bytes(), IPV4, (22,))
+        capture_observation(
+            (FIXTURES / "invalid-address.xml").read_bytes(), IPV4, (22,)
+        )
 
 
 @pytest.mark.parametrize("attribute", [b'portid="443"', b'conf="10"'])
@@ -93,4 +104,4 @@ def test_oversized_numeric_fields_use_parser_error_contract(attribute: bytes) ->
     field = attribute.split(b"=")[0]
     xml = xml.replace(attribute, field + b'="' + b"9" * 5000 + b'"')
     with pytest.raises(NmapParseError):
-        parse_nmap_xml(xml, IPV4, (22, 80, 443))
+        capture_observation(xml, IPV4, (22, 80, 443))
