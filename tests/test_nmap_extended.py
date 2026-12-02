@@ -311,6 +311,35 @@ def test_pruned_sections_keep_structure_and_completion_checks(tail, code):
     assert result["observations"]["availability"] == "unavailable"
 
 
+def test_pruned_sections_preserve_selectors_and_raw_provenance():
+    xml = (
+        b"<nmaprun><verbose/><ignored><host/></ignored>"
+        b'<host><address addr="192.0.2.1" addrtype="ipv4"/></host>'
+        b"<another><host/></another>"
+        b'<host><address addr="192.0.2.2" addrtype="ipv4"/><ports>'
+        b'<port protocol="tcp" portid="443"><state state="open"/></port>'
+        b"</ports></host>" + END
+    )
+    result = project_fixture(xml)
+    assert result["source"]["xml_sha256"] == hashlib.sha256(xml).hexdigest()
+    assert result["capture"]["document_state"] == "complete"
+    assert result["diagnostics"] == [
+        {"code": "section_not_projected", "section": "document"}
+    ]
+    first, second = result["observations"]["value"]
+    assert first["selector"] == {"section": "host", "index": 0}
+    assert second["selector"] == {"section": "host", "index": 1}
+    assert [host["addresses"][0]["value"] for host in (first, second)] == [
+        "192.0.2.1",
+        "192.0.2.2",
+    ]
+    [port] = second["ports"]["explicit"]
+    assert port["state"]["provenance"] == {
+        "kind": "explicit",
+        "selector": {"section": "port", "index": 0},
+    }
+
+
 def test_boundary_values_and_inert_stylesheet():
     xml = document(b"<x>" * 31 + b"x" * 4096 + b"</x>" * 31)
     assert project_fixture(xml)["capture"]["document_state"] == "complete"

@@ -135,6 +135,22 @@ déduits de ces mesures de lecture.
 [Banc de consultation](../../benchmarks/recon_v2/nmap_archive.py) ·
 [Mesures de référence .1.5](NMAP_CONSOLIDATION.md#reconstruction-et-persistance)
 
+### Amendement M4.3d.1.8.2
+
+La référence de passage devient `e00dc12`, qui applique les mêmes
+garanties pour les projections et l’adaptation historique hors runtime.
+Le témoin `60dcd27` reste comparé et ses écarts restent publiés.
+Tous les seuils relatifs et les critères de fidélité, intégrité,
+confidentialité et non-régression restent applicables. Sur la fixture
+dense, appliquer aussi **100 ms au p95 de latence et de CPU** pour
+l’adaptation `ScanObservation`, à froid et à chaud. Conserver les
+plafonds de consultation chaude de **4 ms / 175 ms** et la taille
+maximale de projection. Le banc apparié égalise l’état initial du
+collecteur dans chaque processus enfant avant la mesure, avec collecte
+automatique active. Cela n’enlève pas la qualification intégrée et
+concurrente de .1.12.
+[Arbitrage et mesures .1.8.2](NMAP_UNIFIED_READER_READINESS.md)
+
 ## Retrait du code redondant
 
 Le retrait exige un graphe d’appels vérifié et **un seul** point de

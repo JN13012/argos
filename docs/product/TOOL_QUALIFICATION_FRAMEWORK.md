@@ -77,6 +77,13 @@ bloque la qualification de cette voie.
 | Filiation et preuves | Références, événements, profils et vérification des stores. [Observability et Data Lifecycle](../architecture/OBSERVABILITY_LIFECYCLE.md) · [ADR stockage](../architecture/adr/0008-observability-lifecycle.md) | Produire un relevé de qualification dérivé et épinglé, référençant les preuves existantes. Aucun store d’autorité supplémentaire. |
 | Qualification produit | Cas et portes W8, évaluateur minimal Juice Shop, vérité terrain réservée. [W8](WEB_PENTEST_PLAN.md#évaluation-et-portes-de-sortie) · [Évaluateur](../../benchmarks/web/README.md) | Réutiliser discipline et références. Remonter les contributions mesurées à W8 sans assimiler qualité du parseur et succès de mission. |
 
+Dans une même opération autorisée, partager le modèle normalisé et
+versionné entre les consommateurs, puis appliquer les droits de
+chaque restitution. Conserver la preuve brute et sa filiation.
+Mesurer les relectures effectives et leur coût avant d’envisager une
+réutilisation entre requêtes ou une persistance.
+[Décision et cas Nmap](NMAP_UNIFIED_READER_READINESS.md#réinterprétations-et-partage-du-modèle)
+
 ### Premier module proposé pour Nmap
 
 Unité d’état `(hôte, protocole, port)`, avec dimensions distinctes pour

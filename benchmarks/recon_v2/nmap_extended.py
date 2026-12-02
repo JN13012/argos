@@ -1,6 +1,7 @@
 """Paired offline Nmap benchmarks against a checkout of the pinned baseline."""
 
 import argparse
+import gc
 import hashlib
 import json
 import math
@@ -55,6 +56,9 @@ def _sample(read: Callable[[], bytes], warm: bool) -> dict:
 
 def _child(read, warm, connection) -> None:
     with connection:
+        # A fork inherits the worker's allocation counters. Start each sample
+        # from the same collector state, with automatic collections enabled.
+        gc.collect()
         connection.send(_sample(read, warm))
 
 
@@ -305,6 +309,12 @@ def _comparison(
                     if ceiling and view in {"full", "summary"} and mode == "warm":
                         if stats["candidate"]["wall_ns"]["p95"] > ceiling:
                             absolute_gates.append("absolute.wall_ns.p95")
+                    if case == "element_limit" and view == "legacy":
+                        absolute_gates.extend(
+                            f"absolute.{metric}.p95"
+                            for metric in ("wall_ns", "cpu_ns")
+                            if stats["candidate"][metric]["p95"] > 100_000_000
+                        )
                     sizes = {
                         key: rows[0]["output_bytes"] for key, rows in samples.items()
                     }
@@ -318,6 +328,7 @@ def _comparison(
                             if equivalent_gates is not None
                             else None
                         ),
+                        "failed_absolute_gates": absolute_gates,
                         "output_bytes": sizes,
                         "samples": samples,
                     }

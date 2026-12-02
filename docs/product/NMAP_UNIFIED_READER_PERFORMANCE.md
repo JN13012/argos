@@ -1,12 +1,16 @@
 # M4.3d.1.8.1 — Consolidation des performances du lecteur Nmap
 
-**Bilan hors ligne soumis à validation.** M4.3d.1.8 est validé
+**Bilan validé fonctionnellement hors ligne.** M4.3d.1.8 est validé
 fonctionnellement sur son périmètre hors ligne. La CI du commit de
 départ `e00dc124508b89d16559d6f8165e78c06ea1c48e` passe sur Python
 3.12, Python 3.14 et frontend/navigateur. La porte de coût de l’ancien
 chemin reste distincte de l’adoption fonctionnelle du lecteur canonique.
 [CI initiale](https://github.com/JN13012/argos/actions/runs/46810023316) ·
 [Bilan M4.3d.1.8 et premiers relevés](NMAP_UNIFIED_READER.md)
+
+Les seuils, mesures et propositions ci-dessous sont ceux de la
+campagne originale. La [décision et le rejeu .1.8.2](NMAP_UNIFIED_READER_READINESS.md)
+consignent l’arbitrage approuvé et l’explication de la médiane à froid.
 
 ## Coûts et optimisations
 

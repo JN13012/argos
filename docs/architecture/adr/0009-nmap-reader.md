@@ -4,6 +4,7 @@
 La consultation M4.3d.1.8 utilise l’arbre borné et le modèle canonique.
 La qualification du candidat et le passage des voies restantes sont
 traités séparément. Le parseur historique reste utilisé par le runtime.
+[Arbitrage de performance et préparation de migration .1.8.2](../../product/NMAP_UNIFIED_READER_READINESS.md) ·
 [Implémentation et qualification](../../product/NMAP_UNIFIED_READER.md) ·
 [Contrats et oracles](../../product/NMAP_QUALIFICATION_CONTRACTS.md) ·
 [ADR 0008](0008-observability-lifecycle.md)
@@ -73,10 +74,16 @@ la source et les champs qu’une interface peut diffuser restent propres
 à cette interface. La source détachée de son job ou l’historique sans
 preuve ne donne lieu à aucun résultat reconstruit.
 
-La projection à la demande reste le choix initial. Tout cache évalué
-inclurait identité de source, mission, job, reçu, versions de lecture
-et règle, ainsi que version de la vue et politique de diffusion
-applicable. Vérifier la source et le droit de lecture avant réutilisation.
+La projection à la demande reste le choix initial. Le principe vaut
+pour tous les outils Argos. Conserver la preuve brute, normaliser
+une fois quand plusieurs consommateurs autorisés participent à une
+même opération, puis utiliser le modèle versionné commun pour leurs
+projections. Vérifier la source, la révision applicable et les droits
+propres à chaque restitution. Étudier une réutilisation entre requêtes
+ou une persistance seulement si des mesures démontrent le coût des
+relectures et un bénéfice net. Tout cache évalué inclurait identité de
+source, mission, job, reçu, versions de lecture et règle, ainsi que
+version de la vue et politique de diffusion applicable.
 Un éventuel artefact dérivé exigerait un contrat de rétention,
 invalidation et restauration sous l’autorité du store propriétaire.
 Les reçus historiques ne sont ni recréés ni recalculés. L’intégration
@@ -119,8 +126,13 @@ ou incomplets restent identifiables, avec leur historique en lecture.
 ## Validation de la décision
 
 Le [contrat M4.3d.1.7](../../product/NMAP_QUALIFICATION_CONTRACTS.md#seuils-avant-refactorisation)
-porte les portes de fidélité, performance et non-régression. Toute
-différence non déclarée bloque la substitution. La présence d’un seul
+porte les seuils de fidélité, performance et non-régression.
+L’[amendement .1.8.2](../../product/NMAP_QUALIFICATION_CONTRACTS.md#amendement-m43d182)
+retient `e00dc12` pour la porte relative à garanties égales,
+`60dcd27` comme témoin historique et 100 ms au p95 de latence et de
+CPU pour l’adaptation dense. Les plafonds de consultation restent
+applicables. Toute différence non déclarée bloque la substitution. La
+présence d’un seul
 décodeur XML est insuffisante si deux interprétations complètes
 subsistent. La clôture exige un lecteur et un modèle de production
 uniques, avec adaptations de sortie seulement, archives intactes et
