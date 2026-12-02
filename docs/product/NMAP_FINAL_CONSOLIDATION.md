@@ -1,7 +1,8 @@
 # M4.3d.1.13 — Consolidation finale Nmap
 
-**Finalisation synthétique soumise à validation.** Les corrections de
-performance de `fdbe0b7` sont validées. M4.3d.1.12 est validé
+**Parité native Quick vérifiée sur le reçu de l’opérateur.** Les
+corrections de performance de `fdbe0b7` sont validées. La bascule
+effective et le retrait du parseur historique restent ouverts. M4.3d.1.12 est validé
 fonctionnellement sur son périmètre synthétique, avec réserves opérationnelles. La CI du SHA
 `aeb6e82bf02a8400e32562d9b29df869423b46fd` passe les jobs Python 3.12,
 Python 3.14 et frontend/navigateur.
@@ -29,17 +30,15 @@ Ce défaut de configuration explique les chemins manquants de .1.12.
 Le contrôle `doctor` inspecte l’installation et les dépendances
 directes. Il affiche `no_scan=true`. La qualification native
 historique de Nmap 7.992 et des dépendances provient de M2.1.1 et
-M2.1.2. En M4.3d.1.13, le binaire n’a pas été invoqué et l’essai sur
-cible locale n’a pas atteint le transport. Le lancement effectif,
-les privilèges, l’isolation de bout en bout et les métriques du
-producteur restent non mesurés sur ce SHA. Les fichiers installés et la
-configuration de l’opérateur sont restés intacts.
+M2.1.2. L’essai préparatoire sous Codex s’est arrêté avant le transport.
+L’opérateur a ensuite exécuté le scénario Quick dans le laboratoire
+isolé WSL. La preuve native et sa relecture sont détaillées ci-dessous.
 [Lanceur](../../scripts/argos) ·
 [Diagnostic local](../../argos/backend/core/doctor.py) ·
 [Registre](../../argos/backend/core/tool_registry.py) ·
 [Qualification native historique](WEB_RECON.md#m211--registre-administrateur-et-diagnostic)
 
-### Qualification native à exécuter par l’opérateur
+### Protocole de qualification native Quick
 
 Ce protocole est réservé à un hôte de qualification autorisé et isolé.
 Utiliser le seul scénario `quick` du test hôte existant. Le banc crée
@@ -90,15 +89,55 @@ ARGOS_TEST_NETWORK=1 .venv/bin/python -m pytest -q -s \
    supervisée disponibles. CPU, RAM et trafic natifs restent
    indisponibles lorsque le banc ne les mesure pas.
 
-**Action attendue.** Exécuter ce scénario sur l’hôte de qualification
-de l’opérateur et fournir les éléments du point 4. La sélection du test
-a été vérifiée dans Codex par collecte seule. Une nouvelle vérification
-de création de socket renvoie toujours `EPERM` avant tout échange.
-La qualification native et la décision de bascule puis de retrait sont
-donc ouvertes. Après une décision de bascule, vérifier le retour
-logiciel sur les reçus de la version effectivement basculée.
 [Scénario Quick d’origine](../../tests/test_network_recon_host.py) ·
 [Contrats de consultation](NMAP_CONSULTATION_PARITY.md)
+
+### Résultat natif Quick et provenance vérifiée
+
+L’opérateur rapporte `1 passed, 5 deselected in 12.29s` le 2 décembre
+2026 sur WSL. Le rapport SQLite conservé confirme **10,206 s** de
+parcours, **3/3 paires observées**, deux ports ouverts, un fermé,
+deux services identifiés (`http` et `ssh`), un job terminé,
+zéro erreur et aucune paire non résolue. `scope_expansion` vaut
+`false` et le motif terminal est `explicit_plan_completed`.
+
+Le job lie le loopback logique à l’adresse effective du worker
+par son profil `argos-network-v1`. Le profil et sa liaison
+au reçu passent les contrôles du store. L’autorisation attachée au
+job correspond à une décision positive d’identification de service
+sur la cible logique. La signature Ed25519 se vérifie à l’instant de
+cette décision avec la clé publique du laboratoire. Le mandat est
+enregistré comme révoqué à la fin de l’essai.
+
+| Élément | Valeur attestée |
+| --- | --- |
+| Producteur et format | Nmap `7.992`, XML `1.05`, révision de parsing de capture `1`. |
+| Binaire | `20848c2f312ca418d34b22245cbc00ae385c1a6e5868688d865ec51c9d457174` |
+| Reçu | `5edd91ef9a7a3d4f72c79118b3d0a12187330bf1f0b99bd317b8d80252ef1f8c` |
+| Profil d’isolation | `4ec99b39ef57a1b04ab0c99e05704acf02181309a722cf09df4f4220f9f012db` |
+| Liaison profil–reçu | `d78afb94cd4810bc76cf138a2eb81e118a6657b4cdab68fa1d3fdf1e9cc71062` |
+| Fichiers du worker couverts par le profil | `f715457a3fabd446948fdc6e95cf68c08a77f82e0162cd56079bfe98851151fd`, identique à l’arbre contrôlé. Les empreintes des deux helpers concordent aussi avec le profil. |
+| XML conservé | 1 805 octets, `4fdb4bb363459f0964922970e922743e25868a36291f660755a9502cf199cdc7` |
+| Stderr conservé | 170 octets, `d7c969ece94fbb085bfa1459f3ef0964fbc5fccf7ac4a867e8faf8f14ebfc4b8` |
+| Métadonnées de capture | 9,768 s supervisées, aucun plafond de sortie atteint, `2be1a1435945cfa00aed3775176b11f4130c52d6995069240553adbb3f46c8eb` |
+| Base privée | SQLite intègre, `3cc8083fdad150409db9cef9d370346da56cba051620e7ab13dac7902f8fcc9a` avant et après lecture. |
+
+Le SHA Git exact du lancement et la version de Python du lancement
+ne figurent pas dans les pièces examinées. L’empreinte du worker
+couvre les fichiers d’isolation déclarés par le profil. Les arbres
+de production de `fdbe0b7` et `c62f03b` sont identiques. La capture,
+les identifiants de mission et les fichiers du laboratoire restent
+dans le dossier privé. CPU, RAM et trafic natifs ne sont pas mesurés.
+
+La lecture canonique utilise le plan logique/effectif vérifié. Le
+document est complet, sans diagnostic, et la projection
+`ScanObservation` égale intégralement l’observation historique du
+reçu. Les consultations mission et archive concordent hors provenance
+de leur source. Observability restitue les états pending, running
+et completed, et Data Lifecycle retrouve l’empreinte du reçu. Le
+code extrait de `fdbe0b7` vérifie également ce reçu natif de
+révision 1. Les lectures laissent le contenu et la liste des fichiers
+du dossier source intacts.
 
 ## Restitution publique et performance NSE
 
@@ -189,7 +228,7 @@ réouverture logicielle sur des données synthétiques.
 | --- | --- | --- |
 | Qualification synthétique | Oracles indépendants XML/NSE, six verdicts canoniques, preuves interrompues, limites, refus, trois voies de capture et retour vers le lecteur historique en mémoire sur des reçus terminalement persistés. | La réouverture logicielle est vérifiée sur des reçus produits avec l’adaptateur injecté. Le retour après une bascule réelle reste à vérifier. |
 | Qualification intégrée synthétique | Capture doublée → preuve → normalisation → stockage → Application Mapping → consultation → rapport. HTTP et Nmap gardent leurs propres preuves. Restauration et preuves identiques, droits et expurgation vérifiés. | La vérité terrain HTTP locale de .1.12 vérifie le service indépendamment de la capture. L’exécution Argos de .1.12 reste synthétique. |
-| Qualification native | Installation enregistrée et empreintes vérifiées par `doctor`. Des essais natifs antérieurs existent pour les binaires et la pile M2. | Le sandbox courant refuse le socket du test bénin. Le trajet Nmap natif sur la révision actuelle et ses métriques restent non qualifiés. |
+| Qualification native | Quick réussi par l’opérateur. Parité intégrale avec la lecture canonique sur ce reçu et filiation d’isolation et d’autorisation vérifiées. | Le reçu a été écrit par la révision 1 du parseur. |
 | Compatibilité des consommateurs | V1 conserve les observations historiques. Cartographie V2, Results, CLI privé, Observability et Data Lifecycle conservent leurs sources, droits et empreintes. | Le changement de writer demeure une décision de bascule avec tests de relecture croisée. |
 | Unicité et suppression | Le lecteur canonique porte les consultations et la cartographie V2. La liste des trois consommateurs XML restants et des symboles à déplacer est figée. Le prototype incrémental a déjà été retiré du paquet. | Le parseur de capture historique subsiste. Les critères ADR exigent la bascule contrôlée et la preuve d’absence d’appelant résiduel. |
 
@@ -199,16 +238,23 @@ lecteur et à sa projection canonique, conserver l’erreur publique
 et la normalisation lexicale des versions dans un petit contrat partagé,
 préserver les versions des métadonnées et le contexte logique/effectif.
 La porte du coût public NSE est validée. La réouverture sous la
-révision précédente passe sur six reçus synthétiques. L’assurance
-native et le retour après bascule restent ouverts. Le contrôle
+révision précédente passe sur six reçus synthétiques et sur le reçu
+natif historique. La parité native Quick est acquise sur les octets
+conservés. Le passage des voies de capture au writer canonique et le
+retour sur les reçus de la version effectivement basculée restent à
+démontrer. Le contrôle
 des imports de production confirme deux chemins d’interprétation
 XML aujourd’hui. `nmap_reader.read_nmap` sert les consultations
 et Mapping V2. `parse_nmap_xml` et `parse_nmap_capture` utilisent
 encore le même corps historique pour les trois voies de capture.
-L’unicité exigée par l’ADR reste donc non satisfaite. Une fois la
-bascule autorisée et requalifiée, comparer le graphe d’appels du paquet,
-rejouer la réouverture depuis la révision précédente et retirer le
-corps du parseur historique. Conserver les
+L’unicité exigée par l’ADR reste donc non satisfaite.
+
+**Porte restante avant clôture.** Basculer les trois voies de capture
+vers le lecteur canonique, démontrer la relecture des reçus produits
+par la version effectivement basculée avec le logiciel précédent et
+confirmer le parcours Quick sur cette version. Après ce contrôle,
+retirer le corps du parseur historique et vérifier l’unicité du
+décodage et de la normalisation dans le paquet produit. Conserver les
 oracles historiques et le banc sur leurs SHA. Aucun nouveau lot Nmap
 n’est créé par ce bilan.
 [ADR 0009](../architecture/adr/0009-nmap-reader.md) ·
@@ -276,10 +322,15 @@ ARGOS_TEST_NMAP_PREVIOUS_CHECKOUT="$precedent" python -m pytest -q \
 | Réouverture sous `fdbe0b7`, Python 3.12.15 et 3.14.6 | Six cas réussis par interpréteur. |
 | Suite régulière Python 3.12.15 | 1 683 réussis, 125 ignorés. |
 | Suite régulière Python 3.14.6 | 1 683 réussis, 125 ignorés. |
-| Collecte du scénario Quick | Un seul test sélectionné. Exécution native bloquée par `EPERM`. |
+| Collecte du scénario Quick dans Codex | Un seul test sélectionné. L’essai préparatoire sous sandbox s’arrête avec `EPERM`. |
+| Exécution native en WSL et revue du reçu | Quick réussi par l’opérateur, parité canonique et provenance vérifiées sur les pièces privées. |
 | Ruff, formatage, Pyright, liens locaux, `git diff --check` | Réussite. |
 
 Le rejeu avec le code précédent est activé explicitement dans la
 commande ci-dessus. La suite ordinaire vérifie la persistance des
 six verdicts avec l’adaptateur injecté. Les seuils de performance
 de `fdbe0b7` restent la référence validée.
+La revue du reçu natif a rejoué les lecteurs depuis `c62f03b` et
+l’arbre de `fdbe0b7`. Les suites régulières rejouées pour cette décision
+passent chacune avec 1 683 réussis et 125 ignorés. Ruff, formatage,
+Pyright, liens locaux et `git diff --check` passent.

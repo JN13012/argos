@@ -778,8 +778,9 @@ est validée fonctionnellement sur son périmètre synthétique. Le
 [bilan intégré .1.12](NMAP_INTEGRATED_QUALIFICATION.md) est validé sur
 son périmètre synthétique avec réserves opérationnelles. Le
 [bilan final .1.13](NMAP_FINAL_CONSOLIDATION.md) contient le diagnostic
-hôte, le rejeu des résumés NSE et les préconditions de retrait.
-Le runtime de capture reste sur la voie historique. Le passage à
+hôte, le rejeu des résumés NSE et la parité du reçu natif Quick
+avec la lecture canonique. Le runtime de capture reste sur la voie
+historique jusqu’à la bascule et la vérification du retour arrière. Le passage à
 M4.3d.2 — Gobuster reste soumis à validation.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
