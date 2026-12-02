@@ -1,10 +1,11 @@
 # M4.3d.2 — Audit et qualification de Gobuster 3.8.2
 
-**2 décembre 2026 · Base Argos `761d562` · Bilan hors ligne soumis à validation.**
+**2 décembre 2026 · Audit initial validé · Tranche A soumise à validation.**
+L’audit initial a été réalisé sur la base Argos `761d562`.
 Les sept archives historiques retenues se rouvrent et les 309 références HTTP
 Gobuster concordent avec leurs reçus et la projection API. La fidélité des
-résultats natifs et l'isolation hôte restent à qualifier. Le lot livre un audit
-et un banc de relecture, sans modification du runtime.
+résultats natifs et l'isolation hôte restent à qualifier. L’audit initial a livré le banc de relecture. Le bilan de la
+[tranche A](#bilan-m43d2-a) décrit les corrections apportées ensuite.
 
 ## Matrice et frontière d'exécution
 
@@ -115,7 +116,8 @@ relecture sans rejeu et classement générique sans confirmation.
   au relais pour 1 169 entrées retenues dans ces essais hétérogènes.
 - **NON EXÉCUTÉ · Essais natifs et assurance hôte.** Le binaire n'a pas été
   trouvé dans le PATH, le chemin système par défaut ni l'arborescence locale
-  des outils inspectée. Les tests hôte opt-in n'ont pas servi à ce bilan.
+  des outils inspectée lors de l'audit initial. Le diagnostic sur le
+  registre administrateur a corrigé ce point pendant la tranche A.
 
 ### Coût de relecture
 
@@ -165,7 +167,7 @@ depuis la racine du dépôt.
 Deux tranches reprennent les acquis Nmap. Le lecteur du reçu propriétaire
 reste la source commune, les épreuves hors ligne et hôte gardent leur
 verdict propre, et toute évolution est comparée à entrée et garanties
-égales. La spécification de ces tranches est soumise à validation.
+égales. Le plan en deux tranches a été approuvé avec l’audit initial.
 
 1. **M4.3d.2-A · P0 intégrité et attribution, puis P1 complétude.**
    - Aligner la validation des références sur l'ensemble des projections.
@@ -216,7 +218,7 @@ verdict propre, et toute évolution est comparée à entrée et garanties
      déterministes obligatoires et zéro fuite, faux rapprochement ou
      promotion en constat.
 
-## Vérifications du lot
+## Vérifications de l’audit initial
 
 | Vérification | Résultat |
 | --- | --- |
@@ -228,5 +230,68 @@ verdict propre, et toute évolution est comparée à entrée et garanties
 | Contre-épreuves du banc sur une copie temporaire de Quick | PASS, rejet d'une empreinte Recon altérée et d'un sidecar SQLite. |
 | Liens locaux et `git diff --check` | PASS, 42 liens et ancres ajoutés ou audités. |
 
-L'assurance hôte opt-in et la mesure des flux sont ouvertes. Le plan
-priorisé et le protocole natif attendent la validation opérateur.
+L'assurance hôte native et la mesure des flux restent ouvertes.
+
+## Bilan M4.3d.2-A
+
+La [vérification commune](../../argos/backend/attack/recon/evidence.py)
+relie chaque référence d'étape à la requête GET et au reçu vérifiés par
+WebStore. Elle contrôle la mission, la configuration et le propriétaire
+quand ces deux derniers sont consignés, puis compare les champs recopiés.
+L'API et le rapport CLI refusent les références absentes, contradictoires
+ou répétées. La restitution contextuelle vérifie également le groupe
+du plan et les cibles de l'étape. Un ancien contrôle de calibration sans
+empreinte d'étape conserve le statut `legacy_missing_digest` après
+vérification de son reçu. La calibration du format courant exige
+l'empreinte.
+
+| Champ | Garantie |
+| --- | --- |
+| `enumeration_role` | `entry`, `control` ou `unknown`, consigné par le relais et rattaché à un index d'étape. Dans les archives anciennes, l'absence de route laisse le rôle inconnu. |
+| `response_availability` | Disponibilité dérivée du reçu et de l'état propriétaire. Distingue réponse, refus, interruption, absence de dispatch et état inconnu. Un refus antérieur à la création d'une demande HTTP conserve sa trace de refus ou d'étape existante. |
+| `delivery` | `socket_written` indique l'écriture complète sur le socket privé. Cet état ne prouve pas la lecture par Gobuster. Une écriture interrompue est distincte d'une remise non tentée et d'un état inconnu. |
+
+Les reçus HTTP restent persistés avant leur remise au relais. Les références
+déjà collectées restent dans l'étape en cas d'échec traité par le processus.
+En cas de perte brutale, le reçu propriétaire reste consultable après son
+commit. La remise ou le lien avec l'étape peuvent rester inconnus si
+leur état n'avait pas été enregistré. La reprise contextuelle existante
+reconstruit sa couverture depuis les reçus sans rejouer de requête.
+Les références d'Observability et l'inventaire Data Lifecycle conservent
+leurs garanties de lecture et de propriété propres.
+
+Le lecteur propriétaire vérifie historique, demande, reçu et ticket dans
+une seule lecture logique. L'API et la couverture contextuelle réutilisent
+ce résultat au lieu de reconstruire plusieurs fois le même historique.
+Les copies historiques, l'empreinte du binaire et les mécanismes
+d'autorisation sont conservés. Le banc a vérifié la parité des
+identifiants, statuts et empreintes sur les sept archives de l'audit.
+Le nouveau classement laisse les rôles historiques indéterminés
+lorsqu'aucune donnée ne les atteste.
+
+### Préparation de la tranche B
+
+`scripts/argos doctor` confirme Gobuster 3.8.2 dans le registre
+administrateur, disponible et compatible avec l'adaptateur fixe. Le
+SHA-256 vérifié correspond aux sept archives. Le diagnostic signale
+des dépendances ELF disponibles et la présence des helpers réseau.
+La procédure locale de la tranche B reprend le registre existant et
+les fixtures bénignes isolées de la [qualification Recon](WEB_RECON.md).
+Le diagnostic d'installation et les essais de relais avec transport
+simulé laissent la qualification hôte native ouverte.
+
+### Vérifications de la tranche A
+
+| Vérification | Résultat |
+| --- | --- |
+| `scripts/argos doctor` | PASS, Gobuster 3.8.2 disponible, SHA-256 du registre vérifié et identique aux archives. |
+| `.venv/bin/ruff check .`, `.venv/bin/ruff format --check .`, `.venv/bin/pyright` | PASS, 485 fichiers au format attendu et zéro erreur ou avertissement de typage. Le banc a aussi été vérifié directement par Pyright. |
+| `python -m pytest -q -o faulthandler_timeout=30`, Python 3.12.15 et 3.14.6 | PASS hors sandbox, 1 691 tests réussis et 125 ignorés par version. |
+| Tests ciblés Recon, contexte, API, Observability et Data Lifecycle | PASS, 81 tests sous Python 3.14.6. Contradictions avec empreinte Recon recalculée, références manquantes ou dupliquées et références vers une autre mission refusées. |
+| `tests/test_context_relay_host.py`, opt-in sur le socket loopback local | PASS, deux essais du relais avec transport HTTP simulé. Refus hors plan et des doublons, plafond de requêtes et trace de remise vérifiés. |
+| Banc Gobuster, sept SQLite et trois lectures par archive sous Python 3.14.6 | PASS, 309 références et sept contrôles historiques relus. Les empreintes des archives sont stables. |
+| `scripts/argos recon report` sur sept copies SQLite privées | PASS, contenu des sources et des copies identique avant et après lecture. |
+| Liens locaux et `git diff --check` | PASS. |
+
+La tranche A s'arrête pour validation. L'exécution du binaire en environnement
+isolé et la qualification des performances natives relèvent de la tranche B.

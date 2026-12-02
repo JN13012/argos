@@ -92,14 +92,14 @@ class EnumerationRelay:
                 try:
                     if relative:
                         words((relative,))
-                    if relay.strict_entries and relative not in relay.entries:
-                        control = relay.tool == "gobuster" and (
-                            not relative
-                            or re.fullmatch(
-                                r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/?",
-                                relative,
-                            )
+                    control = relay.tool == "gobuster" and (
+                        not relative
+                        or re.fullmatch(
+                            r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/?",
+                            relative,
                         )
+                    )
+                    if relay.strict_entries and relative not in relay.entries:
                         if not control:
                             relay.errors.append("unplanned_tool_path")
                             self.send_error(403)
@@ -158,6 +158,14 @@ class EnumerationRelay:
                         state=snapshot.state,
                         error=snapshot.error,
                         evidence_sha256=snapshot.evidence_sha256,
+                        enumeration_role=(
+                            "entry"
+                            if relative in relay.entries
+                            else "control"
+                            if control
+                            else "unknown"
+                        ),
+                        delivery="unknown",
                     )
                     proof = relay.runtime.evidence(rid)
                     item["response"] = proof["response"] if proof else None
@@ -165,6 +173,7 @@ class EnumerationRelay:
                     if relay.on_observation:
                         relay.on_observation(item)
                     if not responses or not relay.active():
+                        item["delivery"] = "not_attempted"
                         relay.errors.append(snapshot.error or "response_unavailable")
                         try:
                             self.send_error(502)
@@ -184,7 +193,9 @@ class EnumerationRelay:
                         self.send_header("Content-Length", str(len(response.body)))
                         self.end_headers()
                         self.wfile.write(response.body)
+                        item["delivery"] = "socket_written"
                     except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                        item["delivery"] = "interrupted"
                         relay.errors.append("tool_disconnected")
                         self.close_connection = True
                 except WebPolicyError as error:

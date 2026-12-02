@@ -18,8 +18,9 @@ from argos.backend.attack.web.store import WebStore
 from argos.backend.attack.web.transport import HTTPWorker
 from argos.backend.core.observability.metrics import RunMetrics, SupervisionSpan
 
-from .calibration import verify_control
+from .calibration import verify_stage_calibrations
 from .context_plan import RULESET, history, plan_report, seed_base
+from .evidence import has_current_observations, verify_stage_request
 from .pipeline import enumerate_paths
 from .store import ReconStore
 from .wordlists import PROFILES
@@ -43,6 +44,7 @@ def coverage(database, value, plan):
     by_url = {c["url"]: c for c in selected.values()}
     observations = []
     controls = {}
+    http = {}
     if value.get("runtime_owner_id"):
         with WebStore(database, readonly=True) as store:
             rows = store.db.execute(
@@ -55,8 +57,8 @@ def coverage(database, value, plan):
                     "Contextual HTTP execution exceeded its envelope"
                 )
             for (rid,) in rows:
-                request, row = store.private_request(UUID(rid))
-                proof = store.evidence(UUID(rid))
+                request, row, proof, ticket = store.verified_observation(UUID(rid))
+                http[rid] = request, row, proof
                 if (
                     request.method != "GET"
                     or row["configuration_sha256"] != plan["configuration_sha256"]
@@ -81,7 +83,7 @@ def coverage(database, value, plan):
                 if base is None:
                     raise WebIntegrityError("Unplanned contextual HTTP target")
                 response = proof.get("response") if proof else None
-                ref = dict(id=rid, sha256=digest(proof) if proof else None)
+                ref = dict(id=rid, sha256=row["evidence_sha256"] if proof else None)
                 item = dict(
                     request_id=rid,
                     url=request.url,
@@ -89,7 +91,7 @@ def coverage(database, value, plan):
                     dispatch=proof["dispatch"] if proof else "unknown",
                     response=response,
                     evidence=ref,
-                    ticket=store.ticket(UUID(rid)) is not None,
+                    ticket=ticket is not None,
                     base=base,
                 )
                 observations.append(item)
@@ -108,40 +110,49 @@ def coverage(database, value, plan):
                         "body_sha256"
                     )
     # Verify archived tool handoff references, rather than trusting stage summaries.
-    references = {o["request_id"]: o for o in observations}
+    referenced = set()
     for stage in value["stages"]:
+        current = has_current_observations(stage)
+        groups = [
+            g
+            for g in plan["selection"]["groups"]
+            if digest(g["seed"]) == stage["seed_sha256"] and g["tool"] == stage["tool"]
+        ]
+        if len(groups) != 1:
+            raise WebIntegrityError("Contextual stage group differs")
+        group = groups[0]
         if stage.get("calibration"):
-            groups = [
-                g
-                for g in plan["selection"]["groups"]
-                if digest(g["seed"]) == stage["seed_sha256"]
-                and g["tool"] == stage["tool"]
-            ]
-            if not groups or len(stage["calibration"]) > 4:
-                raise WebIntegrityError("Contextual calibration group differs")
             with WebStore(database, readonly=True) as store:
-                for control in stage["calibration"]:
-                    if (
-                        verify_control(
-                            store,
-                            UUID(value["mission_id"]),
-                            groups[0]["seed"],
-                            control["request_id"],
-                        )
-                        != control
-                    ):
-                        raise WebIntegrityError(
-                            "Contextual calibration receipt differs"
-                        )
+                verify_stage_calibrations(
+                    store, UUID(value["mission_id"]), (group["seed"],), stage
+                )
+        base = seed_base(group["seed"])
+        entries = set(group["entries"])
         for archived in stage.get("requests", []):
-            observed = references.get(archived["request_id"])
-            if (
-                observed is None
-                or archived["evidence_sha256"] != observed["evidence"]["sha256"]
-                or archived["url_sha256"] != digest(observed["url"])
-                or archived["response"] != observed["response"]
-            ):
+            request_id = archived["request_id"]
+            if request_id not in http or request_id in referenced:
                 raise WebIntegrityError("Contextual tool receipt binding differs")
+            referenced.add(request_id)
+            role, _ = verify_stage_request(
+                archived,
+                *http[request_id],
+                mission_id=UUID(value["mission_id"]),
+                configuration_sha256=plan["configuration_sha256"],
+                owner_id=value["runtime_owner_id"],
+                current=current,
+            )
+            request = http[request_id][0]
+            relative = request.url.removeprefix(base)
+            if not request.url.startswith(base) or (
+                relative not in entries
+                and not (
+                    group["tool"] == "gobuster"
+                    and (not relative or _CONTROL.fullmatch(relative))
+                )
+            ):
+                raise WebIntegrityError("Contextual stage target differs")
+            if current and role != ("entry" if relative in entries else "control"):
+                raise WebIntegrityError("Contextual stage role differs")
     past = history(database, UUID(plan["mission_id"]), plan["history_ids"])
     execution_past = history(
         database,

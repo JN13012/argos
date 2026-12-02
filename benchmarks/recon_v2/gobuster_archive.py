@@ -16,9 +16,13 @@ from statistics import median
 from uuid import UUID
 
 from argos.backend.api.routes.results import details
-from argos.backend.attack.recon.calibration import verify_control
+from argos.backend.attack.recon.calibration import verify_stage_calibrations
+from argos.backend.attack.recon.evidence import (
+    has_current_observations,
+    verify_stage_request,
+)
 from argos.backend.attack.recon.store import ReconStore
-from argos.backend.attack.web.receipts import WebIntegrityError, digest
+from argos.backend.attack.web.receipts import WebIntegrityError
 from argos.backend.attack.web.store import WebStore
 from argos.backend.core.config import ResultSource
 from argos.backend.core.mission_store import MissionStore
@@ -33,23 +37,12 @@ def read_observations(web, run, stage):
     if record is None or record.web_configuration is None:
         raise WebIntegrityError("Missing Web mission configuration")
     config = json.loads(record.web_configuration)
-    seed = next(
-        (seed for seed in config["seeds"] if digest(seed) == stage["seed_sha256"]),
-        None,
+    current = has_current_observations(stage)
+    calibrations = Counter(
+        verify_stage_calibrations(
+            web, mission_id, config["seeds"], stage, historical=not current
+        )
     )
-    if seed is None:
-        raise WebIntegrityError("Missing stage seed binding")
-    calibrations = Counter()
-    for control in stage.get("calibration", ()):
-        verified = verify_control(web, mission_id, seed, control["request_id"])
-        if verified == control:
-            calibrations["bound"] += 1
-        elif verified and control == {
-            key: value for key, value in verified.items() if key != "evidence_sha256"
-        }:
-            calibrations["legacy_missing_digest"] += 1
-        else:
-            raise WebIntegrityError("Calibration differs")
 
     statuses = Counter()
     bindings = Counter()
@@ -57,20 +50,19 @@ def read_observations(web, run, stage):
     requests = stage["requests"]
     for item in requests:
         request_id = UUID(item["request_id"])
-        request, row = web.private_request(request_id)
-        proof = web.evidence(request_id)
-        if (
-            request.mission_id != mission_id
-            or request.method != "GET"
-            or row["configuration_sha256"] != run["configuration_sha256"]
-            or digest(request.url) != item["url_sha256"]
-            or row["state"] != item["state"]
-            or row["error"] != item["error"]
-            or not proof
-            or digest(proof) != item["evidence_sha256"]
-            or proof["response"] != item["response"]
-        ):
-            raise WebIntegrityError("Gobuster HTTP observation differs")
+        request, row, proof, _ = web.verified_observation(request_id)
+        verify_stage_request(
+            item,
+            request,
+            row,
+            proof,
+            mission_id=mission_id,
+            configuration_sha256=run["configuration_sha256"],
+            owner_id=run.get("runtime_owner_id"),
+            current=current,
+        )
+        if proof is None:
+            raise WebIntegrityError("Gobuster HTTP proof unavailable")
         urls[item["url_sha256"]] += 1
         response = proof["response"]
         statuses[str(response.get("status")) if response else "unavailable"] += 1

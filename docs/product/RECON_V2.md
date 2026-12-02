@@ -783,9 +783,10 @@ natif de révision 3 et les reçus synthétiques se rouvrent sous
 `4b2c4df`. Capture et consultation partagent le lecteur canonique et
 le parseur historique a été retiré.
 
-**M4.3d.2 — Gobuster.** L'[audit et le bilan hors ligne](GOBUSTER_QUALIFICATION.md)
-sont soumis à validation. Le protocole natif est préparé. La fidélité des
-sorties natives et l'assurance hôte restent à qualifier.
+**M4.3d.2 — Gobuster.** L'[audit initial](GOBUSTER_QUALIFICATION.md)
+et le plan A/B sont validés. La [tranche A sur l'intégrité des preuves](GOBUSTER_QUALIFICATION.md#bilan-m43d2-a)
+est soumise à validation. Le binaire 3.8.2 est confirmé dans le registre
+administrateur. La qualification native de la tranche B reste ouverte.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,
