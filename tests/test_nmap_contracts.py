@@ -2,11 +2,16 @@
 
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from subprocess import CompletedProcess
 
 import pytest
 from argos.backend.attack.pentest import nmap_extended, nmap_model
+from argos.backend.attack.pentest.execution_manager import ExecutionManager, JobState
+from argos.backend.attack.pentest.job_store import JobStore
 from argos.backend.attack.pentest.models import ScanObservation
 from argos.backend.attack.pentest.nmap_consultation import public_receipt_summary
 from argos.backend.attack.pentest.nmap_extended import (
@@ -28,8 +33,10 @@ from argos.backend.attack.pentest.nmap_runner import NmapRunner
 from argos.backend.attack.pentest.planner import ScanPlan
 from argos.backend.core.scope import TargetScope
 from benchmarks.recon_v2.nmap_archive import nse_workload, prepare_archive
+from benchmarks.recon_v2.nmap_extended import _verify_baseline
 
-from test_execution_manager import approved
+from test_execution_manager import approved, wait_state
+from test_execution_manager import capture_reader as capture_reader
 from test_nmap_runner import active_lab
 
 CONTRACTS = Path(__file__).parent / "fixtures" / "nmap_qualification" / "contracts"
@@ -37,12 +44,154 @@ DIVERGENCES = json.loads((CONTRACTS / "divergences.json").read_text())
 CONSUMERS = json.loads((CONTRACTS / "consumers.json").read_text())
 TARGET = DIVERGENCES["target"]
 PLAN = ReadPlan(TARGET, TARGET, tuple(DIVERGENCES["tcp_ports"]))
+PREVIOUS_READER = "fdbe0b78d613a22a50c17cfa1ef20d5268f57bfb"
+
+
+@pytest.fixture(scope="module")
+def previous_reader_checkout():
+    if not (path := os.environ.get("ARGOS_TEST_NMAP_PREVIOUS_CHECKOUT")):
+        return None
+    checkout = Path(path).resolve()
+    _verify_baseline(checkout, PREVIOUS_READER)
+    return checkout
 
 
 def pinned_xml(case):
     content = (CONTRACTS / case["file"]).read_bytes()
     assert hashlib.sha256(content).hexdigest() == case["sha256"]
     return content
+
+
+_REOPEN_PREVIOUS = """
+import json
+import sys
+from pathlib import Path
+from unittest.mock import patch
+from uuid import UUID
+
+checkout, database, job = sys.argv[1:]
+sys.path.insert(0, checkout)
+import argos
+from argos.backend.attack.pentest.authorized_execution import AuthorizedNmapRunner
+from argos.backend.attack.pentest.execution_manager import ExecutionManager
+from argos.backend.core.approvals import ApprovalVerifier
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+assert Path(argos.__file__).resolve().is_relative_to(checkout), argos.__file__
+expected = json.load(sys.stdin)
+runner = AuthorizedNmapRunner(
+    database, ApprovalVerifier(Ed25519PrivateKey.generate().public_key()),
+    executable="fixture-only",
+)
+module = "argos.backend.attack.pentest.execution_manager"
+with (
+    patch("subprocess.Popen", side_effect=AssertionError("unexpected dispatch")),
+    patch(
+        f"{module}.parse_nmap_capture",
+        side_effect=AssertionError("unexpected parse"),
+    ),
+    ExecutionManager(runner, local_processes=True) as manager,
+):
+    job_id = UUID(job)
+    snapshot = manager.get(job_id)
+    proof = manager.verified_evidence(job_id)
+    result = manager.result(job_id)
+    assert snapshot.state.value == expected["state"]
+    assert snapshot.error == expected["error"]
+    assert str(snapshot.mission_id) == expected["mission_id"]
+    assert proof.receipt.record_sha256 == expected["receipt_sha256"]
+    assert proof.receipt.xml_sha256 == expected["xml_sha256"]
+    assert proof.receipt.stderr_sha256 == expected["stderr_sha256"]
+    assert proof.capture_sha256 == expected["capture_sha256"]
+    assert proof.record.capture.parser_revision == expected["revision"]
+    if proof.record.observation is None:
+        assert result is None
+    else:
+        assert result.observation == proof.record.observation
+"""
+
+
+@pytest.mark.parametrize("name", DIVERGENCES["cases"])
+def test_canonical_verdict_persists_and_previous_reader_reopens(
+    tmp_path, monkeypatch, capture_reader, previous_reader_checkout, name
+):
+    case = DIVERGENCES["cases"][name]
+    target = "127.0.0.1"
+    xml = pinned_xml(case).replace(TARGET.encode(), target.encode())
+    canonical = case["canonical"]
+    complete = canonical["document_state"] == "complete"
+    terminal = JobState.COMPLETED if complete else JobState.FAILED
+    runner, mission = approved(tmp_path)
+    plan = ScanPlan("offline-migration", PLAN.tcp_ports, False, "Synthetic")
+
+    class Process:
+        returncode = 0
+
+        def __init__(self, _args, *, stdout, stderr, **_kwargs):
+            stdout.write(xml)
+            stderr.write(b"synthetic diagnostic")
+
+        def poll(self):
+            return self.returncode
+
+        def wait(self, timeout=None):
+            return self.returncode
+
+    with capture_reader(True), monkeypatch.context() as process:
+        process.setattr(
+            "argos.backend.attack.pentest.execution_manager.subprocess.Popen", Process
+        )
+        with ExecutionManager(runner, local_processes=True) as manager:
+            job = manager.submit(mission, target, plan)
+            snapshot = wait_state(manager, job, terminal)
+            proof = manager.verified_evidence(job)
+    assert proof is not None and proof.record.capture is not None
+    assert proof.record.stdout_xml == xml
+    assert proof.record.stderr == b"synthetic diagnostic"
+    assert proof.record.capture.parser_revision == nmap_model.READER_VERSION
+    observation = proof.record.observation
+    if complete:
+        assert observation is not None and observation.target == target
+        assert [[p.port, p.state] for p in observation.ports] == [
+            row[:2] for row in canonical["rows"]
+        ]
+    else:
+        assert observation is None and snapshot.error
+    if previous_reader_checkout is None:
+        return
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-B",
+            "-c",
+            _REOPEN_PREVIOUS,
+            str(previous_reader_checkout),
+            str(runner.database_path),
+            str(job),
+        ],
+        input=json.dumps(
+            {
+                "state": terminal.value,
+                "error": snapshot.error,
+                "mission_id": str(mission),
+                "receipt_sha256": proof.receipt.record_sha256,
+                "xml_sha256": proof.receipt.xml_sha256,
+                "stderr_sha256": proof.receipt.stderr_sha256,
+                "capture_sha256": proof.capture_sha256,
+                "revision": nmap_model.READER_VERSION,
+            }
+        ),
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    with JobStore(runner.database_path) as store:
+        restored, reopened = store.read_verified(job)
+    assert restored is not None and restored.snapshot == snapshot
+    assert reopened == proof
 
 
 @pytest.mark.parametrize("name", DIVERGENCES["cases"])

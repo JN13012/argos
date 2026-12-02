@@ -1,7 +1,8 @@
 # M4.3d.1.13 — Consolidation finale Nmap
 
-**Bilan soumis à validation.** M4.3d.1.12 est validé fonctionnellement sur
-son périmètre synthétique, avec réserves opérationnelles. La CI du SHA
+**Finalisation synthétique soumise à validation.** Les corrections de
+performance de `fdbe0b7` sont validées. M4.3d.1.12 est validé
+fonctionnellement sur son périmètre synthétique, avec réserves opérationnelles. La CI du SHA
 `aeb6e82bf02a8400e32562d9b29df869423b46fd` passe les jobs Python 3.12,
 Python 3.14 et frontend/navigateur.
 [CI de départ](https://github.com/JN13012/argos/actions/runs/46897361903) ·
@@ -37,6 +38,67 @@ configuration de l’opérateur sont restés intacts.
 [Diagnostic local](../../argos/backend/core/doctor.py) ·
 [Registre](../../argos/backend/core/tool_registry.py) ·
 [Qualification native historique](WEB_RECON.md#m211--registre-administrateur-et-diagnostic)
+
+### Qualification native à exécuter par l’opérateur
+
+Ce protocole est réservé à un hôte de qualification autorisé et isolé.
+Utiliser le seul scénario `quick` du test hôte existant. Le banc crée
+deux services bénins (HTTP et bannière SSH factice) sur des ports éphémères
+et réserve un port TCP non écouté. Il lie aussi les deux témoins sur
+`::1`. Le parcours Quick ne vise que `127.0.0.1`, avec les trois ports
+connus par construction. Il utilise un mandat éphémère, le registre
+administrateur et le worker isolé employés par Argos. Conserver cette
+sélection précise du test, les limites et l’isolation existantes.
+
+1. Sur l’hôte de qualification, relever le SHA testé, l’interpréteur
+   Python, le noyau et la configuration des helpers. Depuis la racine
+   du dépôt, effectuer le contrôle `scripts/argos doctor`. Le registre
+   doit confirmer Nmap 7.992, le SHA-256 attendu et les deux helpers
+   réseau. Garder les sorties et les copies SQLite dans l’espace privé
+   de qualification de l’opérateur.
+2. Charger la configuration administrateur existante pour le lancement
+   de pytest. Vérifier la sélection par `--collect-only` avant d’activer
+   le test hôte. Un hôte incapable de créer les témoins locaux donne un
+   verdict bloqué. Arrêter l’essai sur tout refus d’isolation ou d’accès.
+
+```bash
+export ARGOS_PROJECT_HOME="$PWD"
+. "${XDG_CONFIG_HOME:-$HOME/.config}/argos/environment.sh"
+.venv/bin/python -m pytest --collect-only -q tests/test_network_recon_host.py \
+  -k 'test_real_network_profiles_inventory and quick'
+
+umask 077
+qual_dir=$(mktemp -d)
+ARGOS_TEST_NETWORK=1 .venv/bin/python -m pytest -q -s \
+  --basetemp "$qual_dir/pytest" tests/test_network_recon_host.py \
+  -k 'test_real_network_profiles_inventory and quick'
+```
+
+3. Vérifier que le scénario s’est exécuté et qu’il conclut à deux ports
+   ouverts, un fermé, trois paires observées et un job terminé. Les
+   deux noms de service attendus sont `http` et `ssh`. Le rapport doit
+   se relire depuis le dépôt de preuves et refuser le snapshot altéré
+   généré volontairement par le test. La révocation du mandat en fin de
+   test fait partie du protocole.
+4. Retourner pour validation le SHA exact, le verdict du test, la
+   couverture, l’empreinte du reçu et l’identifiant du profil isolé.
+   Conserver en privé la preuve brute et le journal complet. Pour le
+   rapprochement avec la lecture canonique, consigner le port logique,
+   les états confirmés et le résultat de la consultation privée du
+   reçu via les interfaces existantes. Relever uniquement les mesures
+   attestées, dont le temps de parcours, les octets et la durée
+   supervisée disponibles. CPU, RAM et trafic natifs restent
+   indisponibles lorsque le banc ne les mesure pas.
+
+**Action attendue.** Exécuter ce scénario sur l’hôte de qualification
+de l’opérateur et fournir les éléments du point 4. La sélection du test
+a été vérifiée dans Codex par collecte seule. Une nouvelle vérification
+de création de socket renvoie toujours `EPERM` avant tout échange.
+La qualification native et la décision de bascule puis de retrait sont
+donc ouvertes. Après une décision de bascule, vérifier le retour
+logiciel sur les reçus de la version effectivement basculée.
+[Scénario Quick d’origine](../../tests/test_network_recon_host.py) ·
+[Contrats de consultation](NMAP_CONSULTATION_PARITY.md)
 
 ## Restitution publique et performance NSE
 
@@ -101,9 +163,31 @@ les références pour leur périmètre.
 
 ## Consolidation et décision de retrait
 
+Le complément de finalisation utilise les six oracles déjà épinglés,
+avec adresse de fixture traduite vers le loopback du processus
+synthétique. Pour chaque verdict, le gestionnaire persiste une sortie
+brute et un reçu avec l’adaptateur canonique injecté. Les trois succès
+donnent exactement les observations de l’oracle. Les trois refus
+restent terminaux et sans observation, avec sortie brute et diagnostic.
+
+Les six bases sont rouvertes par un processus Python indépendant
+qui charge l’arbre de code de `fdbe0b7` vérifié fichier par fichier.
+Pendant cette relecture, les appels au parseur historique et au
+lancement d’un sous-processus déclenchent un échec. La mission, l’état
+terminal, la révision du parseur ainsi que les empreintes du reçu, du
+XML, de stderr et des métadonnées concordent. La relecture par
+la version courante retrouve ensuite le snapshot et le reçu intacts.
+Les voies directes `NmapRunner` et `AuthorizedNmapRunner.execute`
+s’appuient sur les six verdicts et le témoin compatible déjà vérifiés
+en .1.12. La voie isolée traduite du gestionnaire s’appuie sur les
+témoins terminaux déjà validés. Ce complément étend la preuve de
+réouverture logicielle sur des données synthétiques.
+[Rejeu et réouverture](../../tests/test_nmap_contracts.py) ·
+[Matrice des voies .1.12](NMAP_INTEGRATED_QUALIFICATION.md#migration-et-retour-arrière)
+
 | Périmètre | Acquis | Réserve ou limite |
 | --- | --- | --- |
-| Qualification synthétique | Oracles indépendants XML/NSE, six verdicts canoniques, preuves interrompues, limites, refus, trois voies de capture et retour vers le lecteur historique en mémoire sur des reçus terminalement persistés. | Une réouverture sous simulation du writer candidat ne constitue pas un retour après déploiement. |
+| Qualification synthétique | Oracles indépendants XML/NSE, six verdicts canoniques, preuves interrompues, limites, refus, trois voies de capture et retour vers le lecteur historique en mémoire sur des reçus terminalement persistés. | La réouverture logicielle est vérifiée sur des reçus produits avec l’adaptateur injecté. Le retour après une bascule réelle reste à vérifier. |
 | Qualification intégrée synthétique | Capture doublée → preuve → normalisation → stockage → Application Mapping → consultation → rapport. HTTP et Nmap gardent leurs propres preuves. Restauration et preuves identiques, droits et expurgation vérifiés. | La vérité terrain HTTP locale de .1.12 vérifie le service indépendamment de la capture. L’exécution Argos de .1.12 reste synthétique. |
 | Qualification native | Installation enregistrée et empreintes vérifiées par `doctor`. Des essais natifs antérieurs existent pour les binaires et la pile M2. | Le sandbox courant refuse le socket du test bénin. Le trajet Nmap natif sur la révision actuelle et ses métriques restent non qualifiés. |
 | Compatibilité des consommateurs | V1 conserve les observations historiques. Cartographie V2, Results, CLI privé, Observability et Data Lifecycle conservent leurs sources, droits et empreintes. | Le changement de writer demeure une décision de bascule avec tests de relecture croisée. |
@@ -114,11 +198,17 @@ restent le plan applicable. Raccorder les trois points d’entrée au
 lecteur et à sa projection canonique, conserver l’erreur publique
 et la normalisation lexicale des versions dans un petit contrat partagé,
 préserver les versions des métadonnées et le contexte logique/effectif.
-La porte du coût public NSE est satisfaite sur le banc. L’assurance
-native et la preuve d’un retour après bascule restent ouvertes.
-Après validation des preuves et des seuils applicables, comparer le
-graphe d’appels du paquet, effectuer la relecture depuis la révision
-précédente et retirer le corps du parseur historique. Conserver les
+La porte du coût public NSE est validée. La réouverture sous la
+révision précédente passe sur six reçus synthétiques. L’assurance
+native et le retour après bascule restent ouverts. Le contrôle
+des imports de production confirme deux chemins d’interprétation
+XML aujourd’hui. `nmap_reader.read_nmap` sert les consultations
+et Mapping V2. `parse_nmap_xml` et `parse_nmap_capture` utilisent
+encore le même corps historique pour les trois voies de capture.
+L’unicité exigée par l’ADR reste donc non satisfaite. Une fois la
+bascule autorisée et requalifiée, comparer le graphe d’appels du paquet,
+rejouer la réouverture depuis la révision précédente et retirer le
+corps du parseur historique. Conserver les
 oracles historiques et le banc sur leurs SHA. Aucun nouveau lot Nmap
 n’est créé par ce bilan.
 [ADR 0009](../architecture/adr/0009-nmap-reader.md) ·
@@ -164,3 +254,32 @@ git diff --check
 
 Les modes hôte optionnels sont désactivés dans les suites régulières.
 L’essai HTTP hôte configuré et son blocage sont détaillés plus haut.
+
+
+### Rejeu de la finalisation synthétique
+
+Extraire la version précédente dans un répertoire temporaire. Le test vérifie
+les fichiers de cet arbre à partir de Git avant de lancer sa
+réouverture dans un interpréteur isolé. Exécuter avec chacun des
+interpréteurs Python 3.12 et 3.14.
+
+```bash
+precedent=$(mktemp -d)
+git archive fdbe0b7 argos | tar -xf - -C "$precedent"
+ARGOS_TEST_NMAP_PREVIOUS_CHECKOUT="$precedent" python -m pytest -q \
+  tests/test_nmap_contracts.py -k canonical_verdict_persists
+```
+
+
+| Vérification de finalisation | Résultat |
+| --- | --- |
+| Réouverture sous `fdbe0b7`, Python 3.12.15 et 3.14.6 | Six cas réussis par interpréteur. |
+| Suite régulière Python 3.12.15 | 1 683 réussis, 125 ignorés. |
+| Suite régulière Python 3.14.6 | 1 683 réussis, 125 ignorés. |
+| Collecte du scénario Quick | Un seul test sélectionné. Exécution native bloquée par `EPERM`. |
+| Ruff, formatage, Pyright, liens locaux, `git diff --check` | Réussite. |
+
+Le rejeu avec le code précédent est activé explicitement dans la
+commande ci-dessus. La suite ordinaire vérifie la persistance des
+six verdicts avec l’adaptateur injecté. Les seuils de performance
+de `fdbe0b7` restent la référence validée.
