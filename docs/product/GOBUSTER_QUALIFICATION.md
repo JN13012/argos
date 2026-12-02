@@ -416,59 +416,227 @@ Aucun de ces états ne confirme une route ou une absence de vulnérabilité.
 
 ### Procédure opérateur sur fixture locale isolée
 
-1. Sur l'hôte opérateur autorisé, lancer `scripts/argos doctor` et
-   vérifier le registre administrateur existant. Épingler le SHA-256
-   `bef069c4233495d8b83b1fa7bc856cdd3a5bcf0cb40056f806d7698002fc8bbf`.
-   Le diagnostic local et la commande `--version` confirment 3.8.2.
-   Le binaire indique Go 1.25.1, Linux amd64, CGO désactivé et
-   la révision `e8410cad6cacf08b82e2f610055f636f0be61c40`.
-   Consigner l'identité des helpers, de l'hôte et de la fixture.
-2. Exiger un bus systemd utilisateur et un socket loopback fonctionnels,
-   puis vérifier les refus du relais sur les fixtures à transport simulé.
-   Conserver ce résultat comme contrôle préalable. En cas d'échec,
-   arrêter la campagne et consigner le motif d'indisponibilité.
+Sur `d7a6bac`, le préflight WSL et les deux tests de
+`test_context_relay_host.py` ont été validés par l'opérateur en 0,53 s.
+Archiver ce résultat comme témoin du relais avec transport simulé.
+La campagne suivante emploie les [fixtures hôte existantes](../../tests/test_recon_network.py).
+Elles démarrent et arrêtent leurs propres services HTTP sur loopback.
+Le cas Quick emploie aussi ffuf comme témoin du pipeline partagé.
+Les deux cas d'interruption appellent uniquement l'adaptateur Gobuster.
+Les cibles et les permissions des fixtures sont fixées par les tests.
 
-   ```bash
-   systemctl --user show --property=Version --value
-   .venv/bin/python -c 'import socket; socket.socket().close()'
-   ARGOS_TEST_NETWORK=1 .venv/bin/python -m pytest -q tests/test_context_relay_host.py
-   ```
+#### 1. Épingler le contexte et lancer les huit cas
 
-3. Reprendre la procédure de [qualification locale du pipeline](WEB_RECON.md)
-   dans l'environnement approuvé, avec les services bénins propriétaires
-   des [fixtures existantes](../../tests/test_recon_network.py) et leurs
-   permissions bornées. Garder les attentes côté évaluateur. Vérifier la
-   destination réellement joignable, le cloisonnement du relais, les refus,
-   l'arrêt et l'absence de rejeu avant d'interpréter les résultats.
-4. Consigner séparément les résultats HTTP attendus (présence, absence,
-   réponse générique et redirection), la disponibilité des octets, la
-   décision native et le verdict de chacune des interruptions. Relever les
-   identités et les empreintes, puis rouvrir les reçus. Une discordance,
-   une connexion hors périmètre, un reçu manquant ou une trace non expurgée
-   empêche la clôture native. Arrêter les fixtures et révoquer les mandats
-   à la fin de la campagne.
+Depuis la racine du dépôt, dans un shell Bash sur le WSL opérateur
+validé, exécuter ce bloc dans une seule session. Le répertoire de
+preuves est neuf, privé et hors du dépôt. La configuration chargée
+est celle que `scripts/argos` utilise déjà.
 
-| Témoin opérateur | Critère de passage |
+```bash
+set -euo pipefail
+umask 077
+test "$(git rev-parse --short=7 HEAD)" = d7a6bac
+git diff --quiet HEAD -- argos scripts tests pyproject.toml uv.lock
+
+argos_admin_env="${XDG_CONFIG_HOME:-$HOME/.config}/argos/environment.sh"
+if [ -r "$argos_admin_env" ]; then
+  . "$argos_admin_env"
+fi
+: "${ARGOS_TOOL_REGISTRY:?registre administrateur existant requis}"
+: "${ARGOS_SLIRP_PATH:?helper slirp existant requis}"
+: "${ARGOS_SLIRP_LIBRARY:?bibliothèque slirp existante requise}"
+export ARGOS_TOOL_REGISTRY ARGOS_SLIRP_PATH ARGOS_SLIRP_LIBRARY
+
+gobuster_proof=$(mktemp -d /tmp/argos-gobuster-native.XXXXXX)
+printf 'Preuves privées dans %s\n' "$gobuster_proof"
+{
+  git rev-parse HEAD
+  uname -srmo
+  .venv/bin/python -V
+  systemctl --user show --property=Version --value
+} > "$gobuster_proof/environment.txt"
+scripts/argos doctor > "$gobuster_proof/doctor.json"
+.venv/bin/python - "$gobuster_proof/doctor.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+report = json.loads(Path(sys.argv[1]).read_text())
+tool = next(tool for tool in report["tools"] if tool["identifier"] == "gobuster")
+assert tool["available"] and tool["worker_compatible"]
+assert tool["version"] == "3.8.2"
+assert tool["sha256"] == "bef069c4233495d8b83b1fa7bc856cdd3a5bcf0cb40056f806d7698002fc8bbf"
+assert report["network_helpers"]["status"] == "available"
+assert report["no_scan"]
+PY
+
+gobuster_fixture=tests/test_recon_network.py
+ARGOS_TEST_NETWORK=1 .venv/bin/python -m pytest -vv -o faulthandler_timeout=30 \
+  --basetemp "$gobuster_proof/fixtures" \
+  --junitxml "$gobuster_proof/junit.xml" \
+  "$gobuster_fixture::test_cli_profiles_are_consumed_by_real_adapters[quick]" \
+  "$gobuster_fixture::test_real_tools_respect_excluded_paths_and_report_partial" \
+  "$gobuster_fixture::test_real_wildcard_is_not_reported_as_confirmed_surface" \
+  "$gobuster_fixture::test_recon_redirect_never_reaches_other_origin" \
+  "$gobuster_fixture::test_recon_request_budget_is_shared_across_stages[requests]" \
+  "$gobuster_fixture::test_recon_request_budget_is_shared_across_stages[frontier]" \
+  "$gobuster_fixture::test_real_enumerator_timeout_or_cancel_stops_pending_http[False]" \
+  "$gobuster_fixture::test_real_enumerator_timeout_or_cancel_stops_pending_http[True]" \
+  2>&1 | tee "$gobuster_proof/pytest.log"
+```
+
+Attendu pour la campagne fixée : **8 réussis, 0 échec, 0 ignoré**.
+Un échec de prérequis, un test ignoré ou une interruption de la
+campagne laisse le cas correspondant sans verdict de passage.
+Toute reprise utilise un nouveau répertoire et conserve la première
+tentative.
+
+| Cas | Résultat attendu |
 | --- | --- |
-| Réponse attendue et absence | Le journal du service, le reçu lié à la demande et le résultat natif concordent avec l'oracle local. |
-| Réponse générique et redirection | Les contrôles et les candidats restent distingués. Aucune destination hors mandat ni route déclarée confirmée sur ces seuls signaux. |
-| Arrêt, révocation, limite | Raison terminale explicite, preuve commise rouverte et aucun rejeu après interruption. Les cases sans preuve restent inconnues. |
-| Sorties privées | Taille et empreinte vérifiables pour les octets retenus. Les indications de troncature et de disponibilité figurent dans le relevé privé. |
+| Quick | Gobuster `completed`, une entrée sélectionnée et une entrée avec réponse. Le pipeline global reste partiel avec le code CLI 3 et `no_signed_ip_mission`. |
+| Exclusion | Aucune demande vers le chemin exclu dans le journal de la fixture. `scope_denied` et résultat global partiel. |
+| Réponse générique | Gobuster `completed`, zéro constat confirmé. Le témoin générique reste `spa_generic`. La réponse distincte de même taille reste visible, liée à sa demande. |
+| Redirection | Zéro demande sur le second service local, `scope_denied` dans la découverte, zéro constat confirmé. |
+| Plafond de demandes et frontière | Respect de la borne du cas, aucune requête pour les deux entrées de la liste de test et résultat partiel avec `budget_exhausted` ou `frontier_limit`, selon le cas. |
+| Timeout et annulation | États natifs `timed_out` pour `[False]` et `cancelled` pour `[True]`, durée inférieure à 14 s selon la fixture. Demande pendante annulée et aucune demande laissée `running` ou `pending`. |
 
-### Clôture et passage à ffuf
+#### 2. Rouvrir les preuves et sceller le relevé
 
-La clôture proposée couvre la lecture hors ligne, l'intégrité, le
-comportement des projections et le coût sur les archives comparées.
-La clôture native attend les preuves de l'opérateur. Les points ouverts
-sont la parité entre lignes natives et reçus, les motifs d'échec au
-plafond des flux, les témoins d'interruption brutale et l'apport causal
-à la couverture. L'historique ne permet pas de trancher ces points.
+Après la fin des tests, garder leurs huit bases SQLite. Le bloc suivant
+utilise le lecteur propriétaire pour chaque reçu et le CLI de relecture
+pour les six cas qui produisent un snapshot Recon. Les deux tests
+d'interruption appellent l'adaptateur directement et gardent leurs reçus
+HTTP sans snapshot Recon. Le rapport d'étape et la trace JUnit attestent
+des choses distinctes.
 
-Pour M4.3d.3, reprendre le registre, le worker partagé et le lecteur de
-reçus, puis auditer le mode monté, les filtres, les formats, les états et l’attribution
-sur un corpus ffuf indépendant. Réutiliser la vérification et le
-benchmark apparié. Les seuils de sortie, le coût et la fidélité restent
-des conclusions propres à chaque outil. L'audit ffuf est préparé.
+```bash
+.venv/bin/python - "$gobuster_proof" <<'PY' > "$gobuster_proof/relecture.json"
+import hashlib
+import json
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+from uuid import UUID
+
+from argos.backend.attack.web.store import WebStore
+
+root = Path(sys.argv[1])
+binary_sha = "bef069c4233495d8b83b1fa7bc856cdd3a5bcf0cb40056f806d7698002fc8bbf"
+databases = sorted(
+    path for path in (root / "fixtures").glob("*/missions.db")
+    if not path.parent.is_symlink()
+)
+assert len(databases) == 8
+reports = root / "reports"
+reports.mkdir(mode=0o700)
+summary = []
+for database in databases:
+    assert not any(Path(f"{database}{suffix}").exists()
+                   for suffix in ("-wal", "-shm", "-journal"))
+    checksum = hashlib.sha256(database.read_bytes()).hexdigest()
+    states = Counter()
+    verified = 0
+    with WebStore(database, readonly=True) as store:
+        store.db.execute("PRAGMA query_only=ON")
+        for (request_id,) in store.db.execute("SELECT id FROM web_http_requests"):
+            _, row, proof, _ = store.verified_observation(UUID(request_id))
+            assert row["state"] not in {"running", "pending", "reserved"}
+            states[row["state"]] += 1
+            if proof is not None:
+                verified += 1
+        has_recon = store.db.execute(
+            "SELECT 1 FROM sqlite_schema WHERE name='recon_runs'"
+        ).fetchone()
+        run_ids = ([
+            row[0] for row in store.db.execute("SELECT id FROM recon_runs")
+        ] if has_recon else [])
+    for run_id in run_ids:
+        report = reports / f"{database.parent.name}-{run_id}.json"
+        with report.open("x") as output:
+            subprocess.run(
+                ["scripts/argos", "recon", "report", "--db", str(database),
+                 "--run-id", run_id],
+                stdout=output,
+                check=True,
+            )
+        snapshot = json.loads(report.read_text())
+        gobuster = next(s for s in snapshot["stages"] if s["tool"] == "gobuster")
+        if gobuster.get("binary_sha256") is not None:
+            assert gobuster["binary_sha256"] == binary_sha
+        if database.parent.name.startswith("test_cli_profiles"):
+            assert gobuster["binary_sha256"] == binary_sha
+            http = {
+                (item["enumeration_role"], (item["response"] or {}).get("status"))
+                for item in gobuster["requests"]
+            }
+            assert {("entry", 200), ("control", 404)} <= http
+    assert hashlib.sha256(database.read_bytes()).hexdigest() == checksum
+    summary.append({
+        "fixture": database.parent.name, "archive_sha256": checksum,
+        "requests_by_state": dict(states), "verified_receipts": verified,
+        "recon_reports": len(run_ids),
+    })
+assert sum(item["recon_reports"] for item in summary) == 6
+print(json.dumps(summary, indent=2))
+PY
+(
+  cd "$gobuster_proof"
+  find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+  sha256sum -c SHA256SUMS
+)
+```
+
+Conserver le préflight opérateur, `environment.txt`, `doctor.json`,
+le JUnit et le journal pytest, les huit bases, les six rapports privés,
+`relecture.json` et `SHA256SUMS`. Relever dans les rapports la version et
+l'empreinte binaire, l'état et le motif d'étape, les compteurs d'entrées,
+l'attribution et l'état de remise, les SHA des reçus et des flux. Le
+journal de requêtes du serveur est une liste en mémoire. Les assertions
+pytest et JUnit en conservent le verdict. Aucun export complet du journal
+n'est produit par ces fixtures.
+
+Les rapports ne conservent que les empreintes des flux natifs.
+La relecture Quick exige une preuve HTTP 200 pour l'entrée présente
+et 404 pour le contrôle absent, avec le rôle enregistré par le relais.
+Les cas d'interruption gardent l'assertion de l'état terminal dans JUnit
+et les reçus HTTP. Ils ne produisent pas de reçu d'étape Gobuster.
+La comparaison ligne à ligne, la cause exacte d'une troncature et la
+révocation durant l'exécution native restent non exercées par ces huit
+cas. La durée JUnit mesure les tests, pas le CPU ou le RSS du binaire.
+Ces limites restent explicites dans le verdict opérateur. Les sorties
+et archives demeurent dans l'espace privé de l'évaluateur.
+
+### État hôte et conditions de clôture
+
+| Voie sur `d7a6bac` | Dernier état établi |
+| --- | --- |
+| Bilan hors ligne M4.3d.2-B | Bilan disponible. Les 309 références HTTP des sept archives et le contrat commun aux deux révisions ont été vérifiés. Les performances comparées portent sur la lecture de ces archives. |
+| Préflight et relais hôte | L’opérateur confirme WSL et deux tests réussis en 0,53 s. Relecture locale des deux bases de la fixture en lecture seule. Chacune contient un reçu HTTP 200 vérifié avec liaison de corps et aucune table de snapshots Recon. La fixture utilise un transport simulé. |
+| Campagne Gobuster avec binaire réel | Qualification ouverte sur cette révision. Aucun JUnit, relevé de relecture ou dossier de preuves de la campagne à huit cas n’a été retrouvé dans les emplacements accessibles examinés. L’échec de prérequis du sandbox décrit dans le bilan B reste historique et distinct du préflight opérateur réussi. |
+
+Pour clôturer M4.3d.2, recueillir le dossier de la
+[procédure opérateur](#procédure-opérateur-sur-fixture-locale-isolée).
+
+1. Si la campagne a déjà eu lieu, relire ses artefacts. Sinon, exécuter
+   les huit cas documentés sur l’hôte WSL validé. Épingler la révision,
+   Gobuster 3.8.2, son empreinte et les helpers. Conserver toute tentative
+   incomplète ou échouée avec son motif.
+2. Examiner le JUnit, les bases et les rapports. Vérifier la concordance
+   avec la matrice, l’intégrité des reçus et des archives, l’absence
+   d’accès hors périmètre et les états d’interruption. Distinguer les
+   preuves de l’adaptateur Gobuster des assertions du pipeline partagé.
+3. Délimiter le verdict opérateur. Les lignes natives, la cause exacte
+   d’une troncature, la révocation pendant l’exécution native, l’apport
+   causal à la couverture et le coût du binaire exigent des témoins
+   propres. Les déclarer non vérifiés si le dossier n’en contient pas.
+   Soumettre le périmètre démontré et ces réserves à validation.
+
+Une fois la clôture validée, passer à **M4.3d.3 — ffuf**, en réutilisant
+le registre, le worker partagé et le lecteur de preuves. Vérifier les
+contrats, les filtres, les formats, les états et l’attribution de ffuf sur
+son propre corpus. La [roadmap](ROADMAP.md#dette-technique-et-revue-de-larchitecture-recon)
+porte la revue d’architecture Recon prévue ensuite.
 
 ### Vérifications de la tranche B
 
