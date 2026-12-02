@@ -2,7 +2,9 @@
 
 **Principes M4.3d.1.6 validés sur le plan architectural.** Cadre d’évaluation par outil,
 voie, version et environnement. Il réutilise les infrastructures
-existantes. L’évaluation en cours est documentaire et hors ligne.
+existantes. Le [bilan intégré Nmap](NMAP_INTEGRATED_QUALIFICATION.md)
+distingue les observations de loopback, le parcours synthétique et
+les mesures hôte indisponibles.
 [Qualification Recon V2](RECON_V2.md#qualification-des-outils-et-consolidation-recon) ·
 [Portes W8](WEB_PENTEST_PLAN.md#évaluation-et-portes-de-sortie)
 

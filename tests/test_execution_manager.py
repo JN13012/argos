@@ -5,6 +5,7 @@ import sqlite3
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -25,7 +26,10 @@ from argos.backend.attack.pentest.job_store import (
     JobPersistenceError,
     JobStore,
 )
+from argos.backend.attack.pentest.nmap_model import READER_VERSION, ReadPlan
 from argos.backend.attack.pentest.nmap_parser import MAX_XML_BYTES
+from argos.backend.attack.pentest.nmap_projection import project_legacy
+from argos.backend.attack.pentest.nmap_reader import read_nmap
 from argos.backend.attack.pentest.nmap_runner import ScanExecutionError
 from argos.backend.attack.pentest.observability import PENTEST
 from argos.backend.attack.pentest.planner import ScanPlan, ScanPlanner
@@ -85,8 +89,31 @@ def wait_state(manager, job_id, desired):
     pytest.fail(f"Job did not reach {desired}")
 
 
+@pytest.fixture
+def capture_reader(monkeypatch):
+    @contextmanager
+    def select(candidate):
+        manager_module = "argos.backend.attack.pentest.execution_manager"
+        with monkeypatch.context() as trial:
+            if candidate:
+
+                def candidate_capture(data, target, ports):
+                    return project_legacy(
+                        read_nmap(data, ReadPlan(target, target, ports))
+                    )
+
+                trial.setattr(f"{manager_module}.PARSER_REVISION", READER_VERSION)
+                trial.setattr(f"{manager_module}.parse_nmap_capture", candidate_capture)
+            yield
+
+    return select
+
+
+@pytest.mark.parametrize("candidate", [False, True])
 @pytest.mark.parametrize("incomplete", [False, True])
-def test_lifecycle_completed_and_result(tmp_path, incomplete):
+def test_lifecycle_completed_and_result(
+    tmp_path, incomplete, candidate, capture_reader
+):
     runner, mission_id = approved(tmp_path)
     xml = (
         b'<nmaprun><host><address addr="127.0.0.1" addrtype="ipv4"/></host>'
@@ -109,9 +136,11 @@ def test_lifecycle_completed_and_result(tmp_path, incomplete):
         def wait(self, timeout=None):
             return self.returncode
 
-    with patch(
-        "argos.backend.attack.pentest.execution_manager.subprocess.Popen",
-        Finished,
+    with (
+        capture_reader(candidate),
+        patch(
+            "argos.backend.attack.pentest.execution_manager.subprocess.Popen", Finished
+        ),
     ):
         with ExecutionManager(
             runner,
@@ -136,6 +165,10 @@ def test_lifecycle_completed_and_result(tmp_path, incomplete):
                 assert saved.record.state == expected.value
                 assert saved.record.stdout_xml == xml
                 assert saved.record.arguments[-1] == "127.0.0.1"
+                assert saved.record.capture is not None
+                assert saved.record.capture.parser_revision == (
+                    READER_VERSION if candidate else 1
+                )
             second = manager.submit(mission_id, "127.0.0.1", ScanPlanner().initial())
             wait_state(manager, second, expected)
             assert job_id not in manager._jobs
@@ -748,6 +781,7 @@ def test_resume_requires_bounded_reason(tmp_path, reason):
             assert store.recovery_events(pending.id) == ()
 
 
+@pytest.mark.parametrize("candidate", [False, True])
 @pytest.mark.parametrize(
     ("filename", "worker_state", "exit_code", "job_state", "oversized"),
     [
@@ -760,7 +794,15 @@ def test_resume_requires_bounded_reason(tmp_path, reason):
     ],
 )
 def test_offline_nmap_fixture_receipt_and_archive(
-    tmp_path, monkeypatch, filename, worker_state, exit_code, job_state, oversized
+    tmp_path,
+    monkeypatch,
+    filename,
+    worker_state,
+    exit_code,
+    job_state,
+    oversized,
+    candidate,
+    capture_reader,
 ):
     runner, mission_id = approved(tmp_path)
     fixtures = Path(__file__).parent / "fixtures" / "nmap_qualification"
@@ -791,22 +833,33 @@ def test_offline_nmap_fixture_receipt_and_archive(
 
     monkeypatch.setattr(worker, "profile", fixture_profile)
     monkeypatch.setattr(worker, "run_in_scope", fixture_output)
-    with ExecutionManager(runner, network_worker=worker) as manager:
-        job_id = manager.submit(
-            mission_id,
-            "127.0.0.1",
-            ScanPlan("offline-fixture", (443,), False, "fixture"),
-        )
-        final = wait_state(manager, job_id, job_state)
-        if worker_state == "completed" and job_state == JobState.FAILED:
-            assert final.error == (
-                "Nmap output budget exceeded" if oversized else "Invalid Nmap XML"
+
+    with capture_reader(candidate):
+        with ExecutionManager(runner, network_worker=worker) as manager:
+            job_id = manager.submit(
+                mission_id,
+                "127.0.0.1",
+                ScanPlan("offline-fixture", (443,), False, "fixture"),
             )
+            final = wait_state(manager, job_id, job_state)
+            if worker_state == "completed" and job_state == JobState.FAILED:
+                assert final.error == (
+                    "Nmap output budget exceeded" if oversized else "Invalid Nmap XML"
+                )
 
     with JobStore(runner.database_path) as store:
         stored, proof = store.read_verified(job_id)
         profile = store.isolation_profile(job_id)
     assert stored is not None and proof is not None and profile is not None
+    with patch.object(worker, "run_in_scope") as unexpected_dispatch:
+        with ExecutionManager(runner, network_worker=worker) as previous:
+            assert previous.get(job_id) == final
+            assert previous.verified_evidence(job_id) == proof
+            recovered = previous.result(job_id)
+            assert (None if recovered is None else recovered.observation) == (
+                proof.record.observation
+            )
+        unexpected_dispatch.assert_not_called()
     assert stored.plan.ports == (443,)
     assert profile["connect_ip"] == "10.253.0.2"
     assert proof.record.job_id == job_id and proof.record.mission_id == mission_id
@@ -839,6 +892,10 @@ def test_offline_nmap_fixture_receipt_and_archive(
     assert references[Role.OBSERVATION].sha256 == proof.capture_sha256
     assert references[Role.TOOL].sha256 == binary_sha
     assert proof.record.capture is not None
+    parse_attempted = worker_state == "completed" and not oversized
+    assert proof.record.capture.parser_revision == (
+        (READER_VERSION if candidate else 1) if parse_attempted else None
+    )
     assert proof.record.capture.stdout_limit_reached is oversized
     projected = {metric.name: metric for metric in events[-1].measurements}
     assert set(projected) == {

@@ -12,8 +12,10 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
@@ -21,11 +23,21 @@ from typing import Any
 
 _CASES = ("fixture", "32_ports", "element_limit", "cut_after_host")
 _VIEWS = ("legacy", "extended", "verify", "full", "summary")
+_CONCURRENT = ("concurrent_verify", "concurrent_full", "concurrent_summary")
 _MODES = ("cold", "warm")
 _TARGET = "192.0.2.15"
 _BASE = "60dcd27daa2fc12ab3d5c07b87e31b0a75bd62ba"
 _EQUIVALENT = "e00dc124508b89d16559d6f8165e78c06ea1c48e"
 _ROOT = Path(__file__).resolve().parents[2]
+
+
+def _signature(output: bytes) -> dict:
+    stable = output
+    if output.startswith(b"{"):
+        record = json.loads(output)
+        record.pop("reader_version", None)
+        stable = json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
+    return {"output_bytes": len(output), "sha256": hashlib.sha256(stable).hexdigest()}
 
 
 def _sample(read: Callable[[], bytes], warm: bool) -> dict:
@@ -39,27 +51,57 @@ def _sample(read: Callable[[], bytes], warm: bool) -> dict:
     elapsed = time.monotonic_ns() - wall
     cpu_elapsed = time.process_time_ns() - cpu
     peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    stable = output
-    if output.startswith(b"{"):
-        record = json.loads(output)
-        record.pop("reader_version", None)
-        stable = json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
     return {
         "wall_ns": elapsed,
         "cpu_ns": cpu_elapsed,
         "peak_rss_kib": peak_rss,
         "start_rss_kib": baseline_rss,
-        "output_bytes": len(output),
-        "sha256": hashlib.sha256(stable).hexdigest(),
+        **_signature(output),
     }
 
 
-def _child(read, warm, connection) -> None:
+def _concurrent_sample(read: Callable[[], bytes], warm: bool) -> dict:
+    if warm:
+        for _ in range(5):
+            read()
+    ready = threading.Barrier(5, timeout=5)
+
+    def consult():
+        ready.wait()
+        started = time.monotonic_ns()
+        cpu = time.thread_time_ns()
+        output = read()
+        return time.monotonic_ns() - started, time.thread_time_ns() - cpu, output
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        futures = [executor.submit(consult) for _ in range(4)]
+        gc.collect()
+        start_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        started = time.monotonic_ns()
+        cpu = time.process_time_ns()
+        ready.wait()
+        readings = [future.result() for future in futures]
+        batch_wall = time.monotonic_ns() - started
+        batch_cpu = time.process_time_ns() - cpu
+        peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    output = readings[0][2]
+    assert all(value == output for _, _, value in readings)
+    return {
+        "requests": [{"wall_ns": wall, "cpu_ns": cpu} for wall, cpu, _ in readings],
+        "batch_wall_ns": batch_wall,
+        "batch_cpu_ns": batch_cpu,
+        "peak_rss_kib": peak_rss,
+        "start_rss_kib": start_rss,
+        **_signature(output),
+    }
+
+
+def _child(read, warm, concurrent, connection) -> None:
     with connection:
         # A fork inherits the worker's allocation counters. Start each sample
         # from the same collector state, with automatic collections enabled.
         gc.collect()
-        connection.send(_sample(read, warm))
+        connection.send((_concurrent_sample if concurrent else _sample)(read, warm))
 
 
 def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) -> None:
@@ -83,7 +125,12 @@ def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) 
     if checkout is not None:
         del sys.path[0]
 
-    from .nmap_archive import archive_inputs, prepare_archive, verify_receipt
+    from .nmap_archive import (
+        archive_inputs,
+        nse_workload,
+        prepare_archive,
+        verify_receipt,
+    )
 
     if canonical:
         from argos.backend.attack.pentest.nmap_projection import project_legacy
@@ -115,6 +162,7 @@ def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) 
         return projection_bytes(projection)
 
     inputs = archive_inputs()
+    inputs["nse_heavy"] = nse_workload()
     raw = _ROOT / "tests/fixtures/nmap_qualification/contracts/cut-after-host.xml"
     inputs["cut_after_host"] = (
         raw.read_bytes().replace(b"192.0.2.1", _TARGET.encode()),
@@ -148,11 +196,22 @@ def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) 
             plan = ReadPlan(_TARGET, _TARGET, ports)
             _, grant, mission, job, receipt = archived[case]
 
-            load = partial(read, view, xml, ports, plan, grant, mission, job, receipt)
+            concurrent = view in _CONCURRENT
+            load = partial(
+                read,
+                view.removeprefix("concurrent_"),
+                xml,
+                ports,
+                plan,
+                grant,
+                mission,
+                job,
+                receipt,
+            )
             parent, child = context.Pipe(duplex=False)
             with parent, child:
                 process = context.Process(
-                    target=_child, args=(load, mode == "warm", child)
+                    target=_child, args=(load, mode == "warm", concurrent, child)
                 )
                 process.start()
                 child.close()
@@ -172,22 +231,37 @@ def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) 
                 receipt=receipt,
             )
             print(json.dumps(row), flush=True)
+        assert set(path.iterdir()) == {archive[0] for archive in archived.values()}
         for key, archive in archived.items():
             assert archive[0].read_bytes() == original[key]
 
 
 def _stats(samples: list[dict]) -> dict:
-    rank = math.ceil(0.95 * len(samples)) - 1
-    return {
-        metric: {
-            "median": round(statistics.median(row[metric] for row in samples), 3),
-            "p95": sorted(row[metric] for row in samples)[rank],
+    def stats(values):
+        return {
+            "median": round(statistics.median(values), 3),
+            "p95": sorted(values)[math.ceil(0.95 * len(values)) - 1],
         }
-        for metric in ("wall_ns", "cpu_ns", "peak_rss_kib", "start_rss_kib")
+
+    result = {
+        metric: stats([row[metric] for row in samples])
+        for metric in ("peak_rss_kib", "start_rss_kib")
     }
+    if "requests" in samples[0]:
+        for metric in ("wall_ns", "cpu_ns"):
+            result[metric] = stats(
+                [request[metric] for row in samples for request in row["requests"]]
+            )
+            batch = f"batch_{metric}"
+            result[batch] = stats([row[batch] for row in samples])
+    else:
+        for metric in ("wall_ns", "cpu_ns"):
+            result[metric] = stats([row[metric] for row in samples])
+    return result
 
 
 def _gates(view: str, baseline: dict, candidate: dict) -> list[str]:
+    view = view.removeprefix("concurrent_")
     if view == "verify":
         return []  # Archive verification alone is the performance control.
     allowances = {
@@ -291,7 +365,15 @@ def _comparison(
                         for rows in samples.values()
                         for row in rows
                     }
-                    if len(signatures) != 1:
+                    comparable = len(signatures) == 1
+                    if case == "nse_heavy":
+                        # Annex coverage changed after the pinned comparators.
+                        assert len({signature[:2] for signature in signatures}) == 1
+                        assert all(
+                            len({row["sha256"] for row in rows}) == 1
+                            for rows in samples.values()
+                        )
+                    elif not comparable:
                         raise ValueError(
                             f"Output or source differs: {case}/{view}/{mode}"
                         )
@@ -318,14 +400,18 @@ def _comparison(
                     sizes = {
                         key: rows[0]["output_bytes"] for key, rows in samples.items()
                     }
-                    if view != "verify" and sizes["candidate"] > 1024 * 1024:
+                    if (
+                        view.removeprefix("concurrent_") != "verify"
+                        and sizes["candidate"] > 1024 * 1024
+                    ):
                         absolute_gates.append("output_bytes")
                     result["cases"][f"{case}/{view}/{mode}"] = {
                         **stats,
-                        "failed_gates": gates + absolute_gates,
+                        "comparable_outputs": comparable,
+                        "failed_gates": gates + absolute_gates if comparable else None,
                         "failed_equivalent_gates": (
                             equivalent_gates + absolute_gates
-                            if equivalent_gates is not None
+                            if comparable and equivalent_gates is not None
                             else None
                         ),
                         "failed_absolute_gates": absolute_gates,
@@ -353,8 +439,8 @@ def main() -> None:
     parser.add_argument("--populated-archive", action="store_true")
     parser.add_argument("--canonical", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--repeats", type=int, default=60)
-    parser.add_argument("--case", choices=_CASES, action="append")
-    parser.add_argument("--view", choices=_VIEWS, action="append")
+    parser.add_argument("--case", choices=(*_CASES, "nse_heavy"), action="append")
+    parser.add_argument("--view", choices=(*_VIEWS, *_CONCURRENT), action="append")
     parser.add_argument("--mode", choices=_MODES, action="append")
     parser.add_argument("--worker", type=Path, nargs="?", const=Path())
     args = parser.parse_args()

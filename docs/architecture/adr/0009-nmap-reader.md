@@ -6,6 +6,7 @@ borné et le modèle canonique, sous les droits de leur voie.
 La qualification du candidat et le passage des voies restantes sont
 traités séparément. Le parseur historique reste utilisé par le runtime.
 [Arbitrage de performance et préparation de migration .1.8.2](../../product/NMAP_UNIFIED_READER_READINESS.md) ·
+[Qualification intégrée et retour arrière synthétique .1.12](../../product/NMAP_INTEGRATED_QUALIFICATION.md) ·
 [Parité de consultation .1.9](../../product/NMAP_CONSULTATION_PARITY.md) ·
 [Implémentation et qualification](../../product/NMAP_UNIFIED_READER.md) ·
 [Contrats et oracles](../../product/NMAP_QUALIFICATION_CONTRACTS.md) ·

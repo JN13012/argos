@@ -154,6 +154,23 @@ def archive_inputs() -> dict[str, tuple[bytes, tuple[int, ...]]]:
     }
 
 
+def nse_workload(script_count: int = 128) -> tuple[bytes, tuple[int, ...]]:
+    xml, ports = archive_inputs()["32_ports"]
+    elem = b'<elem key="duplicate">' + b"x" * 448 + b"</elem>"
+    script = (
+        b'<script id="fixture-annotation" output="PRIVATE_NSE_FIXTURE">'
+        + elem * 8
+        + b"</script>"
+    )
+    return (
+        xml.replace(
+            b"</host>",
+            b"<hostscript>" + script * script_count + b"</hostscript></host>",
+        ),
+        ports,
+    )
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory(prefix="argos-nmap-archive-") as directory:
         root = Path(directory).resolve()

@@ -3,12 +3,17 @@
 import hashlib
 import json
 from pathlib import Path
+from subprocess import CompletedProcess
 
 import pytest
+from argos.backend.attack.pentest.models import ScanObservation
+from argos.backend.attack.pentest.nmap_consultation import public_receipt_summary
 from argos.backend.attack.pentest.nmap_extended import (
     ReadPlan,
     _read_projection,
+    project_archive,
     project_fixture,
+    projection_bytes,
 )
 from argos.backend.attack.pentest.nmap_model import Document
 from argos.backend.attack.pentest.nmap_parser import (
@@ -18,6 +23,13 @@ from argos.backend.attack.pentest.nmap_parser import (
 )
 from argos.backend.attack.pentest.nmap_projection import project_legacy
 from argos.backend.attack.pentest.nmap_reader import read_nmap
+from argos.backend.attack.pentest.nmap_runner import NmapRunner
+from argos.backend.attack.pentest.planner import ScanPlan
+from argos.backend.core.scope import TargetScope
+from benchmarks.recon_v2.nmap_archive import nse_workload, prepare_archive
+
+from test_execution_manager import approved
+from test_nmap_runner import active_lab
 
 CONTRACTS = Path(__file__).parent / "fixtures" / "nmap_qualification" / "contracts"
 DIVERGENCES = json.loads((CONTRACTS / "divergences.json").read_text())
@@ -174,6 +186,50 @@ def test_nse_corpus_preserves_scopes_order_duplicates_and_lexical_values():
     assert "section_not_projected" not in {d["code"] for d in projection["diagnostics"]}
 
 
+@pytest.mark.parametrize("script_count", [128, 129])
+def test_nse_heavy_benchmark_workload_keeps_core_and_bounds_annotations(
+    tmp_path, script_count
+):
+    xml, ports = nse_workload(script_count)
+    target = "192.0.2.15"
+    path, grant, mission, job, receipt = prepare_archive(
+        tmp_path, "nse", xml, ports, ScanObservation(target, ())
+    )
+    before = path.read_bytes()
+    projection = project_archive(grant, mission, job, expected_receipt=receipt)
+    assert projection["capture"]["document_state"] == "complete"
+    [host] = projection["observations"]["value"]
+    assert [
+        (row["port"]["number"], row["state"]["value"])
+        for row in host["ports"]["explicit"]
+    ] == [(port, "open") for port in range(1, 33)]
+    assert len(projection_bytes(projection)) <= 1024 * 1024
+    wire = projection_bytes(public_receipt_summary(projection))
+    assert b"PRIVATE_NSE_FIXTURE" not in wire and b'"nse"' not in wire
+    assert path.read_bytes() == before
+    if script_count == 129:
+        assert projection["nse"] == {
+            "availability": "unavailable",
+            "reason": "limit_exceeded",
+        }
+        assert any(
+            item["code"] == "nse_script_count" for item in projection["diagnostics"]
+        )
+    else:
+        occurrences = projection["nse"]["value"]
+        assert len(occurrences) == 128
+        assert [item["selector"][-1]["index"] for item in occurrences] == list(
+            range(128)
+        )
+        assert all(
+            item["scope"] == "host"
+            and item["output"]["value"] == "PRIVATE_NSE_FIXTURE"
+            and [(child["key"]["value"], child["text"]) for child in item["children"]]
+            == [("duplicate", "x" * 448)] * 8
+            for item in occurrences
+        )
+
+
 @pytest.mark.parametrize(
     ("name", "target", "tcp_ports"),
     [
@@ -187,6 +243,77 @@ def test_legacy_shape_and_versions_from_typed_model(name, target, tcp_ports):
     assert project_legacy(read_nmap(xml, ReadPlan(target, target, tcp_ports))) == (
         parse_nmap_capture(xml, target, tcp_ports)
     )
+
+
+@pytest.mark.parametrize("signed", [False, True])
+@pytest.mark.parametrize("name", ["complete", *DIVERGENCES["cases"]])
+def test_direct_capture_migration(tmp_path, monkeypatch, signed, name):
+    """Exercise both direct entry points with a synthetic subprocess result."""
+    logical = "127.0.0.1"
+    if name == "complete":
+        xml = (CONTRACTS.parent / "complete.xml").read_bytes()
+        xml = xml.replace(b"192.0.2.15", logical.encode())
+        ports = (22, 80, 443)
+        legacy = {"ports": [[443, "open"], [22, "closed"], [80, "closed"]]}
+        canonical = legacy
+    else:
+        case = DIVERGENCES["cases"][name]
+        xml = pinned_xml(case).replace(TARGET.encode(), logical.encode())
+        ports = PLAN.tcp_ports
+        legacy = case["legacy_at_base"]
+        expected = case["canonical"]
+        canonical = (
+            {"ports": [row[:2] for row in expected["rows"]]}
+            if expected["document_state"] == "complete"
+            else {"error": None}
+        )
+    plan = ScanPlan("offline-fixture", ports, False, "Synthetic")
+    if signed:
+        runner, mission_id = approved(tmp_path)
+
+        def capture():
+            return runner.execute(mission_id, logical, plan)
+
+        module = "authorized_execution"
+    else:
+        lab = NmapRunner(executable="fixture-only")
+
+        def capture():
+            return lab.execute(
+                active_lab(),
+                TargetScope(("127.0.0.1/32",)),
+                logical,
+                plan,
+                mandate_verified=True,
+            )
+
+        module = "nmap_runner"
+    prefix = f"argos.backend.attack.pentest.{module}"
+
+    def fake_run(arguments, **options):
+        assert arguments[-1] == logical and options["shell"] is False
+        return CompletedProcess(arguments, 0, stdout=xml, stderr=b"")
+
+    def check(expected):
+        if "error" in expected:
+            with pytest.raises(NmapParseError) as error:
+                capture()
+            if expected["error"] is not None:
+                assert str(error.value) == expected["error"]
+        else:
+            observation = capture().observation
+            assert observation.target == logical
+            assert [[row.port, row.state] for row in observation.ports] == (
+                expected["ports"]
+            )
+
+    def adapter(data, target, requested):
+        return project_legacy(read_nmap(data, ReadPlan(target, target, requested)))[0]
+
+    monkeypatch.setattr(f"{prefix}.subprocess.run", fake_run)
+    check(legacy)
+    monkeypatch.setattr(f"{prefix}.parse_nmap_xml", adapter)
+    check(canonical)
 
 
 def test_dtd_default_never_accepts_another_address():

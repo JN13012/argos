@@ -774,8 +774,10 @@ est validée fonctionnellement sur son périmètre synthétique. La
 [couverture XML et NSE .1.10](NMAP_XML_NSE_COVERAGE.md) ajoute des
 annexes privées au lecteur canonique. Elle est validée sur son
 périmètre de lecture. La [cartographie Nmap .1.11](NMAP_APPLICATION_MAPPING.md)
-est soumise à validation sur les oracles hors ligne et prépare .1.12.
-Le runtime reste sur la voie historique. La [séquence jusqu’à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
+est validée fonctionnellement sur son périmètre synthétique. Le
+[bilan intégré .1.12](NMAP_INTEGRATED_QUALIFICATION.md) consigne les parcours
+synthétiques, les mesures et les portes encore ouvertes. Le runtime reste
+sur la voie historique. La [séquence jusqu’à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
 prévoit un lecteur XML et un modèle canonique uniques en production,
 puis qualifie les vues, le cycle de vie, le XML/NSE passif, l’usage
 Mapping et les mesures avant la revue de clôture.

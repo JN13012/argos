@@ -52,6 +52,7 @@ universelle sur des applications client.
 | Parité de consultation Nmap | [Mission, archive et restauration M4.3d.1.9](product/NMAP_CONSULTATION_PARITY.md) |
 | Couverture XML et NSE Nmap | [Annexes privées et qualification M4.3d.1.10](product/NMAP_XML_NSE_COVERAGE.md) |
 | Nmap dans Application Mapping | [Intégration et qualification M4.3d.1.11](product/NMAP_APPLICATION_MAPPING.md) |
+| Qualification intégrée Nmap | [Chaîne, mesures et préparation de la migration M4.3d.1.12](product/NMAP_INTEGRATED_QUALIFICATION.md) |
 | Qualification des outils | [Méthode transversale et benchmarks proposés](product/TOOL_QUALIFICATION_FRAMEWORK.md) |
 | Profils transversaux | [Mission Profile Engine et inventaire des profils](product/MISSION_PROFILE_ENGINE.md) |
 | Observabilité et cycle de vie | [Audit M4.3d.0-A](architecture/OBSERVABILITY_LIFECYCLE_AUDIT.md) et [conception M4.3d.0-B](architecture/OBSERVABILITY_LIFECYCLE.md) |

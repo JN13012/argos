@@ -1,6 +1,6 @@
 # M4.3d.1.11 — Nmap dans Application Mapping
 
-**Qualification sur fixtures et reçus synthétiques soumise à validation.**
+**Qualification fonctionnelle validée sur fixtures et reçus synthétiques.**
 M4.3d.1.10 est validé sur son périmètre de lecture. La CI du commit
 `ede33ab6ca862a796fe05643a091a87bab8cc82a` passe les jobs Python 3.12,
 Python 3.14 et frontend/navigateur.
@@ -80,7 +80,9 @@ des réponses HTTP pour les cas fermé, filtré et inconnu.
 [Fixtures et oracles](../../tests/fixtures/nmap_qualification/contracts/consumers.json) ·
 [Tests de cartographie](../../tests/test_application_mapping.py)
 
-## Qualification intégrée à préparer en .1.12
+## Protocole transmis à la qualification intégrée .1.12
+
+Les essais et les limites sont consignés dans le [bilan .1.12](NMAP_INTEGRATED_QUALIFICATION.md).
 
 - **Parcours bénins de bout en bout.** Utiliser les services locaux de
   qualification autorisés et des réponses HTTP déterministes, avec une
