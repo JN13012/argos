@@ -1,10 +1,12 @@
 # ADR 0009 — Lecture commune des preuves Nmap
 
 **Architecture et stratégie de migration validées en M4.3d.1.7.**
-La consultation M4.3d.1.8 utilise l’arbre borné et le modèle canonique.
+Les consultations d’archive et de mission M4.3d.1.9 utilisent l’arbre
+borné et le modèle canonique, sous les droits de leur voie.
 La qualification du candidat et le passage des voies restantes sont
 traités séparément. Le parseur historique reste utilisé par le runtime.
 [Arbitrage de performance et préparation de migration .1.8.2](../../product/NMAP_UNIFIED_READER_READINESS.md) ·
+[Parité de consultation .1.9](../../product/NMAP_CONSULTATION_PARITY.md) ·
 [Implémentation et qualification](../../product/NMAP_UNIFIED_READER.md) ·
 [Contrats et oracles](../../product/NMAP_QUALIFICATION_CONTRACTS.md) ·
 [ADR 0008](0008-observability-lifecycle.md)

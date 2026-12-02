@@ -49,6 +49,7 @@ universelle sur des applications client.
 | Contrats de qualification Nmap | [Oracles, seuils et migration M4.3d.1.7](product/NMAP_QUALIFICATION_CONTRACTS.md) |
 | Lecteur canonique Nmap | [Architecture et mesures hors ligne M4.3d.1.8](product/NMAP_UNIFIED_READER.md) |
 | Performances Nmap | [Profilage et campagne appariée M4.3d.1.8.1](product/NMAP_UNIFIED_READER_PERFORMANCE.md) et [arbitrage et préparation M4.3d.1.8.2](product/NMAP_UNIFIED_READER_READINESS.md) |
+| Parité de consultation Nmap | [Mission, archive et restauration M4.3d.1.9](product/NMAP_CONSULTATION_PARITY.md) |
 | Qualification des outils | [Méthode transversale et benchmarks proposés](product/TOOL_QUALIFICATION_FRAMEWORK.md) |
 | Profils transversaux | [Mission Profile Engine et inventaire des profils](product/MISSION_PROFILE_ENGINE.md) |
 | Observabilité et cycle de vie | [Audit M4.3d.0-A](architecture/OBSERVABILITY_LIFECYCLE_AUDIT.md) et [conception M4.3d.0-B](architecture/OBSERVABILITY_LIFECYCLE.md) |

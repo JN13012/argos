@@ -1,11 +1,12 @@
 # M4.3d.1.8.2 — Performance et préparation de la migration Nmap
 
-**Qualification hors ligne soumise à validation.** M4.3d.1.8.1 est
+**Qualification et seuils validés hors ligne.** M4.3d.1.8.1 est
 validé fonctionnellement. Le commit de départ
 `0ebf368d593f2d6e11b7ec80d48372a33d357a4c` passe les jobs Python 3.12,
 Python 3.14 et frontend/navigateur en CI.
 [CI du commit de départ](https://github.com/JN13012/argos/actions/runs/46842289276) ·
-[Campagne originale .1.8.1](NMAP_UNIFIED_READER_PERFORMANCE.md)
+[Campagne originale .1.8.1](NMAP_UNIFIED_READER_PERFORMANCE.md) ·
+[Qualification de la parité .1.9](NMAP_CONSULTATION_PARITY.md)
 
 ## Arbitrage approuvé
 

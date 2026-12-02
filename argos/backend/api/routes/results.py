@@ -19,8 +19,8 @@ from argos.backend.attack.pentest.evidence_store import (
     EvidenceIntegrityError,
     EvidenceStore,
 )
-from argos.backend.attack.pentest.nmap_consultation import public_archive_summary
-from argos.backend.attack.pentest.nmap_extended import project_archive
+from argos.backend.attack.pentest.nmap_consultation import public_receipt_summary
+from argos.backend.attack.pentest.nmap_extended import project_archive, project_mission
 from argos.backend.attack.web.frontier import Frontier
 from argos.backend.attack.web.receipts import WebIntegrityError, digest
 from argos.backend.attack.web.store import WebStore
@@ -356,6 +356,10 @@ def results_router(settings: Settings):
             raise HTTPException(404, "Result source not found")
         return source
 
+    def nmap_allowed(source: ResultSource, mission_id: UUID) -> bool:
+        access = source.nmap_archive
+        return mission_id in (access.missions if access else source.nmap_missions)
+
     @router.get("")
     def catalog():
         sources = []
@@ -384,12 +388,7 @@ def results_router(settings: Settings):
         try:
             with database(source) as web:
                 value = details(web, source, mission_id)
-                access = source.nmap_archive
-                if (
-                    access is not None
-                    and mission_id in access.missions
-                    and exists(web.db, "pentest_jobs")
-                ):
+                if nmap_allowed(source, mission_id) and exists(web.db, "pentest_jobs"):
                     receipts = dict(
                         web.db.execute(
                             "SELECT id, receipt_sha256 FROM pentest_jobs "
@@ -461,24 +460,48 @@ def results_router(settings: Settings):
     ):
         source = source_for(source_id)
         access = source.nmap_archive
-        if access is None or mission_id not in access.missions:
-            raise HTTPException(404, "Archived Nmap receipt not found")
-        grant = ArchiveGrant(
-            source.database.parent,
-            Path(source.database.name),
-            access.archive_id,
-            access.missions,
+        missing = (
+            "Nmap receipt not found"
+            if source.nmap_missions
+            else "Archived Nmap receipt not found"
         )
+        if not nmap_allowed(source, mission_id):
+            raise HTTPException(404, missing)
         try:
-            projection = project_archive(
-                grant, mission_id, job_id, expected_receipt=receipt_sha256
-            )
+            if access is not None:
+                grant = ArchiveGrant(
+                    source.database.parent,
+                    Path(source.database.name),
+                    access.archive_id,
+                    access.missions,
+                )
+                projection = project_archive(
+                    grant, mission_id, job_id, expected_receipt=receipt_sha256
+                )
+            else:
+                with database(source) as web:
+                    if (
+                        not exists(web.db, "pentest_missions")
+                        or web.db.execute(
+                            "SELECT 1 FROM pentest_missions WHERE id=?",
+                            (str(mission_id),),
+                        ).fetchone()
+                        is None
+                    ):
+                        raise HTTPException(404, missing)
+                    projection = project_mission(
+                        web.db,
+                        source_id,
+                        mission_id,
+                        job_id,
+                        expected_receipt=receipt_sha256,
+                    )
         except PermissionError:
-            raise HTTPException(404, "Archived Nmap receipt not found") from None
+            raise HTTPException(404, missing) from None
         except EvidenceIntegrityError:
             raise HTTPException(409, "Stored evidence verification failed") from None
         except (sqlite3.Error, ValueError, KeyError, TypeError, OSError):
             raise HTTPException(503, "Result source unavailable") from None
-        return public_archive_summary(projection)
+        return public_receipt_summary(projection)
 
     return router

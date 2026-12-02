@@ -21,6 +21,7 @@ from argos.backend.attack.pentest.nmap_extended import (
     ReadPlan,
     project_archive,
     project_fixture,
+    project_mission,
 )
 from argos.backend.attack.pentest.nmap_parser import MAX_XML_BYTES, parse_nmap_xml
 from argos.backend.attack.pentest.observability import PENTEST
@@ -496,11 +497,32 @@ def test_scoped_read_only_archive_reuses_the_original_receipt(tmp_path, case):
     assert result == project_archive(
         grant, pending.mission_id, pending.id, expected_receipt=receipt
     )
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA query_only=ON")
+        db.execute("BEGIN")
+        live = project_mission(
+            db, "live", pending.mission_id, pending.id, expected_receipt=receipt
+        )
+    archived_source = result["source"]
+    assert live == {
+        **result,
+        "source": {
+            **{k: v for k, v in archived_source.items() if k != "archive_id"},
+            "source_id": "live",
+        },
+    }
     assert result["source"]["receipt_sha256"] == receipt
     assert result["source"]["xml_sha256"] == original.receipt.xml_sha256
     assert result["source"]["read_plan"]["sha256"] == plan_sha
     if case == "legacy_populated":
         assert result["diagnostics"][0]["code"] == "data_after_completion"
+    if case == "partial":
+        assert result["observations"]["reason"] == "interrupted"
+    if case == "missing":
+        assert result["observations"]["reason"] == "historical_missing"
+    if case == "saturated":
+        assert result["observations"]["reason"] == "limit_exceeded"
     assert result["observations"]["availability"] == (
         "available" if case == "capture" else "unavailable"
     )

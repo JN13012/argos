@@ -5,7 +5,13 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SourceID = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")]
@@ -34,6 +40,13 @@ class ResultSource(BaseModel):
     wordlist_provenance: Literal["default", "targeted", "unspecified"] = "unspecified"
     reports: dict[SourceID, ResultReport] = Field(default_factory=dict)
     nmap_archive: ResultArchiveAccess | None = None
+    nmap_missions: frozenset[UUID] = frozenset()
+
+    @model_validator(mode="after")
+    def single_nmap_source_kind(self) -> "ResultSource":
+        if self.nmap_archive is not None and self.nmap_missions:
+            raise ValueError("Nmap archive and mission access are mutually exclusive")
+        return self
 
     @field_validator("database")
     @classmethod

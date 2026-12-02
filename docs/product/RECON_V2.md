@@ -768,8 +768,10 @@ mesure les coûts séparément pour les chemins de consultation et
 l’adaptation historique et est validée fonctionnellement.
 Le lot [.1.8.2](NMAP_UNIFIED_READER_READINESS.md) consigne l’arbitrage à
 garanties équivalentes, l’écart de mesure à froid et les préconditions
-de migration. Il est soumis à validation. Le runtime reste sur la
-voie historique. La [séquence jusqu’à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
+de migration. Il est validé hors ligne. La [parité .1.9](NMAP_CONSULTATION_PARITY.md)
+raccorde la consultation de mission et d’archive au lecteur commun. Le
+bilan de qualification synthétique est soumis à validation. Le runtime
+reste sur la voie historique. La [séquence jusqu’à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
 prévoit un lecteur XML et un modèle canonique uniques en production,
 puis qualifie les vues, le cycle de vie, le XML/NSE passif, l’usage
 Mapping et les mesures avant la revue de clôture.
