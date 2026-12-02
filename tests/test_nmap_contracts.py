@@ -31,12 +31,13 @@ from argos.backend.attack.pentest.nmap_projection import project_legacy
 from argos.backend.attack.pentest.nmap_reader import read_nmap
 from argos.backend.attack.pentest.nmap_runner import NmapRunner
 from argos.backend.attack.pentest.planner import ScanPlan
+from argos.backend.core.isolated_worker import WorkerResult
+from argos.backend.core.network_policy import NetworkPolicy
 from argos.backend.core.scope import TargetScope
 from benchmarks.recon_v2.nmap_archive import nse_workload, prepare_archive
 from benchmarks.recon_v2.nmap_extended import _verify_baseline
 
-from test_execution_manager import approved, wait_state
-from test_execution_manager import capture_reader as capture_reader
+from test_execution_manager import approved, synthetic_nmap_worker, wait_state
 from test_nmap_runner import active_lab
 
 CONTRACTS = Path(__file__).parent / "fixtures" / "nmap_qualification" / "contracts"
@@ -44,7 +45,7 @@ DIVERGENCES = json.loads((CONTRACTS / "divergences.json").read_text())
 CONSUMERS = json.loads((CONTRACTS / "consumers.json").read_text())
 TARGET = DIVERGENCES["target"]
 PLAN = ReadPlan(TARGET, TARGET, tuple(DIVERGENCES["tcp_ports"]))
-PREVIOUS_READER = "fdbe0b78d613a22a50c17cfa1ef20d5268f57bfb"
+PREVIOUS_READER = "4b2c4dfd176b569e62483a835052657d14edb7a4"
 
 
 @pytest.fixture(scope="module")
@@ -111,13 +112,16 @@ with (
 """
 
 
+@pytest.mark.parametrize("isolated", [False, True], ids=["local", "isolated"])
 @pytest.mark.parametrize("name", DIVERGENCES["cases"])
 def test_canonical_verdict_persists_and_previous_reader_reopens(
-    tmp_path, monkeypatch, capture_reader, previous_reader_checkout, name
+    tmp_path, monkeypatch, previous_reader_checkout, name, isolated
 ):
     case = DIVERGENCES["cases"][name]
     target = "127.0.0.1"
-    xml = pinned_xml(case).replace(TARGET.encode(), target.encode())
+    effective = NetworkPolicy(target, PLAN.tcp_ports).connect_ip if isolated else target
+    xml = pinned_xml(case).replace(TARGET.encode(), effective.encode())
+    raw_stderr = b"synthetic diagnostic"
     canonical = case["canonical"]
     complete = canonical["document_state"] == "complete"
     terminal = JobState.COMPLETED if complete else JobState.FAILED
@@ -129,7 +133,7 @@ def test_canonical_verdict_persists_and_previous_reader_reopens(
 
         def __init__(self, _args, *, stdout, stderr, **_kwargs):
             stdout.write(xml)
-            stderr.write(b"synthetic diagnostic")
+            stderr.write(raw_stderr)
 
         def poll(self):
             return self.returncode
@@ -137,17 +141,25 @@ def test_canonical_verdict_persists_and_previous_reader_reopens(
         def wait(self, timeout=None):
             return self.returncode
 
-    with capture_reader(True), monkeypatch.context() as process:
+    with monkeypatch.context() as process:
         process.setattr(
             "argos.backend.attack.pentest.execution_manager.subprocess.Popen", Process
         )
-        with ExecutionManager(runner, local_processes=True) as manager:
+        worker = None
+        if isolated:
+            worker, _ = synthetic_nmap_worker(
+                process, WorkerResult("completed", 0, xml, raw_stderr)
+            )
+        with ExecutionManager(
+            runner, local_processes=not isolated, network_worker=worker
+        ) as manager:
             job = manager.submit(mission, target, plan)
             snapshot = wait_state(manager, job, terminal)
             proof = manager.verified_evidence(job)
     assert proof is not None and proof.record.capture is not None
     assert proof.record.stdout_xml == xml
-    assert proof.record.stderr == b"synthetic diagnostic"
+    assert proof.record.stderr == raw_stderr
+    assert proof.record.arguments[-1] == effective
     assert proof.record.capture.parser_revision == nmap_model.READER_VERSION
     observation = proof.record.observation
     if complete:
@@ -469,13 +481,11 @@ def test_direct_capture_migration(tmp_path, monkeypatch, signed, name):
         xml = (CONTRACTS.parent / "complete.xml").read_bytes()
         xml = xml.replace(b"192.0.2.15", logical.encode())
         ports = (22, 80, 443)
-        legacy = {"ports": [[443, "open"], [22, "closed"], [80, "closed"]]}
-        canonical = legacy
+        canonical = {"ports": [[443, "open"], [22, "closed"], [80, "closed"]]}
     else:
         case = DIVERGENCES["cases"][name]
         xml = pinned_xml(case).replace(TARGET.encode(), logical.encode())
         ports = PLAN.tcp_ports
-        legacy = case["legacy_at_base"]
         expected = case["canonical"]
         canonical = (
             {"ports": [row[:2] for row in expected["rows"]]}
@@ -509,26 +519,16 @@ def test_direct_capture_migration(tmp_path, monkeypatch, signed, name):
         assert arguments[-1] == logical and options["shell"] is False
         return CompletedProcess(arguments, 0, stdout=xml, stderr=b"")
 
-    def check(expected):
-        if "error" in expected:
-            with pytest.raises(NmapParseError) as error:
-                capture()
-            if expected["error"] is not None:
-                assert str(error.value) == expected["error"]
-        else:
-            observation = capture().observation
-            assert observation.target == logical
-            assert [[row.port, row.state] for row in observation.ports] == (
-                expected["ports"]
-            )
-
-    def adapter(data, target, requested):
-        return project_legacy(read_nmap(data, ReadPlan(target, target, requested)))[0]
-
     monkeypatch.setattr(f"{prefix}.subprocess.run", fake_run)
-    check(legacy)
-    monkeypatch.setattr(f"{prefix}.parse_nmap_xml", adapter)
-    check(canonical)
+    if "error" in canonical:
+        with pytest.raises(NmapParseError):
+            capture()
+    else:
+        observation = capture().observation
+        assert observation.target == logical
+        assert [[row.port, row.state] for row in observation.ports] == canonical[
+            "ports"
+        ]
 
 
 def test_dtd_default_never_accepts_another_address():

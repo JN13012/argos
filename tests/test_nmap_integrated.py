@@ -104,7 +104,7 @@ def test_integrated_nmap_capture_and_mapping(
         db, verifier, web_id, mission_id = missions(source_root, url)
         trace(JobStore, "advance", "job_store_transitions")
         trace(JobStore, "read_verified", "verified_receipt_reads")
-        trace(execution_manager, "parse_nmap_capture", "capture_normalization")
+        trace(execution_manager, "read_nmap", "capture_normalization")
         trace(application_network, "read_nmap", "mapping_normalization")
         trace(nmap_extended, "read_nmap", "consultation_normalization")
 

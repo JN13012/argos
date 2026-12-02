@@ -3,8 +3,10 @@
 **Architecture et stratégie de migration validées en M4.3d.1.7.**
 Les consultations d’archive et de mission M4.3d.1.9 utilisent l’arbre
 borné et le modèle canonique, sous les droits de leur voie.
-La qualification du candidat et le passage des voies restantes sont
-traités séparément. Le parseur historique reste utilisé par le runtime.
+Les trois voies de capture utilisent le lecteur canonique en
+M4.3d.1.13. La réouverture des reçus synthétiques par la version
+précédente a été vérifiée. Le corps historique est conservé comme
+témoin jusqu’à validation de Quick sur la version basculée.
 [Arbitrage de performance et préparation de migration .1.8.2](../../product/NMAP_UNIFIED_READER_READINESS.md) ·
 [Consolidation et portes restantes .1.13](../../product/NMAP_FINAL_CONSOLIDATION.md) ·
 [Qualification intégrée et retour arrière synthétique .1.12](../../product/NMAP_INTEGRATED_QUALIFICATION.md) ·

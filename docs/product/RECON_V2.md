@@ -779,8 +779,9 @@ est validée fonctionnellement sur son périmètre synthétique. Le
 son périmètre synthétique avec réserves opérationnelles. Le
 [bilan final .1.13](NMAP_FINAL_CONSOLIDATION.md) contient le diagnostic
 hôte, le rejeu des résumés NSE et la parité du reçu natif Quick
-avec la lecture canonique. Le runtime de capture reste sur la voie
-historique jusqu’à la bascule et la vérification du retour arrière. Le passage à
+avec la lecture canonique. Les trois voies de capture ont basculé
+sur ce lecteur et les reçus synthétiques se rouvrent sous `4b2c4df`.
+Quick post-bascule reste requis avant le retrait du corps historique. Le passage à
 M4.3d.2 — Gobuster reste soumis à validation.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures

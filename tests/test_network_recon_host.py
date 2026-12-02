@@ -15,6 +15,7 @@ from uuid import UUID
 import pytest
 from argos.backend.attack.pentest.evidence_store import EvidenceIntegrityError
 from argos.backend.attack.pentest.job_store import JobStore
+from argos.backend.attack.pentest.nmap_model import READER_VERSION
 from argos.backend.attack.recon.network import network_report, run_network
 from argos.backend.attack.recon.store import ReconStore
 from argos.backend.core.approvals import ApprovalVerifier, issue_offline_approval
@@ -222,6 +223,20 @@ def test_real_network_profiles_inventory(tmp_path, profile, count, targets):
                     len(jobs.list_for_mission(mid))
                     == value["coverage"]["completed_jobs"]
                 )
+                if profile == "quick":
+                    [stage] = value["stages"]
+                    _, proof = jobs.read_verified(UUID(stage["job_id"]))
+                    assert proof is not None and proof.record.capture is not None
+                    assert proof.record.capture.parser_revision == READER_VERSION
+                    assert proof.receipt.record_sha256 == stage["evidence_sha256"]
+                    print(
+                        json.dumps(
+                            {
+                                "receipt_sha256": proof.receipt.record_sha256,
+                                "parser_revision": proof.record.capture.parser_revision,
+                            }
+                        )
+                    )
             print(
                 json.dumps(
                     dict(
