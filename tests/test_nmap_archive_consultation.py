@@ -248,9 +248,9 @@ async def test_mission_and_archive_api_share_redacted_interpretation(
     read = nmap_extended.read_nmap
     decoded = []
 
-    def count_read(xml, plan):
-        decoded.append(xml)
-        return read(xml, plan)
+    def count_read(xml, plan, *, materialize_annotations):
+        decoded.append((xml, materialize_annotations))
+        return read(xml, plan, materialize_annotations=materialize_annotations)
 
     monkeypatch.setattr(nmap_extended, "read_nmap", count_read)
     live_path = f"/api/v1/results/live/missions/{mission_id}"
@@ -273,6 +273,7 @@ async def test_mission_and_archive_api_share_redacted_interpretation(
         assert live.status_code == archived.status_code == 200
         assert live.headers["cache-control"] == "no-store"
         assert len(decoded) == 2 and decoded[0] == decoded[1]
+        assert decoded[0][1] is False
         previous = archived.json()
         origin = {k: v for k, v in previous["source"].items() if k != "archive_id"}
         assert live.json() == {

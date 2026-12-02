@@ -775,12 +775,12 @@ est validée fonctionnellement sur son périmètre synthétique. La
 annexes privées au lecteur canonique. Elle est validée sur son
 périmètre de lecture. La [cartographie Nmap .1.11](NMAP_APPLICATION_MAPPING.md)
 est validée fonctionnellement sur son périmètre synthétique. Le
-[bilan intégré .1.12](NMAP_INTEGRATED_QUALIFICATION.md) consigne les parcours
-synthétiques, les mesures et les portes encore ouvertes. Le runtime reste
-sur la voie historique. La [séquence jusqu’à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
-prévoit un lecteur XML et un modèle canonique uniques en production,
-puis qualifie les vues, le cycle de vie, le XML/NSE passif, l’usage
-Mapping et les mesures avant la revue de clôture.
+[bilan intégré .1.12](NMAP_INTEGRATED_QUALIFICATION.md) est validé sur
+son périmètre synthétique avec réserves opérationnelles. Le
+[bilan final .1.13](NMAP_FINAL_CONSOLIDATION.md) contient le diagnostic
+hôte, le rejeu des résumés NSE et les préconditions de retrait.
+Le runtime de capture reste sur la voie historique. Le passage à
+M4.3d.2 — Gobuster reste soumis à validation.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,

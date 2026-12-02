@@ -19,7 +19,6 @@ from argos.backend.attack.pentest.evidence_store import (
     EvidenceIntegrityError,
     EvidenceStore,
 )
-from argos.backend.attack.pentest.nmap_consultation import public_receipt_summary
 from argos.backend.attack.pentest.nmap_extended import project_archive, project_mission
 from argos.backend.attack.web.frontier import Frontier
 from argos.backend.attack.web.receipts import WebIntegrityError, digest
@@ -476,7 +475,11 @@ def results_router(settings: Settings):
                     access.missions,
                 )
                 projection = project_archive(
-                    grant, mission_id, job_id, expected_receipt=receipt_sha256
+                    grant,
+                    mission_id,
+                    job_id,
+                    expected_receipt=receipt_sha256,
+                    summary=True,
                 )
             else:
                 with database(source) as web:
@@ -495,6 +498,7 @@ def results_router(settings: Settings):
                         mission_id,
                         job_id,
                         expected_receipt=receipt_sha256,
+                        summary=True,
                     )
         except PermissionError:
             raise HTTPException(404, missing) from None
@@ -502,6 +506,6 @@ def results_router(settings: Settings):
             raise HTTPException(409, "Stored evidence verification failed") from None
         except (sqlite3.Error, ValueError, KeyError, TypeError, OSError):
             raise HTTPException(503, "Result source unavailable") from None
-        return public_receipt_summary(projection)
+        return projection
 
     return router

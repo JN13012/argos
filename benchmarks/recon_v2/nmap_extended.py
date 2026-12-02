@@ -3,6 +3,7 @@
 import argparse
 import gc
 import hashlib
+import inspect
 import json
 import math
 import multiprocessing
@@ -28,6 +29,7 @@ _MODES = ("cold", "warm")
 _TARGET = "192.0.2.15"
 _BASE = "60dcd27daa2fc12ab3d5c07b87e31b0a75bd62ba"
 _EQUIVALENT = "e00dc124508b89d16559d6f8165e78c06ea1c48e"
+_PREVIOUS = "aeb6e82bf02a8400e32562d9b29df869423b46fd"
 _ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -135,6 +137,7 @@ def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) 
     if canonical:
         from argos.backend.attack.pentest.nmap_projection import project_legacy
         from argos.backend.attack.pentest.nmap_reader import read_nmap
+    supports_summary = "summary" in inspect.signature(project_archive).parameters
 
     def read(view, xml, ports, plan, grant, mission, job, receipt) -> bytes:
         if view == "verify":
@@ -155,6 +158,10 @@ def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) 
 
         if view == "extended":
             projection = project_fixture(xml, plan=plan)
+        elif view == "summary" and supports_summary:
+            projection = project_archive(
+                grant, mission, job, expected_receipt=receipt, summary=True
+            )
         else:
             projection = project_archive(grant, mission, job, expected_receipt=receipt)
             if view == "summary":
@@ -306,6 +313,7 @@ def _comparison(
     views: tuple[str, ...],
     modes: tuple[str, ...],
     equivalent: Path | None,
+    previous: Path | None,
     populated_archive: bool,
 ) -> dict:
     invocation = [
@@ -315,13 +323,12 @@ def _comparison(
         "benchmarks.recon_v2.nmap_extended",
         "--worker",
     ]
-    sources = {"baseline": [str(baseline)], "candidate": ["--canonical"]}
+    sources = {"baseline": [str(baseline)]}
     if equivalent is not None:
-        sources = {
-            "baseline": [str(baseline)],
-            "equivalent": [str(equivalent), "--canonical"],
-            "candidate": ["--canonical"],
-        }
+        sources["equivalent"] = [str(equivalent), "--canonical"]
+    if previous is not None:
+        sources["previous"] = [str(previous), "--canonical"]
+    sources["candidate"] = ["--canonical"]
     archive_option = ["--populated-archive"] if populated_archive else []
     workers = {
         name: subprocess.Popen(
@@ -338,6 +345,7 @@ def _comparison(
         "system": platform.platform(),
         "baseline": _BASE,
         "equivalent": _EQUIVALENT if equivalent is not None else None,
+        "previous": _PREVIOUS if previous is not None else None,
         "populated_archive": populated_archive,
         "repeats": repeats,
         "cases": {},
@@ -366,7 +374,10 @@ def _comparison(
                         for row in rows
                     }
                     comparable = len(signatures) == 1
-                    if case == "nse_heavy":
+                    if (
+                        case == "nse_heavy"
+                        and view.removeprefix("concurrent_") != "summary"
+                    ):
                         # Annex coverage changed after the pinned comparators.
                         assert len({signature[:2] for signature in signatures}) == 1
                         assert all(
@@ -436,6 +447,7 @@ def main() -> None:
     parser.add_argument(
         "--equivalent", type=Path, help=f"Source snapshot at {_EQUIVALENT}"
     )
+    parser.add_argument("--previous", type=Path, help=f"Source snapshot at {_PREVIOUS}")
     parser.add_argument("--populated-archive", action="store_true")
     parser.add_argument("--canonical", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--repeats", type=int, default=60)
@@ -460,6 +472,9 @@ def main() -> None:
     equivalent = args.equivalent.resolve() if args.equivalent is not None else None
     if equivalent is not None:
         _verify_baseline(equivalent, _EQUIVALENT)
+    previous = args.previous.resolve() if args.previous is not None else None
+    if previous is not None:
+        _verify_baseline(previous, _PREVIOUS)
     result = _comparison(
         baseline,
         args.repeats,
@@ -467,6 +482,7 @@ def main() -> None:
         tuple(args.view or _VIEWS),
         tuple(args.mode or _MODES),
         equivalent,
+        previous,
         args.populated_archive,
     )
     print(json.dumps(result, separators=(",", ":"), sort_keys=True))

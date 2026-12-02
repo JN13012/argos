@@ -6,6 +6,7 @@ from pathlib import Path
 from subprocess import CompletedProcess
 
 import pytest
+from argos.backend.attack.pentest import nmap_extended, nmap_model
 from argos.backend.attack.pentest.models import ScanObservation
 from argos.backend.attack.pentest.nmap_consultation import public_receipt_summary
 from argos.backend.attack.pentest.nmap_extended import (
@@ -188,9 +189,10 @@ def test_nse_corpus_preserves_scopes_order_duplicates_and_lexical_values():
 
 @pytest.mark.parametrize("script_count", [128, 129])
 def test_nse_heavy_benchmark_workload_keeps_core_and_bounds_annotations(
-    tmp_path, script_count
+    tmp_path, monkeypatch, script_count
 ):
     xml, ports = nse_workload(script_count)
+    xml = xml.replace(b"<nmaprun>", b'<nmaprun scanner="PRIVATE_SCANNER">', 1)
     target = "192.0.2.15"
     path, grant, mission, job, receipt = prepare_archive(
         tmp_path, "nse", xml, ports, ScanObservation(target, ())
@@ -206,6 +208,23 @@ def test_nse_heavy_benchmark_workload_keeps_core_and_bounds_annotations(
     assert len(projection_bytes(projection)) <= 1024 * 1024
     wire = projection_bytes(public_receipt_summary(projection))
     assert b"PRIVATE_NSE_FIXTURE" not in wire and b'"nse"' not in wire
+    with monkeypatch.context() as public:
+
+        def unexpected(*_args, **_kwargs):
+            pytest.fail("Public consultation materialized a private annotation")
+
+        for constructor in ("NSEScript", "NSEElement", "NSETable", "ReportedXML"):
+            public.setattr(nmap_model, constructor, unexpected)
+        public.setattr(nmap_extended, "nse_script", unexpected)
+        public.setattr(nmap_extended, "reported_xml", unexpected)
+        assert (
+            projection_bytes(
+                project_archive(
+                    grant, mission, job, expected_receipt=receipt, summary=True
+                )
+            )
+            == wire
+        )
     assert path.read_bytes() == before
     if script_count == 129:
         assert projection["nse"] == {
@@ -228,6 +247,53 @@ def test_nse_heavy_benchmark_workload_keeps_core_and_bounds_annotations(
             == [("duplicate", "x" * 448)] * 8
             for item in occurrences
         )
+
+
+@pytest.mark.parametrize("offset", [-1, 0])
+def test_summary_preserves_core_budget_boundary_with_private_diagnostics(
+    tmp_path, monkeypatch, offset
+):
+    xml, ports = nse_workload(129)
+    path, grant, mission, job, receipt = prepare_archive(
+        tmp_path, "limit", xml, ports, ScanObservation("192.0.2.15", ())
+    )
+    before = path.read_bytes()
+    full = project_archive(grant, mission, job, expected_receipt=receipt)
+    core = {key: value for key, value in full.items() if key != "nse"}
+    size = len(projection_bytes(core))
+    monkeypatch.setattr(nmap_extended, "MAX_PROJECTION", size + offset)
+    private = project_archive(grant, mission, job, expected_receipt=receipt)
+    public = project_archive(
+        grant, mission, job, expected_receipt=receipt, summary=True
+    )
+    assert public == public_receipt_summary(private)
+    if offset < 0:
+        assert public["diagnostics"] == [
+            {
+                "code": "projection_bytes",
+                "section": "document",
+                "limit": size + offset,
+                "observed": size,
+            }
+        ]
+    else:
+        assert public["observations"]["availability"] == "available"
+    assert path.read_bytes() == before
+
+
+def test_summary_keeps_xml_limits_in_private_subtrees(tmp_path):
+    xml, ports = nse_workload(1)
+    xml = xml.replace(b"x" * 448, b"x" * 4097, 1)
+    _, grant, mission, job, receipt = prepare_archive(
+        tmp_path, "field", xml, ports, ScanObservation("192.0.2.15", ())
+    )
+    private = project_archive(grant, mission, job, expected_receipt=receipt)
+    public = project_archive(
+        grant, mission, job, expected_receipt=receipt, summary=True
+    )
+    assert public == public_receipt_summary(private)
+    assert public["observations"]["reason"] == "limit_exceeded"
+    assert [row["code"] for row in public["diagnostics"]] == ["field_bytes"]
 
 
 @pytest.mark.parametrize(

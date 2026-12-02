@@ -1,6 +1,8 @@
 # M4.3d.1.12 — Qualification intégrée Nmap
 
-**Bilan soumis à validation.** La chaîne synthétique et la compatibilité des
+**Validé fonctionnellement sur périmètre synthétique, avec réserves
+opérationnelles.** La [consolidation .1.13](NMAP_FINAL_CONSOLIDATION.md)
+consigne le diagnostic de l’environnement et le rejeu du résumé NSE. La chaîne synthétique et la compatibilité des
 trois voies de capture sont exercées. La qualification native sur hôte,
 le passage des portes de performance applicables et le retrait du parseur
 historique restent des décisions distinctes.
