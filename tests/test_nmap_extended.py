@@ -290,6 +290,27 @@ def test_limits_and_external_references(xml, code):
     assert result["observations"]["availability"] == "unavailable"
 
 
+@pytest.mark.parametrize(
+    ("tail", "code"),
+    [
+        (b"<verbose/>", "data_after_completion"),
+        (b"<other>" + "é".encode() * 2049 + b"</other>", "field_bytes"),
+        (
+            b'<other><xi:include xmlns:xi="http://www.w3.org/2001/XInclude"/></other>',
+            "forbidden_xinclude",
+        ),
+    ],
+)
+def test_pruned_sections_keep_structure_and_completion_checks(tail, code):
+    xml = (
+        b"<nmaprun><ignored/><another/>"
+        b'<runstats><finished exit="success"/></runstats>' + tail + b"</nmaprun>"
+    )
+    result = project_fixture(xml)
+    assert result["diagnostics"][0]["code"] == code
+    assert result["observations"]["availability"] == "unavailable"
+
+
 def test_boundary_values_and_inert_stylesheet():
     xml = document(b"<x>" * 31 + b"x" * 4096 + b"</x>" * 31)
     assert project_fixture(xml)["capture"]["document_state"] == "complete"

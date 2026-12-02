@@ -1,13 +1,14 @@
 # M4.3d.1.8 — Lecteur XML Nmap canonique
 
-**Implémentation en lecture seule et qualification hors ligne, soumises à
-validation.** La CI de `6829c6878bee6d8231b4fbae748d47dc6bf03579` est
+**Implémentation validée fonctionnellement sur son périmètre hors ligne.** La CI de `6829c6878bee6d8231b4fbae748d47dc6bf03579` est
 verte sur Python 3.12, Python 3.14 et frontend/navigateur. La référence
 de mesure est `60dcd27daa2fc12ab3d5c07b87e31b0a75bd62ba`, conformément
 aux critères validés en .1.7.
 [CI de départ](https://github.com/JN13012/argos/actions/runs/46804268458) ·
 [Contrats et oracles](NMAP_QUALIFICATION_CONTRACTS.md) ·
 [ADR 0009](../architecture/adr/0009-nmap-reader.md)
+
+[Consolidation des performances M4.3d.1.8.1](NMAP_UNIFIED_READER_PERFORMANCE.md)
 
 ## Architecture obtenue
 

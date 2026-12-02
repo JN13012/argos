@@ -762,8 +762,10 @@ sur le plan architectural. Les
 les six écarts, les seuils de passage et les critères de retrait du
 code historique. Ils sont validés. Le
 [lecteur canonique de consultation M4.3d.1.8](NMAP_UNIFIED_READER.md)
-et son bilan de qualification sont soumis à validation. Le runtime
-reste sur la voie historique. La [séquence jusqu’à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
+est validé fonctionnellement hors ligne. La
+[consolidation des performances M4.3d.1.8.1](NMAP_UNIFIED_READER_PERFORMANCE.md)
+mesure les coûts séparément pour les chemins de consultation et
+l’adaptation historique. Le runtime reste sur la voie historique. La [séquence jusqu’à .1.13](NMAP_COVERAGE_REVIEW.md#séquence-proposée-et-décisions-de-passage)
 prévoit un lecteur XML et un modèle canonique uniques en production,
 puis qualifie les vues, le cycle de vie, le XML/NSE passif, l’usage
 Mapping et les mesures avant la revue de clôture.

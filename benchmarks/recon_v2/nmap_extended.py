@@ -23,6 +23,7 @@ _VIEWS = ("legacy", "extended", "verify", "full", "summary")
 _MODES = ("cold", "warm")
 _TARGET = "192.0.2.15"
 _BASE = "60dcd27daa2fc12ab3d5c07b87e31b0a75bd62ba"
+_EQUIVALENT = "e00dc124508b89d16559d6f8165e78c06ea1c48e"
 _ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -57,7 +58,7 @@ def _child(read, warm, connection) -> None:
         connection.send(_sample(read, warm))
 
 
-def _worker(checkout: Path | None) -> None:
+def _worker(checkout: Path | None, *, canonical: bool, populated_archive: bool) -> None:
     # Each worker loads one implementation, with the same benchmark harness.
     if checkout is not None:
         sys.path.insert(0, str(checkout))
@@ -80,7 +81,7 @@ def _worker(checkout: Path | None) -> None:
 
     from .nmap_archive import archive_inputs, prepare_archive, verify_receipt
 
-    if checkout is None:
+    if canonical:
         from argos.backend.attack.pentest.nmap_projection import project_legacy
         from argos.backend.attack.pentest.nmap_reader import read_nmap
 
@@ -89,7 +90,7 @@ def _worker(checkout: Path | None) -> None:
             return verify_receipt(grant, mission, job, receipt)
         if view == "legacy":
             try:
-                if checkout is None:
+                if canonical:
                     data = project_legacy(read_nmap(xml, plan))
                 else:
                     data = parse_nmap_capture(xml, _TARGET, ports)
@@ -115,6 +116,14 @@ def _worker(checkout: Path | None) -> None:
         raw.read_bytes().replace(b"192.0.2.1", _TARGET.encode()),
         (80,),
     )
+
+    def observation(case: str, xml: bytes, ports: tuple[int, ...]):
+        if case == "cut_after_host":
+            return None
+        if populated_archive:
+            return parse_nmap_capture(xml, _TARGET, ports)[0]
+        return ScanObservation(_TARGET, ())
+
     context = multiprocessing.get_context("fork")
     with tempfile.TemporaryDirectory(prefix="argos-nmap-pair-") as scratch:
         path = Path(scratch)
@@ -124,7 +133,7 @@ def _worker(checkout: Path | None) -> None:
                 key,
                 xml,
                 ports,
-                None if key == "cut_after_host" else ScanObservation(_TARGET, ()),
+                observation(key, xml, ports),
             )
             for key, (xml, ports) in inputs.items()
         }
@@ -190,9 +199,9 @@ def _gates(view: str, baseline: dict, candidate: dict) -> list[str]:
     ]
 
 
-def _verify_baseline(checkout: Path) -> None:
+def _verify_baseline(checkout: Path, revision: str) -> None:
     entries = subprocess.check_output(
-        ["git", "ls-tree", "-rz", _BASE, "--", "argos"], cwd=_ROOT
+        ["git", "ls-tree", "-rz", revision, "--", "argos"], cwd=_ROOT
     )
     for entry in entries.split(b"\0"):
         if not entry:
@@ -218,6 +227,8 @@ def _comparison(
     labels: tuple[str, ...],
     views: tuple[str, ...],
     modes: tuple[str, ...],
+    equivalent: Path | None,
+    populated_archive: bool,
 ) -> dict:
     invocation = [
         sys.executable,
@@ -226,20 +237,30 @@ def _comparison(
         "benchmarks.recon_v2.nmap_extended",
         "--worker",
     ]
+    sources = {"baseline": [str(baseline)], "candidate": ["--canonical"]}
+    if equivalent is not None:
+        sources = {
+            "baseline": [str(baseline)],
+            "equivalent": [str(equivalent), "--canonical"],
+            "candidate": ["--canonical"],
+        }
+    archive_option = ["--populated-archive"] if populated_archive else []
     workers = {
         name: subprocess.Popen(
-            invocation + ([str(baseline)] if name == "baseline" else []),
+            invocation + options + archive_option,
             cwd=_ROOT,
             text=True,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
         )
-        for name in ("baseline", "candidate")
+        for name, options in sources.items()
     }
     result: dict[str, Any] = {
         "python": platform.python_version(),
         "system": platform.platform(),
         "baseline": _BASE,
+        "equivalent": _EQUIVALENT if equivalent is not None else None,
+        "populated_archive": populated_archive,
         "repeats": repeats,
         "cases": {},
     }
@@ -272,20 +293,31 @@ def _comparison(
                         )
                     stats = {key: _stats(rows) for key, rows in samples.items()}
                     gates = _gates(view, stats["baseline"], stats["candidate"])
+                    equivalent_gates = (
+                        _gates(view, stats["equivalent"], stats["candidate"])
+                        if equivalent is not None
+                        else None
+                    )
+                    absolute_gates = []
                     ceiling = {"32_ports": 4_000_000, "element_limit": 175_000_000}.get(
                         case
                     )
                     if ceiling and view in {"full", "summary"} and mode == "warm":
                         if stats["candidate"]["wall_ns"]["p95"] > ceiling:
-                            gates.append("absolute.wall_ns.p95")
+                            absolute_gates.append("absolute.wall_ns.p95")
                     sizes = {
                         key: rows[0]["output_bytes"] for key, rows in samples.items()
                     }
                     if view != "verify" and sizes["candidate"] > 1024 * 1024:
-                        gates.append("output_bytes")
+                        absolute_gates.append("output_bytes")
                     result["cases"][f"{case}/{view}/{mode}"] = {
                         **stats,
-                        "failed_gates": gates,
+                        "failed_gates": gates + absolute_gates,
+                        "failed_equivalent_gates": (
+                            equivalent_gates + absolute_gates
+                            if equivalent_gates is not None
+                            else None
+                        ),
                         "output_bytes": sizes,
                         "samples": samples,
                     }
@@ -304,6 +336,11 @@ def _comparison(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, help=f"Source snapshot at {_BASE}")
+    parser.add_argument(
+        "--equivalent", type=Path, help=f"Source snapshot at {_EQUIVALENT}"
+    )
+    parser.add_argument("--populated-archive", action="store_true")
+    parser.add_argument("--canonical", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--repeats", type=int, default=60)
     parser.add_argument("--case", choices=_CASES, action="append")
     parser.add_argument("--view", choices=_VIEWS, action="append")
@@ -313,18 +350,27 @@ def main() -> None:
     if sys.platform != "linux" or not 1 <= args.repeats <= 100:
         parser.error("Linux and 1 to 100 pairs are required")
     if args.worker is not None:
-        _worker(None if args.worker == Path() else args.worker)
+        _worker(
+            None if args.worker == Path() else args.worker,
+            canonical=args.canonical,
+            populated_archive=args.populated_archive,
+        )
         return
     if args.baseline is None or not (args.baseline / "argos").is_dir():
         parser.error("Provide the pinned baseline source snapshot with --baseline")
     baseline = args.baseline.resolve()
-    _verify_baseline(baseline)
+    _verify_baseline(baseline, _BASE)
+    equivalent = args.equivalent.resolve() if args.equivalent is not None else None
+    if equivalent is not None:
+        _verify_baseline(equivalent, _EQUIVALENT)
     result = _comparison(
         baseline,
         args.repeats,
         tuple(args.case or _CASES),
         tuple(args.view or _VIEWS),
         tuple(args.mode or _MODES),
+        equivalent,
+        args.populated_archive,
     )
     print(json.dumps(result, separators=(",", ":"), sort_keys=True))
 
