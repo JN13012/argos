@@ -1,6 +1,6 @@
 # M4.3d.1.9 — Parité de consultation Nmap entre missions et archives
 
-**Qualification sur fixtures et reçus synthétiques soumise à validation.**
+**Qualification fonctionnelle validée sur son périmètre synthétique.**
 M4.3d.1.8.2 est validé hors ligne et ses seuils approuvés sont satisfaits.
 Le commit de départ `48bc21973fb3f78ddf5734c3937065476e9ab691` passe
 les jobs Python 3.12, Python 3.14 et frontend/navigateur.

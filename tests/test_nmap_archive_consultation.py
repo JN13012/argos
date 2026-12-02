@@ -60,7 +60,7 @@ def receipt_archive(tmp_path):
         .replace(
             b'conf="10"/>',
             b'conf="10"><cpe>cpe:/a:example:PRIVATE_CPE</cpe></service>'
-            b'<script id="private-script" output="PRIVATE_NSE"/>',
+            b'<script id="private-script" output="PRIVATE_NSE"><unknown/></script>',
         )
     )
     plan = ScanPlan(evidence.phase, (22, 80, 443), False, "Synthetic")
@@ -108,7 +108,13 @@ def test_cli_round_trip_and_lifecycle_parity(receipt_archive, capsys):
     assert host["names"][0]["name"]["value"] == "PRIVATE_NAME.invalid"
     service = host["ports"]["explicit"][0]["service"]["value"]
     assert service["cpes"][0]["value"] == "cpe:/a:example:PRIVATE_CPE"
-    assert "PRIVATE_NSE" not in json.dumps(projection)
+    [script] = projection["nse"]["value"]
+    assert script["scope"] == "port"
+    assert script["id"]["value"] == "private-script"
+    assert script["output"]["value"] == "PRIVATE_NSE"
+    assert projection["diagnostics"] == [
+        {"code": "nse_structure_unsupported", "section": "nse"}
+    ]
     [first, second] = host["ports"]["attributed"]
     assert [row["port"]["number"] for row in (first, second)] == [22, 80]
     assert first["state"]["provenance"]["kind"] == "aggregate_inferred"
@@ -182,6 +188,9 @@ async def test_opt_in_api_archive_is_redacted_and_scoped(receipt_archive):
             "index": 0,
         }
         assert "PRIVATE_" not in result.text
+        assert "nse" not in view and "reported_xml" not in view
+        assert view["diagnostics"] == []
+        assert "private-script" not in result.text
         assert "192.0.2.15" not in result.text
         assert str(path) not in result.text
         for wrong in (
@@ -272,6 +281,7 @@ async def test_mission_and_archive_api_share_redacted_interpretation(
             "source": {**origin, "source_id": "live"},
         }
         assert "PRIVATE_" not in live.text
+        assert "private-script" not in live.text
         assert "192.0.2.15" not in live.text
         assert str(path) not in live.text
         for wrong in (

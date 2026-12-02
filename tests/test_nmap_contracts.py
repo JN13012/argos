@@ -5,7 +5,11 @@ import json
 from pathlib import Path
 
 import pytest
-from argos.backend.attack.pentest.nmap_extended import ReadPlan, project_fixture
+from argos.backend.attack.pentest.nmap_extended import (
+    ReadPlan,
+    _read_projection,
+    project_fixture,
+)
 from argos.backend.attack.pentest.nmap_model import Document
 from argos.backend.attack.pentest.nmap_parser import (
     NmapParseError,
@@ -73,7 +77,7 @@ def test_baseline_and_canonical_contract(name):
     canonical = read_nmap(xml, PLAN)
     assert isinstance(canonical, Document)
     assert canonical.schema_version == 1
-    assert observed["reader_version"] == 2
+    assert observed["reader_version"] == 3
     assert canonical.state == case["canonical"]["document_state"]
     assert [item.code for item in canonical.diagnostics] == case["canonical"][
         "diagnostics"
@@ -118,7 +122,7 @@ def test_cut_after_host_stays_diagnostic():
     ]
 
 
-def test_nse_corpus_keeps_raw_identity_and_current_projection_omits_text():
+def test_nse_corpus_preserves_scopes_order_duplicates_and_lexical_values():
     case = CONSUMERS["nse"]
     projection = project_fixture(pinned_xml(case), plan=PLAN)
     assert projection["raw_evidence"]["stdout"]["value"]["sha256"] == case["sha256"]
@@ -126,11 +130,48 @@ def test_nse_corpus_keeps_raw_identity_and_current_projection_omits_text():
     [host] = projection["observations"]["value"]
     [port] = host["ports"]["explicit"]
     assert (port["port"]["number"], port["state"]["value"]) == (80, "open")
-    serialized = json.dumps(projection)
-    for occurrence in case["canonical_occurrences"]:
-        assert occurrence["id"] not in serialized
-    assert "private & inert" not in serialized
-    assert "<inert>" not in serialized
+
+    def oracle_nodes(nodes):
+        return [
+            {
+                "table": item["key"].get("value"),
+                "children": oracle_nodes(item["children"]),
+            }
+            if item["kind"] == "table"
+            else {"key": item["key"].get("value"), "text": item["text"]}
+            for item in nodes
+        ]
+
+    outcome = []
+    for occurrence in projection["nse"]["value"]:
+        selector = occurrence["selector"]
+        row = {
+            "scope": occurrence["scope"],
+            "index": selector[-1]["index"],
+            "id": occurrence["id"]["value"],
+            "output": occurrence["output"]["value"],
+        }
+        assert selector[0] == {"section": "nmaprun", "index": 0}
+        assert selector[-1]["section"] == "script"
+        host_index = next(
+            (p["index"] for p in selector if p["section"] == "host"), None
+        )
+        if host_index is not None:
+            row["host"] = host_index
+        if occurrence["scope"] == "port":
+            assert [p["section"] for p in selector] == [
+                "nmaprun",
+                "host",
+                "ports",
+                "port",
+                "script",
+            ]
+            row["port"] = [occurrence["port"]["protocol"], occurrence["port"]["number"]]
+        if occurrence["children"]:
+            row["children"] = oracle_nodes(occurrence["children"])
+        outcome.append(row)
+    assert outcome == case["canonical_occurrences"]
+    assert "section_not_projected" not in {d["code"] for d in projection["diagnostics"]}
 
 
 @pytest.mark.parametrize(
@@ -154,3 +195,239 @@ def test_dtd_default_never_accepts_another_address():
     canonical = read_nmap(pinned_xml(case), plan)
     assert canonical.state == "rejected"
     assert canonical.diagnostics[0].code == "target_mismatch"
+
+
+def test_reported_xml_retains_only_selected_attributes_with_selectors():
+    xml = b"""<nmaprun scanner="nmap" args="PRIVATE_COMMAND">
+      <verbose level="1"/><debugging level="0"/>
+      <scaninfo scanflags="SYN"/>
+      <taskbegin task="Fixture task" time="010" extrainfo="PRIVATE_EXTRA"/>
+      <taskprogress task="Fixture task" time="12" percent="50" remaining="03" etc="15"/>
+      <taskend task="Fixture task" time="15"/>
+      <host starttime="010" endtime="15" comment="PRIVATE_COMMENT">
+        <status state="up" reason_ttl="64"/>
+        <address addr="192.0.2.1" addrtype="ipv4"/>
+        <ports><port protocol="tcp" portid="80">
+          <state state="open" reason_ttl="63" reason_ip="192.0.2.2"/>
+          <owner name="PRIVATE_OWNER"/>
+          <service name="example" proto="rpc" rpcnum="0001" lowver="1" highver="2"
+                   ostype="Example OS" devicetype="Example device"/>
+        </port></ports>
+        <os><portused state="open" proto="tcp" portid="80"/>
+            <osmatch name="Fixture OS" line="0042" accuracy="98"/>
+            <osfingerprint fingerprint="PRIVATE_FINGERPRINT"/></os>
+        <smurf responses="3"/><uptime seconds="100" lastboot="reported date"/>
+        <times srtt="10" rttvar="2" to="20"/>
+        <tcpsequence values="PRIVATE_SEQUENCE"/>
+      </host>
+      <runstats><finished exit="success" summary="PRIVATE_SUMMARY"/></runstats>
+      </nmaprun>"""
+    projection = project_fixture(xml, plan=PLAN)
+    items = projection["reported_xml"]["value"]
+    assert {item["selector"][-1]["section"]: item["attributes"] for item in items} == {
+        "nmaprun": {"scanner": "nmap"},
+        "verbose": {"level": "1"},
+        "debugging": {"level": "0"},
+        "scaninfo": {"scanflags": "SYN"},
+        "taskbegin": {"task": "Fixture task", "time": "010"},
+        "taskprogress": {"task": "Fixture task", "remaining": "03", "etc": "15"},
+        "taskend": {"task": "Fixture task", "time": "15"},
+        "host": {"starttime": "010", "endtime": "15"},
+        "status": {"reason_ttl": "64"},
+        "state": {"reason_ttl": "63", "reason_ip": "192.0.2.2"},
+        "service": {
+            "proto": "rpc",
+            "rpcnum": "0001",
+            "lowver": "1",
+            "highver": "2",
+            "ostype": "Example OS",
+            "devicetype": "Example device",
+        },
+        "portused": {"state": "open", "proto": "tcp", "portid": "80"},
+        "osmatch": {"line": "0042"},
+        "smurf": {"responses": "3"},
+        "uptime": {"seconds": "100", "lastboot": "reported date"},
+        "times": {"srtt": "10", "rttvar": "2", "to": "20"},
+    }
+    state = next(item for item in items if item["selector"][-1]["section"] == "state")
+    assert [pos["section"] for pos in state["selector"]] == [
+        "nmaprun",
+        "host",
+        "ports",
+        "port",
+        "state",
+    ]
+    assert {
+        d["section"]
+        for d in projection["diagnostics"]
+        if d["code"] == "xml_extension_not_projected"
+    } == {"owner", "osfingerprint", "tcpsequence"}
+    assert "PRIVATE_" not in json.dumps(projection)
+    assert projection["source"]["xml_sha256"] == hashlib.sha256(xml).hexdigest()
+
+
+def test_nse_missing_values_and_unsupported_structure_are_distinguished():
+    xml = b"""<nmaprun>
+      <prescript><script><unknown>PRIVATE_IGNORED</unknown>
+        <elem key="">  </elem><elem key="nested"><elem>PRIVATE_IGNORED</elem></elem>
+      </script></prescript>
+      <prescript><script id="" output=""/></prescript>
+      <runstats><finished exit="success"/></runstats></nmaprun>"""
+    result = project_fixture(xml)
+    first, second = result["nse"]["value"]
+    assert (
+        first["id"]
+        == first["output"]
+        == {"availability": "unavailable", "reason": "not_reported"}
+    )
+    assert first["children"] == [
+        {
+            "kind": "elem",
+            "key": {"availability": "available", "value": ""},
+            "index": 1,
+            "text": "  ",
+        }
+    ]
+    assert (
+        second["id"] == second["output"] == {"availability": "available", "value": ""}
+    )
+    assert second["selector"][-2] == {"section": "prescript", "index": 1}
+    assert result["diagnostics"] == [
+        {"code": "nse_structure_unsupported", "section": "nse"}
+    ]
+    assert "PRIVATE_IGNORED" not in json.dumps(result)
+
+
+@pytest.mark.parametrize(
+    ("payload", "code", "document_limited"),
+    [
+        (b"<script/>" * 129, "nse_script_count", False),
+        (b"<script>" + b"<elem/>" * 1025 + b"</script>", "nse_node_count", False),
+        (
+            b"<script>" + b"<table>" * 30 + b"</table>" * 30 + b"</script>",
+            "xml_depth",
+            True,
+        ),
+        (b"<script><elem>" + b" " * 4097 + b"</elem></script>", "field_bytes", False),
+        (b'<script output="' + "é".encode() * 2049 + b'"/>', "field_bytes", True),
+        (
+            (b'<script output="' + bytes([92]) * 4096 + b'"/>') * 128,
+            "annotation_projection_bytes",
+            False,
+        ),
+    ],
+)
+def test_nse_boundaries_keep_raw_identity_and_refuse_projection(
+    payload, code, document_limited
+):
+    xml = (
+        b"<nmaprun><prescript>" + payload + b"</prescript>"
+        b'<host><address addr="192.0.2.1"/><ports>'
+        b'<port protocol="tcp" portid="80"><state state="open"/></port>'
+        b"</ports></host>"
+        b'<runstats><finished exit="success"/></runstats></nmaprun>'
+    )
+    result = project_fixture(xml)
+    assert (
+        result["raw_evidence"]["stdout"]["value"]["sha256"]
+        == hashlib.sha256(xml).hexdigest()
+    )
+    if document_limited:
+        assert result["capture"]["document_state"] == "limit_exceeded"
+        assert result["observations"]["reason"] == "limit_exceeded"
+        assert "nse" not in result
+    else:
+        assert result["capture"]["document_state"] == "complete"
+        [host] = result["observations"]["value"]
+        [port] = host["ports"]["explicit"]
+        assert port["port"]["number"] == 80 and port["state"]["value"] == "open"
+        assert result["nse"] == {
+            "availability": "unavailable",
+            "reason": "limit_exceeded",
+        }
+    assert result["diagnostics"][0]["code"] == code
+
+
+def test_nse_is_not_retained_as_canonical_data_from_an_interrupted_document():
+    xml = pinned_xml(CONSUMERS["nse"]).split(b"<postscript>")[0]
+    result = project_fixture(xml, plan=PLAN)
+    assert result["observations"]["reason"] == "interrupted"
+    assert "nse" not in result
+    assert read_nmap(xml, PLAN).scripts == ()
+
+
+@pytest.mark.parametrize(
+    ("capture", "reason"),
+    [
+        ({"stdout_saturated": True}, "limit_exceeded"),
+        ({"job_completed": False}, "interrupted"),
+    ],
+)
+def test_complete_xml_does_not_override_terminal_capture_gates(capture, reason):
+    case = CONSUMERS["nse"]
+    xml = pinned_xml(case)
+    original = project_fixture(xml, plan=PLAN)
+    result = _read_projection(
+        xml,
+        plan=PLAN,
+        source=original["source"],
+        raw_evidence=original["raw_evidence"],
+        capture={},
+        **capture,
+    )
+    assert result["capture"]["document_state"] == "complete"
+    assert (
+        result["observations"]
+        == result["nse"]
+        == result["reported_xml"]
+        == {
+            "availability": "unavailable",
+            "reason": reason,
+        }
+    )
+    assert result["raw_evidence"]["stdout"]["value"]["sha256"] == case["sha256"]
+
+
+def test_nse_order_and_port_provenance_across_several_containers():
+    xml = b"""<nmaprun>
+      <host><hostscript><script id="first"/></hostscript>
+        <ports>
+          <port protocol="unsupported" portid="42"><script id="ignored"/></port>
+          <port protocol="tcp" portid="443"><script id="second"/></port>
+        </ports>
+        <ports><port protocol="udp" portid="53"><script id="third"/></port></ports>
+      </host>
+      <host><ports><port protocol="tcp" portid="22"><script id="fourth"/>
+      </port></ports></host>
+      <runstats><finished exit="success"/></runstats></nmaprun>"""
+    first, second, third, fourth = project_fixture(xml)["nse"]["value"]
+    assert [row["id"]["value"] for row in (first, second, third, fourth)] == [
+        "first",
+        "second",
+        "third",
+        "fourth",
+    ]
+    assert [
+        (row["port"]["protocol"], row["port"]["number"])
+        for row in (second, third, fourth)
+    ] == [("tcp", 443), ("udp", 53), ("tcp", 22)]
+    assert second["selector"][-2] == {"section": "port", "index": 1}
+    assert third["selector"][-3] == {"section": "ports", "index": 1}
+    assert fourth["selector"][1] == {"section": "host", "index": 1}
+
+
+def test_reported_xml_count_is_bounded():
+    xml = (
+        b"<nmaprun>"
+        + b'<verbose level="1"/>' * 513
+        + b'<runstats><finished exit="success"/></runstats></nmaprun>'
+    )
+    result = project_fixture(xml)
+    assert result["diagnostics"] == [
+        {"section": "reported_xml", "code": "reported_xml_count"}
+    ]
+    assert result["observations"] == {"availability": "available", "value": []}
+    assert result["reported_xml"] == {
+        "availability": "unavailable",
+        "reason": "limit_exceeded",
+    }

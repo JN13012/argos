@@ -29,9 +29,10 @@ du document et les diagnostics. Il conserve présence, ordre et
 forme lexicale quand l’oracle en dépend. La preuve brute, l’état
 terminal et l’autorisation du job sont fournis par leur contexte
 vérifié. Le lecteur ne consulte pas de store et n’accède à aucune
-ressource externe. Les structures NSE éventuelles restent des données
-de consultation, sous une version et une politique de diffusion
-propres. La représentation canonique n’implique aucune persistance.
+ressource externe. Les [structures NSE et attributs déclarés .1.10](../../product/NMAP_XML_NSE_COVERAGE.md)
+proviennent du même arbre canonique et restent des données de consultation
+privée. Leurs plafonds propres préservent les observations historiques.
+La représentation canonique n’implique aucune persistance.
 
 Les interfaces projettent le même modèle. Un adaptateur de
 `ScanObservation` peut maintenir l’ordre, les valeurs facultatives

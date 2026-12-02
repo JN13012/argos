@@ -44,6 +44,9 @@ et campagnes tierces ne sont pas inclus dans le périmètre de preuve.
 
 ## Couverture XML au SHA Argos
 
+La couverture et les reports actualisés depuis ce relevé figurent dans
+le [bilan M4.3d.1.10](NMAP_XML_NSE_COVERAGE.md).
+
 Inventaire de la DTD par famille. Les valeurs sont déclarées par le
 producteur. Les cellules « brut » supposent que le reçu contient ces
 octets. La DTD sert d’oracle de structure, elle n’est ni chargée ni utilisée
