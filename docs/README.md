@@ -54,6 +54,7 @@ universelle sur des applications client.
 | Nmap dans Application Mapping | [Intégration et qualification M4.3d.1.11](product/NMAP_APPLICATION_MAPPING.md) |
 | Qualification intégrée Nmap | [Chaîne, mesures et préparation de la migration M4.3d.1.12](product/NMAP_INTEGRATED_QUALIFICATION.md) |
 | Consolidation finale Nmap | [Environnement, coût du résumé NSE et critères de retrait M4.3d.1.13](product/NMAP_FINAL_CONSOLIDATION.md) |
+| Qualification Gobuster | [Audit, bilan hors ligne et préparation native M4.3d.2](product/GOBUSTER_QUALIFICATION.md) |
 | Qualification des outils | [Méthode transversale et benchmarks proposés](product/TOOL_QUALIFICATION_FRAMEWORK.md) |
 | Profils transversaux | [Mission Profile Engine et inventaire des profils](product/MISSION_PROFILE_ENGINE.md) |
 | Observabilité et cycle de vie | [Audit M4.3d.0-A](architecture/OBSERVABILITY_LIFECYCLE_AUDIT.md) et [conception M4.3d.0-B](architecture/OBSERVABILITY_LIFECYCLE.md) |
