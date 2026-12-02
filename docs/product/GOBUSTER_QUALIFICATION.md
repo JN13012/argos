@@ -1,6 +1,6 @@
 # M4.3d.2 — Audit et qualification de Gobuster 3.8.2
 
-**2 décembre 2026 · Audit initial validé · Tranche A soumise à validation.**
+**2 décembre 2026 · Audit initial et tranche A validés · Bilan final soumis à validation.**
 L’audit initial a été réalisé sur la base Argos `761d562`.
 Les sept archives historiques retenues se rouvrent et les 309 références HTTP
 Gobuster concordent avec leurs reçus et la projection API. La fidélité des
@@ -293,5 +293,191 @@ simulé laissent la qualification hôte native ouverte.
 | `scripts/argos recon report` sur sept copies SQLite privées | PASS, contenu des sources et des copies identique avant et après lecture. |
 | Liens locaux et `git diff --check` | PASS. |
 
-La tranche A s'arrête pour validation. L'exécution du binaire en environnement
-isolé et la qualification des performances natives relèvent de la tranche B.
+La tranche A est validée fonctionnellement. Le bilan de la
+[tranche B](#bilan-final-m43d2-b) consigne les vérifications finales.
+
+## Bilan final M4.3d.2-B
+
+**Périmètre hors ligne soumis à clôture. Qualification native bloquée dans
+le sandbox.** La tranche A est validée fonctionnellement. La tranche B
+consolide les preuves et les coûts sans modifier le runtime.
+
+### Fidélité, fiabilité et intégrité
+
+Les attentes des fixtures préexistent à l'interprétation, à l'exception
+de la matrice complémentaire des flux synthétiques où les résultats
+attendus sont déclarés dans le test. Les archives constituent un témoin
+indépendant des octets conservés et de leur projection. Elles ne
+contiennent pas d'oracle des résultats natifs.
+
+| Voie | Verdict et portée |
+| --- | --- |
+| [Fixtures Web et API](../../tests/test_results_api.py) | PASS. Les réponses génériques et d'erreur gardent les classifications attendues. Les contradictions de preuve, références dupliquées et références à une autre mission sont refusées. |
+| [Fixtures contextuelles](../../tests/test_context_execution.py) | PASS. Révocation sans lancement, états interrompus et non examinés distincts, reprise sans rejeu et contrôle échoué sans statut HTTP. |
+| [Contrat de flux du worker](../../tests/test_recon.py) | PASS. Six cas synthétiques couvrent sortie zéro, échec avec et sans diagnostic complet, échec avec code zéro, annulation et timeout. Les empreintes recomputées correspondent aux octets simulés. Le motif `wildcard_precheck` requiert l'échec, un code positif et les deux fragments attendus. Les octets de stdout/stderr ne sont pas projetés. |
+| Sept archives M2.2.4 | PASS sur 309 références, sept calibrations historiques, états de quatre étapes partielles et trois timeouts. Les deux révisions rendent le même contrat historique vérifié. Les sept contrôles restent `legacy_missing_digest`. |
+| Cloisonnement et protocole natif | BLOQUÉ dans le sandbox. Connexion au bus systemd utilisateur et création d'un socket IPv4 refusées avec `Operation not permitted`. L'essai de namespace sans lancement d'outil a réussi. Le diagnostic d'installation ne démontre ni l'isolement ni le transport natif. |
+
+### Comparaison appariée avec `1180e01`
+
+Le [banc apparié](../../benchmarks/recon_v2/gobuster_paired.py) compare
+`1180e01` à `df425c9`, extraits avec `git archive` dans deux
+répertoires temporaires. Chaque processus utilise la même installation
+Python et une connexion SQLite immuable. L'empreinte du fichier avant et
+après doit correspondre. Les deux variantes vérifient les reçus et la
+calibration, puis produisent la vue publique. À chaque mesure, le banc
+compare les identifiants, méthodes, URLs expurgées, états, erreurs, statuts,
+empreintes, garanties de lecture et routes. Il vérifie également
+l'identité du snapshot et des agrégats de preuves. La vue publique de la
+tranche A porte des champs d'attribution supplémentaires. Les labels
+historiques corrigés, tels que la qualification d'un précontrôle inférée
+de la seule absence de route, sont hors du contrat commun mesuré.
+Cette équivalence porte sur les entrées historiques valides. Les
+contre-épreuves d'intégrité de la tranche A restent qualifiées à part.
+
+Pour chaque témoin de coût, dix blocs alternent `AB` et `BA`. Deux
+processus se succèdent dans chaque bloc, un par révision. Chacun ouvre sa
+connexion, lit le snapshot, chronomètre la première lecture des reçus et
+de l'API, puis effectue trois répétitions sur la même connexion. Cela donne
+30 observations chaudes et dix premières lectures par révision et témoin.
+Le cache de fichiers n'est pas vidé. Le p95 utilise le rang supérieur
+`ceil(0,95 × n)`. La latence utilise `perf_counter_ns`, le CPU
+`process_time_ns` et le RSS de pointe `getrusage` par processus.
+Le relevé garde les échantillons, le SHA de l'archive et l'empreinte du
+contrat commun par bloc. Environnement Linux WSL2 6.18.58,
+AMD Ryzen 7 7735HS, Python 3.14.6. L’hôte était partagé avec des
+vérifications hors ligne à priorité réduite. Une première paire Quick a servi à
+vérifier le contrat et l’instrumentation.
+
+Les latences et le CPU sont donnés en millisecondes, p50 / p95 à chaud.
+La flèche indique la baseline puis la tranche A. Le RSS est le maximum
+observé par variante, en Kio. Les tailles des archives vont de 1 138 688
+à 1 912 832 octets.
+
+| Témoin | Vérification des reçus | Reçus et vue API | CPU reçus et API | Pic RSS |
+| --- | ---: | ---: | ---: | ---: |
+| Initiale Quick, 19 reçus | 77,2 / 129,4 → 66,6 / 88,4 | 572,9 / 808,4 → 289,1 / 364,9 | 562,4 / 806,6 → 289,1 / 364,8 | 61 760 → 61 784 |
+| Reprise Standard, 51 reçus | 258,0 / 326,2 → 248,1 / 355,1 | 1015,4 / 1177,8 → 648,8 / 989,7 | 1015,3 / 1177,6 → 648,7 / 989,2 | 62 260 → 62 264 |
+| Étendue Deep, 51 reçus | 459,8 / 783,3 → 431,4 / 583,1 | 2368,9 / 3835,0 → 1393,4 / 1981,5 | 2368,6 / 3834,7 → 1393,3 / 1981,4 | 64 112 → 64 204 |
+
+La médiane « reçus + API » baisse de 36 à 50 % sur les trois témoins.
+Les médianes des différences par bloc sont de −273,0 ms sur Quick,
+−338,6 ms sur Standard et −1 017,6 ms sur Deep. Pour les reçus seuls,
+le p95 de Standard augmente de 8,9 % malgré une baisse de la médiane.
+Cette hausse reste une réserve de performance sur un échantillon de
+30 lectures, sans seuil de régression approuvé. Le relevé privé se trouve
+dans `.argos/qualifications/m43d2b-df425c9/`, avec les mesures de première
+lecture, les paires et leur manifeste SHA-256.
+
+La mesure « reçus + API » inclut pour les deux versions la vérification
+préalable des références et la projection de la mission. Elle inclut donc
+le coût des contrôles supplémentaires réellement effectués par chaque API.
+Les comparaisons portent sur le contrat commun vérifié et ces exemplaires.
+Le CPU, la mémoire et le temps du producteur Gobuster sont indisponibles.
+Aucun seuil opérationnel de latence ou SLO de production n'a été validé.
+
+Pour reproduire la mesure depuis la racine du dépôt, avec les archives
+privées stables et les dépendances existantes.
+
+```bash
+revision_dir=$(mktemp -d)
+mkdir "$revision_dir/base" "$revision_dir/candidate"
+git archive 1180e01 | tar -xf - -C "$revision_dir/base"
+git archive df425c9 | tar -xf - -C "$revision_dir/candidate"
+.venv/bin/python -m benchmarks.recon_v2.gobuster_paired \
+  --baseline "$revision_dir/base" --candidate "$revision_dir/candidate" \
+  --blocks 10 --warm 3 \
+  .argos/benchmarks/m224/quick/missions.db \
+  .argos/benchmarks/m224-followup/standard/missions.db \
+  .argos/benchmarks/m224-expanded/deep/missions.db
+```
+
+### Décision sur les sorties natives privées
+
+**Conservation permanente différée.** Pour la demande, le statut HTTP
+et la preuve de l'effet observé, les reçus propriétaires restent
+suffisants sur les contrats exercés. Les empreintes attestent les octets
+capturés, avec cinq stdout et sept stderr non vides sur les sept
+étapes historiques. Elles ne permettent pas de relire une ligne de
+résultat, d'expliquer un filtre natif ou de vérifier le diagnostic d'un
+arrêt tardif. Le test synthétique démontre cette limite et la stabilité
+du classement actuel. La qualification de la fidélité des lignes
+natives nécessite un témoin producteur distinct, limité au corpus local.
+
+Les traces éventuelles de ce témoin restent dans l'espace privé de
+l'évaluateur. Elles doivent conserver l'identité du binaire, les bornes,
+les tailles disponibles, les marques de troncature et les empreintes des
+octets conservés, puis être comparées aux reçus et minimisées. Le plafond
+de lecture du worker est de 1 Mio par flux. Au plafond, un échec générique
+peut couvrir plusieurs causes. Le diagnostic textuel de wildcard peut
+aussi manquer sur une sortie tronquée ou variée. La réception des octets
+par le binaire demeure inconnue après une écriture réussie sur le socket.
+Aucun de ces états ne confirme une route ou une absence de vulnérabilité.
+
+### Procédure opérateur sur fixture locale isolée
+
+1. Sur l'hôte opérateur autorisé, lancer `scripts/argos doctor` et
+   vérifier le registre administrateur existant. Épingler le SHA-256
+   `bef069c4233495d8b83b1fa7bc856cdd3a5bcf0cb40056f806d7698002fc8bbf`.
+   Le diagnostic local et la commande `--version` confirment 3.8.2.
+   Le binaire indique Go 1.25.1, Linux amd64, CGO désactivé et
+   la révision `e8410cad6cacf08b82e2f610055f636f0be61c40`.
+   Consigner l'identité des helpers, de l'hôte et de la fixture.
+2. Exiger un bus systemd utilisateur et un socket loopback fonctionnels,
+   puis vérifier les refus du relais sur les fixtures à transport simulé.
+   Conserver ce résultat comme contrôle préalable. En cas d'échec,
+   arrêter la campagne et consigner le motif d'indisponibilité.
+
+   ```bash
+   systemctl --user show --property=Version --value
+   .venv/bin/python -c 'import socket; socket.socket().close()'
+   ARGOS_TEST_NETWORK=1 .venv/bin/python -m pytest -q tests/test_context_relay_host.py
+   ```
+
+3. Reprendre la procédure de [qualification locale du pipeline](WEB_RECON.md)
+   dans l'environnement approuvé, avec les services bénins propriétaires
+   des [fixtures existantes](../../tests/test_recon_network.py) et leurs
+   permissions bornées. Garder les attentes côté évaluateur. Vérifier la
+   destination réellement joignable, le cloisonnement du relais, les refus,
+   l'arrêt et l'absence de rejeu avant d'interpréter les résultats.
+4. Consigner séparément les résultats HTTP attendus (présence, absence,
+   réponse générique et redirection), la disponibilité des octets, la
+   décision native et le verdict de chacune des interruptions. Relever les
+   identités et les empreintes, puis rouvrir les reçus. Une discordance,
+   une connexion hors périmètre, un reçu manquant ou une trace non expurgée
+   empêche la clôture native. Arrêter les fixtures et révoquer les mandats
+   à la fin de la campagne.
+
+| Témoin opérateur | Critère de passage |
+| --- | --- |
+| Réponse attendue et absence | Le journal du service, le reçu lié à la demande et le résultat natif concordent avec l'oracle local. |
+| Réponse générique et redirection | Les contrôles et les candidats restent distingués. Aucune destination hors mandat ni route déclarée confirmée sur ces seuls signaux. |
+| Arrêt, révocation, limite | Raison terminale explicite, preuve commise rouverte et aucun rejeu après interruption. Les cases sans preuve restent inconnues. |
+| Sorties privées | Taille et empreinte vérifiables pour les octets retenus. Les indications de troncature et de disponibilité figurent dans le relevé privé. |
+
+### Clôture et passage à ffuf
+
+La clôture proposée couvre la lecture hors ligne, l'intégrité, le
+comportement des projections et le coût sur les archives comparées.
+La clôture native attend les preuves de l'opérateur. Les points ouverts
+sont la parité entre lignes natives et reçus, les motifs d'échec au
+plafond des flux, les témoins d'interruption brutale et l'apport causal
+à la couverture. L'historique ne permet pas de trancher ces points.
+
+Pour M4.3d.3, reprendre le registre, le worker partagé et le lecteur de
+reçus, puis auditer le mode monté, les filtres, les formats, les états et l’attribution
+sur un corpus ffuf indépendant. Réutiliser la vérification et le
+benchmark apparié. Les seuils de sortie, le coût et la fidélité restent
+des conclusions propres à chaque outil. L'audit ffuf est préparé.
+
+### Vérifications de la tranche B
+
+| Vérification | Résultat |
+| --- | --- |
+| `.venv/bin/ruff check .`, `.venv/bin/ruff format --check .`, `.venv/bin/pyright` | PASS, 486 fichiers au format attendu et zéro erreur ou avertissement Pyright. Le banc a aussi été vérifié directement. |
+| `python -m pytest -q -o faulthandler_timeout=30`, Python 3.12.15 et 3.14.6 | PASS hors sandbox pour les suites régulières. 1 696 réussis et 125 ignorés par version. |
+| Fixtures Recon, contexte, API, Wordlists, Observability et Data Lifecycle | PASS, 86 tests ciblés. |
+| Banc apparié, parité sur sept archives et mesure de dix blocs sur trois témoins | PASS sur le contrat commun vérifié. Réserve de latence p95 sur la vérification des reçus Standard. |
+| `scripts/argos doctor` et version du binaire | PASS, version, SHA et provenance concordent. |
+| Liaison loopback et bus utilisateur dans le sandbox | BLOQUÉ, `Operation not permitted`. Aucun essai natif lancé. |
+| Liens locaux et `git diff --check` | PASS. |
