@@ -34,15 +34,13 @@ Son objectif est de réunir les principaux domaines de la cybersécurité au sei
 
 À terme, la plateforme pourra également répondre aux besoins des entreprises et prestataires de services de cybersécurité.
 
-## Modes d'utilisation
+## Expérience utilisateur
 
-### Mode Pro
+Argos propose une interface unifiée, accessible aux professionnels comme aux étudiants, sans séparation en modes d'utilisation distincts.
 
-Interface destinée aux professionnels disposant de compétences techniques, leur permettant de superviser les analyses, d'examiner les observations et de maîtriser les opérations autorisées.
+L'expérience utilisateur privilégie la simplicité, la fluidité et l'accessibilité progressive des fonctionnalités.
 
-### Mode Guidé
-
-Interface pédagogique destinée aux utilisateurs souhaitant être accompagnés dans la compréhension des méthodologies, des résultats et des recommandations.
+Les informations techniques, les preuves, les traces d'activité et les configurations avancées restent accessibles selon les besoins de l'utilisateur et ses permissions.
 
 ## Principes fondamentaux
 
