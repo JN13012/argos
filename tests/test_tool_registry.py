@@ -95,10 +95,15 @@ def test_untrusted_or_invalid_registry_is_rejected(tmp_path, change):
         ToolRegistry.load(config)
 
 
-@pytest.mark.parametrize("resource", ["binary", "nmap-services"])
-def test_changed_executable_or_pinned_data_fails_before_dispatch(tmp_path, resource):
-    registry = ToolRegistry.load(registry_file(tmp_path))
-    tool = registry.get("nmap")
+@pytest.mark.parametrize(
+    ("name", "resource"),
+    [("nmap", "binary"), ("nmap", "nmap-services"), ("ffuf", "binary")],
+)
+def test_changed_executable_or_pinned_data_fails_before_dispatch(
+    tmp_path, name, resource
+):
+    registry = ToolRegistry.load(registry_file(tmp_path, tool=name))
+    tool = registry.get(name)
     target = tool.path if resource == "binary" else tmp_path / "data" / resource
     target.write_bytes(b"changed")
     with patch("subprocess.Popen") as forbidden:

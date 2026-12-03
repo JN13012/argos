@@ -983,3 +983,52 @@ indique `no_scan=true`, installation compatible et helpers disponibles.
 La documentation et le code amont ont été consultés au commit épinglé.
 Les liens locaux ajoutés et `git diff --check` passent.
 Aucune campagne réseau ni mesure de performance n’a été exécutée.
+
+##### Première tranche hors ligne
+
+La révision intégrée `ce552a4` et le commit de fusion `4904a1e`
+ont le même code de production. Les examens ci-dessous portent sur
+ce socle et sur des fixtures indépendantes des décisions du runtime.
+Les tests ajoutés étendent les fixtures du chantier Gobuster au
+registre et aux références attribuées à ffuf.
+
+| Cas | Verdict de la tranche |
+| --- | --- |
+| F01 | **Partiel.** Version affichée et SHA-256 du binaire concordent avec `doctor` et le registre. La fixture ffuf avec ELF altéré est refusée par le registre avant toute exécution. Le manifeste amont de l’archive et l’isolation du producteur restent à vérifier. |
+| F02 | **Partiel.** Cas synthétique avec SHA de stdout vide et réponse HTTP 500 préexistante. Les lecteurs CLI et API vérifient la référence, l’API garde l’erreur HTTP et l’état de remise. Les témoins natifs texte et formats structurés restent ouverts. |
+| F03 | **Partiel.** Le classement synthétique reste `http_error` et le reçu reste disponible malgré stdout vide. La paire native de corps distincts de même taille et le diagnostic des filtres ffuf restent ouverts. |
+| F04 et F05 | Les tests communs d’arrêt, de révocation avant lancement, de reprise et de falsification ont été rejoués avec des fixtures synthétiques. La matrice propre au producteur ffuf reste ouverte. |
+| F06 | **PASS sur le corpus relu et les fixtures de restitution.** Sept archives M2.2.4 et le témoin Quick de la campagne Gobuster. Les tests de projection refusent aussi les références historiques ffuf altérées. |
+| F07 | **Partiel.** Inventaire descriptif des références avec réponse. Aucun recouvrement par empreinte d’URL exacte entre ffuf et Gobuster dans les six archives où les deux étapes portent une liste explicite de références. Trois de ces six archives n’ont aucune référence ffuf. Ce corpus ne permet aucune conclusion causale. Benchmarks et seuils de performance restent à traiter. |
+
+La relecture réemploie le [banc Gobuster](../../benchmarks/recon_v2/gobuster_archive.py)
+pour la vérification propriétaire des observations et des calibrations.
+Les fichiers SQLite ont été ouverts en mode immuable et en lecture
+seule, avec contrôle d’absence de sidecars, `quick_check`,
+`foreign_key_check` et comparaison du SHA-256 avant et après. Pour
+chaque rapport, le lecteur Recon, la vérification CLI et l’API de
+résultats concordent sur les références ffuf présentes. Les résultats
+agrégés se lisent sans publier les bases.
+
+- Les sept archives M2.2.4 contiennent **75 références vérifiées**,
+  soit 15 pour Quick et 30 pour chacun des témoins Standard et Deep
+  élargis. Les 75 portent une liaison au corps HTTP. Les rôles et
+  états de remise historiques restent `unknown`. Six étapes attestent
+  la version 2.3.0 et le SHA binaire du registre. Le premier passage
+  du banc, écrit pour Gobuster, s’est arrêté sur la clé `requests`
+  absente d’une étape Standard bloquée. La reprise a traité cette
+  liste et l’identité de l’étape comme indisponibles, sans erreur des
+  lecteurs ni modification de l’archive.
+- Le témoin Quick scellé dans la [campagne Gobuster](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture)
+  ajoute **un reçu HTTP 200** correspondant à la fixture. La référence
+  est de rôle `entry`, avec état `socket_written` et la même
+  identité binaire. Sa base concorde avec le manifeste et garde son
+  empreinte. La lecture par ffuf demeure inconnue.
+
+Les tests ciblés `test_results_api.py`, `test_tool_registry.py`,
+`test_context_execution.py` et `test_recon.py` réussissent avec
+**81 réussites et un cas d’isolation hôte ignoré**. La suite régulière
+`python -m pytest -q -o faulthandler_timeout=30` donne **1 698 réussites
+et 125 ignorés** sous Python 3.12.15 et 3.14.6. Ruff, contrôle de
+formatage, Pyright, liens locaux modifiés et `git diff --check`
+passent. Aucun nouveau processus d’énumération ffuf n’a été lancé.

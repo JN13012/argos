@@ -213,7 +213,7 @@ La validation documentaire R&D n’est pas une qualification d’exécution.
 La [revue statique M4.3d.3](RECON_V2.md#m43d3--audit-et-protocole-ffuf)
 est disponible et le protocole F01 à F07 est validé. La
 [PR Gobuster](https://github.com/JN13012/argos/pull/2) est intégrée à
-`main`. La tranche hors ligne ffuf s’appuie sur cette base.
+`main`. La [qualification hors ligne ffuf est engagée](RECON_V2.md#première-tranche-hors-ligne).
 
 ### Dette technique et revue de l’architecture Recon
 

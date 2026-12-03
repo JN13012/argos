@@ -319,7 +319,8 @@ async def test_large_report_and_symlink_database_are_rejected(dataset, tmp_path)
         assert str(moved) not in response.text
 
 
-def test_enumeration_projection_has_explicit_role_and_historical_unknown(dataset):
+@pytest.mark.parametrize("tool", ["gobuster", "ffuf"])
+def test_enumeration_projection_has_explicit_role_and_historical_unknown(dataset, tool):
     _, path, mission_id, request_id, source, _ = dataset
     with database(source) as web:
         legacy = details(web, source, mission_id)["requests"][0]
@@ -333,7 +334,11 @@ def test_enumeration_projection_has_explicit_role_and_historical_unknown(dataset
         (run_id,) = recon.db.execute("SELECT id FROM recon_runs").fetchone()
         report = recon.get(UUID(run_id))
         stage = report["stages"][1]
-        stage.update(tool="gobuster", observation_version=1)
+        stage.update(
+            tool=tool,
+            observation_version=1,
+            stdout_sha256=hashlib.sha256(b"").hexdigest(),
+        )
         stage["requests"][0].update(
             url_sha256=digest(request.url),
             state=row["state"],
@@ -345,8 +350,11 @@ def test_enumeration_projection_has_explicit_role_and_historical_unknown(dataset
         recon.save(report)
 
     with database(source) as web:
+        verify_report_observations(web, report)
         item = details(web, source, mission_id)["requests"][0]
     assert item["stage"] == {"run_id": run_id, "index": 1}
+    assert item["tool"] == tool
+    assert item["http_status"] == 500
     assert item["enumeration_role"] == "entry"
     assert item["delivery"] == "not_attempted"
     assert item["classification"] == "http_error"
