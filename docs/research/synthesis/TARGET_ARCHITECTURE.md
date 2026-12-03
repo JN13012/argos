@@ -1,5 +1,8 @@
 # R&D.6 — Consolidation de l’architecture cible
 
+La [revue V2](ARCHITECTURE_REVIEW_V2.md#décisions-historiques-à-conserver-ou-réviser)
+réexamine D06-05 à D06-07 et soumet les révisions à arbitrage.
+
 ## Statut et périmètre
 
 Dossier de décision soumis à validation. Le code a été examiné à

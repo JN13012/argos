@@ -11,6 +11,7 @@ La comparaison prend Argos sur `feat/m4-recon-coverage` à `bcd43b8`.
 | [Composants](COMPONENTS.md) | Responsabilités, stockage, preuves et maturité de chaque composant |
 | [Observabilité et cycle de vie](OBSERVABILITY_LIFECYCLE.md) | Étude initiale déplacée, avec son contexte historique, ses mesures C.2 et l’analyse du retour aux anciens writers |
 | [Recommandations](RECOMMENDATIONS.md) | Comparaison avec Argos, priorités et décisions à valider |
+| [Contrats d’exécution et frontières de confiance](EXECUTION_AND_TRUST.md) | Complément V2 au même SHA, avec Norma épinglé, skills, contrôles et preuves |
 
 ## Provenance et portée
 

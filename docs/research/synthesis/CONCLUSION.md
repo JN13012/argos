@@ -1,5 +1,8 @@
 # R&D.7 — Conclusion du chantier d’architecture
 
+La [revue V2](ARCHITECTURE_REVIEW_V2.md) propose un nouvel arbitrage sur
+D06-05 à D06-07. Le tableau ci-dessous conserve le relevé historique.
+
 R&D.1 à R&D.6 ont été validés sur le plan documentaire. Les études
 épinglées d’[ARTEX](../references/artex/README.md),
 [Strix](../references/strix/README.md) et
