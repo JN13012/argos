@@ -52,32 +52,79 @@ Python, LangChain, LangGraph, PostgreSQL, le monolithe modulaire et React consti
 
 ```mermaid
 flowchart TD
-    CLI[CLI] --> APP[Application Services]
-    UI[Frontend React] --> API[FastAPI]
+    subgraph UI["User Interfaces"]
+        CLI["CLI<br/>Typer · Rich"]
+        FRONT["Frontend<br/>React · TypeScript · Vite"]
+        API["API<br/>FastAPI · REST · SSE"]
+        FRONT --> API
+    end
+
+    subgraph APPLICATION["Application Services"]
+        APP["Services métier communs<br/>INTEL · ATTACK · DEFEND · GOVERN"]
+        STATE["Business State<br/>Asset Graph · Exploration Graph<br/>Coverage Ledger"]
+        APP --> STATE
+    end
+
+    subgraph AGENTIC["Agentic Infrastructure"]
+        AGENT["Agent Core"]
+        LC["LangChain"]
+        LG["LangGraph"]
+        LLM["LLM Providers<br/>Ollama · fournisseurs cloud facultatifs"]
+        AGENT --> LC
+        LC --> LG
+        LC --> LLM
+    end
+
+    subgraph SHARED["Shared Services"]
+        KNOW["Knowledge"]
+        SKILLS["Skills"]
+        TOOLS["Tools & MCP<br/>Capacités autorisées · MCP selon le besoin"]
+        EVID["Evidence"]
+        REPORT["Reports"]
+        STORE["Storage"]
+    end
+
+    subgraph DATA["Data Infrastructure"]
+        PG[("PostgreSQL")]
+        FILES[("Private File Storage")]
+    end
+
+    subgraph CROSS["Cross-cutting Responsibilities"]
+        POLICY["Policy & Security"]
+        OBS["Observability<br/>Audit · Logging · Tracing · Metrics"]
+    end
+
+    subgraph QUALITY["Benchmarks & Quality"]
+        EVAL["Software Quality · AI Quality<br/>Performance · Security Quality"]
+    end
+
+    CLI --> APP
     API --> APP
-    APP --> AGENT[Agent Core]
-    AGENT --> SDK[LangChain / LangGraph]
-    SDK --> LLM[LLM Providers]
-    AGENT --> KNOW[Knowledge et Skills]
-    APP --> POLICY[Policy]
-    APP --> EVID[Evidence]
-    APP --> REPORT[Reports]
-    APP --> STORE[Storage]
-    SDK --> STORE
+    APP --> AGENT
+    APP --> EVID
+    APP --> REPORT
+    STATE --> STORE
+    AGENT --> KNOW
+    AGENT --> SKILLS
+    AGENT --> TOOLS
+    LG -->|Checkpoints| STORE
     KNOW --> STORE
     EVID --> STORE
     REPORT --> STORE
-    STORE --> PG[(PostgreSQL)]
-    STORE --> FILES[Private File Storage]
+    STORE --> PG
+    STORE --> FILES
+
+    style CROSS stroke-dasharray: 5 4
+    style QUALITY stroke-dasharray: 5 4
 ```
 
-Ce schéma représente les dépendances fonctionnelles principales, pas un pipeline d'exécution ni une topologie de déploiement. Les contrôles de sécurité sont transversaux ; ils ne se limitent pas à la couche Application. PostgreSQL est un service de stockage distinct, sans imposer une architecture applicative distribuée.
+Les flèches représentent les dépendances logiques principales de la cible. Les cadres en pointillés indiquent la portée transversale de la sécurité et de l'observabilité, ainsi que l'évaluation de l'ensemble de la cible. Les groupes décrivent des rôles au sein du monolithe et de son environnement. Les modalités d'exécution et de déploiement restent à préciser.
 
 ## 4. Responsabilités applicatives
 
 ### Application et interfaces
 
-La couche Application expose les services métier communs au CLI et à l'API. Les interfaces ne doivent pas réimplémenter les règles métier.
+La couche Application expose au CLI et à l'API les services communs aux domaines. Ces services portent les règles métier en Python natif et la gestion des données métier d'Argos.
 
 Le CLI est prioritaire et peut appeler les services Python directement. Le frontend React utilise FastAPI ; REST sert aux requêtes et SSE à la restitution progressive des événements. Les deux interfaces appliquent les mêmes garanties d'accès aux données.
 
@@ -95,7 +142,6 @@ Le module `agent/` assemble les fonctionnalités génériques de LangChain et La
 | État de traitement et threads | LangGraph |
 | Persistance et reprise de l'état | Checkpointer LangGraph |
 | Mémoire entre threads | LangGraph Store, selon le besoin |
-| Règles et données métier | Python natif |
 
 LangChain s'appuie déjà sur LangGraph pour sa construction d'agent. Argos ne doit pas introduire systématiquement une seconde boucle agentique ni des graphes personnalisés sans besoin concret.
 
@@ -186,7 +232,7 @@ Le module `policy/` porte les règles applicatives d'autorisation. Les points d'
 
 Comme dans l'étude d'ARTEX, distinguer les règles d'autorisation (Guard), les points d'interception (Intercept), le contrôle indépendant des communications sortantes (Egress Guard) et la conservation des preuves (Evidence). Ces responsabilités ne nécessitent pas automatiquement quatre packages distincts.
 
-L'isolation effective, le contrôle des flux et la révocation sont des garanties du runtime et de son environnement, indépendantes du comportement du LLM. Les données externes, résultats d'outils et réponses des modèles sont des entrées non fiables. Les exigences détaillées relèvent de [SECURITY.md](SECURITY.md).
+Le runtime et son environnement assurent les contrôles indépendants nécessaires à l'application des autorisations, à l'isolation effective, au contrôle des flux et à la révocation. Ces garanties restent indépendantes du comportement du LLM. Les données externes, résultats d'outils et réponses des modèles sont des entrées non fiables. Les exigences détaillées relèvent de [SECURITY.md](SECURITY.md).
 
 ### Evidence, Observability et Reports
 
@@ -205,7 +251,7 @@ L'observabilité privilégie les mécanismes natifs de Python et des frameworks 
 
 ## 5. Stockage et propriétaires des données
 
-PostgreSQL constitue le stockage structuré retenu. Il permet une gestion transactionnelle et des accès concurrents, au prix d'un service local supplémentaire à administrer. Le système de fichiers accueille les documents et artefacts volumineux.
+PostgreSQL fournit la persistance structurée et transactionnelle. Le système de fichiers accueille les documents et artefacts volumineux en stockage privé. Les composants indiqués dans la colonne « Autorité logique » restent responsables de la signification et de la cohérence de leurs données. PostgreSQL permet les accès concurrents. Leur coordination entre le CLI et l'API reste à concevoir.
 
 | Données | Support cible | Autorité logique |
 | --- | --- | --- |
@@ -276,6 +322,8 @@ argos/                      # Dépôt Git
 
 Cette arborescence est indicative et évolutive. Les dossiers, fichiers d'exemple et dépendances seront introduits avec les incréments qui en ont besoin. La localisation des contrôles d'isolation indépendants sera précisée en fonction du déploiement retenu. Aucun dossier vide ni microservice supplémentaire n'est imposé.
 
+Les packages `observability/`, `benchmarks/` et `workflows/` seront introduits uniquement si un besoin concret de regroupement le justifie. Les responsabilités de contexte, de mémoire, d'état et de configuration des ressources restent dans les composants concernés, sans imposer de packages `context/`, `memory/`, `state/` ou `resources/`. Les contrats techniques restent proches des composants qui les portent. Un package `contracts/` nécessiterait un besoin de mutualisation démontré.
+
 ## 8. Qualification et décisions ouvertes
 
 ### Stratégie d'évaluation
@@ -330,9 +378,19 @@ M3 doit vérifier les hypothèses technologiques avant l'implémentation métier
 | Cycle de vie | Rétention, vérification des sauvegardes et essais de restauration cohérente de PostgreSQL et des artefacts privés |
 | Simplicité | Justification des dépendances et absence de duplication inutile |
 
-Restent ouverts : version Python, versions verrouillées des bibliothèques, modèles LLM, choix des embeddings si leur usage est justifié, adoption éventuelle de Deep Agents et pgvector, intégration éventuelle des sources dynamiques, modalités de distribution, contrats d'isolation et d'autorisation, formats et durée de conservation des données. Les critères de qualification seront définis avant les essais. Aucun niveau de performance ou de sécurité non démontré n'est revendiqué.
+Dans M3 Technology Qualification, il reste à confirmer la version de Python et les versions verrouillées des dépendances, à choisir et qualifier les modèles LLM initiaux, et à vérifier les primitives de session, de persistance et de reprise. Les essais caractérisent notamment les supports possibles des transcripts, le comportement des accès concurrents à PostgreSQL et les mécanismes natifs d'observabilité. Les critères de qualification seront définis avant les essais. Aucun niveau de performance ou de sécurité non démontré n'est revendiqué.
 
-Les formats de journalisation, les schémas de persistance et le choix d'une bibliothèque facultative d'observabilité restent ouverts.
+### Conception fonctionnelle ultérieure
+
+Les résultats de M3 éclaireront les décisions suivantes, à prendre lorsque les besoins des incréments concernés seront établis.
+
+| Sujet | Décisions ouvertes |
+| --- | --- |
+| Agents et workflows | Rôles et responsabilités des agents, organisation des workflows et adoption éventuelle de Deep Agents. |
+| Outils et connaissances | Catalogue définitif des outils après l'étude comparative. Intégration éventuelle des sources dynamiques et choix d'embeddings ou de pgvector si le besoin est démontré. |
+| Interfaces et persistance | Coordination des accès concurrents depuis le CLI et l'API, persistance des transcripts, contrats techniques, schémas de persistance, formats et durée de conservation des données. |
+| Observabilité | Formats de journalisation et adoption éventuelle de bibliothèques telles que LangSmith ou OpenTelemetry. |
+| Distribution et déploiement | Modalités de distribution, environnement de déploiement et contrats d'isolation et d'autorisation. |
 
 ## 9. Références
 
