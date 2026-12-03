@@ -208,6 +208,10 @@ La validation documentaire R&D n’est pas une qualification d’exécution.
 | Appui · M3.x consultatif | Travaux bornés aux besoins démontrés, indépendants de la bascule de stockage. | [Frontières et qualification](../architecture/AGENTIC_CORE.md#memory-context-and-learning). Mesurer rappel, omissions, fidélité et coût. [006](../research/synthesis/GAP_ANALYSIS.md#gap-006), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [008](../research/synthesis/GAP_ANALYSIS.md#gap-008), [011](../research/synthesis/GAP_ANALYSIS.md#gap-011). |
 | Hors chemin critique · P3/P4 | Skill Engine complet hors chemin critique, Learning reporté. Catalogue documentaire facultatif avant la première offre si utilité démontrée. | [Conditions Skills/Learning](../architecture/AGENTIC_CORE.md#memory-context-and-learning). [009](../research/synthesis/GAP_ANALYSIS.md#gap-009), [010](../research/synthesis/GAP_ANALYSIS.md#gap-010). |
 
+La [revue statique M4.3d.3](RECON_V2.md#m43d3--audit-et-protocole-ffuf)
+et le protocole de qualification proposé sont disponibles. La clôture
+Gobuster reste à intégrer à `main` avant la campagne ffuf.
+
 ## Ordre de réalisation restant
 
 | Lot | Statut | Livrable observable et critère de sortie |

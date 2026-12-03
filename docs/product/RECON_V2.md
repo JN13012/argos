@@ -806,3 +806,177 @@ témoin ou une source manque. Les résultats des fixtures bornent le
 périmètre annoncé. La campagne active historique, le TCP actif et les
 sessions authentifiées exigent leurs qualifications propres. Voir
 [ordre des travaux](ROADMAP.md#séquence-de-consolidation-pentest).
+
+#### M4.3d.3 — Audit et protocole ffuf
+
+**3 décembre 2026 · Revue statique et protocole proposés.** Le code de
+référence est `761d562`, pointe locale et distante de `main` à la date
+de l’audit. La clôture Gobuster `7914526` est publiée sur
+`feat/m4-gobuster-qualification`. GitHub confirme cinq commits d’écart et
+`761d562` comme ancêtre commun. Relire le diff partagé sur le SHA intégré
+avant de lancer la campagne et figer ce dernier comme référence.
+[Clôture Gobuster et réserves](https://github.com/JN13012/argos/blob/7914526574f98298e14db10df6024fd901bc29c6/docs/product/GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture)
+
+##### Identité et architecture amont
+
+Le registre administrateur déclare l’archive officielle Linux amd64 de
+ffuf **2.3.0**, révision `256c1b02499f5f8672af965d4ad7a321d606bc65`.
+Le binaire est un ELF x86-64 statique et stripped de 10 571 936 octets.
+`ffuf -V` confirme la version. Les chaînes de métadonnées Go embarquées
+indiquent le même module, tag et commit, `vcs.modified=false` et
+`go1.27.1`. Le `go 1.20` de `go.mod` est la directive source.
+L’empreinte binaire mesurée concorde avec le registre et `doctor` :
+`4b52c335d166cfb9a7ed0f1d8c5626f00d0c8510c3aeb4097bd60acba94ea52f`.
+Le registre déclare pour l’archive
+`b2a3c725fcb9da175159682f54d6e9149f2905b00d84d155e7efc5d599975ceb`.
+L’archive et son manifeste officiel restent à comparer indépendamment.
+La qualification historique du paquet système 2.1.0-dev dans
+[Web Recon](WEB_RECON.md) porte sur une installation antérieure.
+[Publication 2.3.0](https://github.com/ffuf/ffuf/releases/tag/v2.3.0) ·
+[Licence MIT](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/LICENSE) ·
+[Dépendances Go](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/go.mod)
+
+ffuf assemble un fournisseur d’entrées, un moteur de jobs, un client
+HTTP Go, des matchers et filtres, puis un producteur de résultats.
+Le moteur borne les goroutines et cadence leurs lancements. Le retry
+interne après une erreur du client constitue une seconde tentative
+possible dans la même tâche. Le code délègue le verdict de match au
+gestionnaire de filtres et distingue les durées du job et du processus.
+Le client borne les en-têtes à 1 Mio et la lecture du corps à 5 Mio,
+y compris après décompression. Au-delà de la borne du corps décodé,
+le résultat est marqué annulé côté client. Ces limites s’ajoutent aux
+bornes de réponse du runtime Argos.
+Les dépendances directes couvrent notamment extraction HTML, répertoires
+XDG, Brotli, encodages et TOML. Les options de la version incluent des
+requêtes avant et après le test avec extraction de variables.
+[Documentation du tag](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/README.md) ·
+[Fournisseurs](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/pkg/input/input.go) ·
+[Moteur](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/pkg/engine/job.go) ·
+[Client HTTP](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/pkg/runner/simple.go)
+
+| Capacité ou limite native | Utilisation et restriction chez Argos |
+| --- | --- |
+| Substitution dans la requête HTTP, entrées fichier ou générateur, combinaisons de listes, encodages et extensions | Une liste de chemins relatifs littéraux, une substitution dans le chemin d’un GET anonyme par graine. Déduplication, 1 à 256 entrées, 32 Kio et 200 caractères par entrée. Le CLI expose le choix de liste. |
+| Vhosts HTTP, paramètres, méthodes et corps, requête brute, en-têtes, cookies, TLS, proxies, suivi de redirections et récursion | Capacités hors de la surface montée. Aucun argument libre. Le client natif voit le relais local et le runtime Argos décide du transport distant et du périmètre. |
+| Matchers et exclusions par statut, taille, mots, lignes, regex ou temps, composition et autocalibration | Tous les statuts sont admis par le matcher natif. Jusqu’à quatre tailles sont exclues à partir de contrôles HTTP Argos vérifiés. Les autres filtres et l’autocalibration ffuf restent hors de la commande montée. Le filtre de taille s’applique aux octets reçus du relais. |
+| Cadence, concurrence, timeout client, limites de durée, pauses et arrêts sur erreurs | Un thread, 10 lancements de tâches par seconde, timeout client 15 s, durée ffuf 110 s, mode non interactif. Les 10 lancements/s n’incluent pas nécessairement les tentatives internes. Le worker impose séparément 120 s et le runtime applique les budgets et l’autorité de mission. |
+| Sorties texte, JSON ligne par ligne, fichiers JSON/eJSON/CSV/eCSV/HTML/Markdown, journal et sauvegarde des réponses | Le texte en mode silencieux donne l’entrée retenue seule. Argos garde le SHA-256 des deux flux capturés. Aucun parseur natif, fichier natif de résultats ou audit log configuré. Le reçu HTTP est la source de restitution. |
+
+Sources de la matrice : [README amont](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/README.md) ·
+[Sortie stdout](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/pkg/output/stdout.go) ·
+[Sorties JSON/eJSON](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/pkg/output/file_json.go) ·
+[Adaptateur Argos](../../argos/backend/attack/recon/tools.py).
+
+##### Frontière de sécurité, preuve et fiabilité
+
+- [Le registre](../../argos/backend/core/tool_registry.py) vérifie
+  l’identité des fichiers. Le profil de lancement lie notamment
+  l’installation, le bootstrap, les helpers, les règles réseau et les
+  limites. Le bootstrap relit le SHA du binaire avant exécution. Le
+  [worker réseau](../../argos/backend/core/network_worker.py) limite
+  l’accès au port du relais loopback. Le
+  [guardian](../../argos/backend/core/worker_guardian.py) efface
+  l’environnement et fixe `HOME=/work` dans un tmpfs privé. Comme ffuf
+  sait charger une configuration locale, l’absence d’héritage des fichiers
+  de configuration et proxies hôte reste un invariant d’acceptation.
+- [Le pipeline](../../argos/backend/attack/recon/pipeline.py) appelle
+  `enumerate_paths` pour chaque graine, après Gobuster.
+  [L’exécution contextuelle](../../argos/backend/attack/recon/context_execution.py)
+  emploie le même appel avec liste stricte et contrôle d’admission.
+  La voie historique valide la syntaxe des chemins au relais, puis
+  délègue le périmètre et les limites au runtime HTTP. Sa liste
+  d’entrées ne sert pas de règle d’admission stricte du relais. Le
+  plafond local commun est le nombre d’entrées + 4. Les tickets HTTP,
+  la frontière et l’arrêt de mission ont leurs propres contrôles.
+- [Le relais](../../argos/backend/attack/recon/relay.py) transmet le
+  statut et les octets retenus avec une longueur recalculée, sans les
+  en-têtes de la cible. Un statut local de refus est distinct d’un
+  statut distant prouvé. Les tailles, métriques temporelles et détails
+  de redirection natifs décrivent le dialogue local. Les
+  [contrôles de calibration](../../argos/backend/attack/recon/calibration.py)
+  proviennent du runtime, indépendamment de ffuf. Une réponse distincte
+  de la même taille peut être absente de stdout et rester consultable
+  via son reçu.
+- La sortie du worker, le code natif, le motif d’étape et les erreurs
+  de relais décrivent des événements séparés. Un code zéro peut
+  accompagner une couverture incomplète. Le compteur d’entrées avec
+  réponse est incrémenté avant l’écriture sur le socket. Le plafond
+  de capture est de 1 Mio par flux. L’empreinte engage le préfixe
+  effectivement capturé et un dépassement peut apparaître comme
+  `failed`. Sur la branche Gobuster, les champs partagés
+  `enumeration_role` et `delivery` distinguent notamment l’écriture
+  réussie de la remise interrompue. La lecture par ffuf demeure
+  inconnue après une écriture réussie.
+- Le [store Recon](../../argos/backend/attack/recon/store.py) archive
+  les références et le [WebStore](../../argos/backend/attack/web/store.py)
+  détient les reçus. La branche Gobuster ajoute des vérifications
+  partagées des liens HTTP et une restitution API expurgée. Le
+  diagnostic `wildcard_precheck` appartient à Gobuster. Les traces
+  natives de la campagne Gobuster donnent des empreintes de flux, avec
+  des limites de fidélité ligne à ligne et de diagnostic. Leur verdict
+  de huit cas hôte et de 43 reçus couvre les fixtures documentées.
+
+##### Coût, complémentarité et redondance
+
+Gobuster `dir` et ffuf couvrent tous deux les GET sur des chemins
+littéraux avec des budgets communs. Gobuster a un précontrôle propre des
+réponses génériques. La séparation répertoires/fichiers est un choix de
+listes et d’attribution Argos. Le catalogue natif de ffuf est plus vaste
+que la voie montée. Les doublons entre listes et les routes déjà prouvées
+par HTML rendent l’attribution de la première preuve importante. Un
+budget partagé peut laisser moins de tickets ou de places à ffuf du
+seul fait de l’ordre des étapes.
+
+Sur les essais historiques M2.2.4, Quick a relevé 15 entrées ffuf avec
+réponse. Standard et Deep ont relevé zéro à la frontière initiale,
+puis 30 chacun avec les plafonds élargis. Les essais restent à 5/37 sur
+le référentiel GET partiel. Le tableau existant compte des observations
+et décrit la saturation. Il ne chiffre pas un apport causal, un CPU,
+un RSS ou une latence p95 native attribuable à ffuf. Le débit réel
+dépend aussi du relais série, du runtime HTTP, du stockage et des
+délais de la fixture.
+[Résultats et limites M2.2.4](WEB_RECON.md#m224--couverture-effective)
+
+##### Plan de qualification proposé
+
+Appliquer le [cadre commun](TOOL_QUALIFICATION_FRAMEWORK.md). Réutiliser
+du chantier Nmap l’épinglage du producteur, le manifeste, les oracles
+indépendants et la séparation acquisition/consultation. Réutiliser de
+Gobuster le registre, le worker, le relais, les reçus propriétaires,
+les assertions de relecture et la cadence du banc apparié. Les bancs
+Gobuster et le lecteur Nmap restent propres à leurs formats. Figer les
+fixtures, les assertions et les plafonds d’évaluation avant la campagne.
+Les attentes sont écrites à partir des données de fixture et restent
+hors des entrées de mission. Les cas suivants sont proposés pour
+validation. Les commandes documentaires et d’identification sont les
+seules vérifications de cette revue.
+
+| Cas | Test ou témoin proposé | Critère d’acceptation |
+| --- | --- | --- |
+| F01 · Identité et isolation | `test_tool_registry.py`, identité de l’installation et témoin d’isolation en lecture seule. Comparer version, commit et SHA au registre et à la publication. Vérifier les montages, l’environnement et les destinataires autorisés du worker. | Concordance de toutes les identités disponibles. Zéro montage privé hôte, configuration héritée, effet hors autorité ou repli. Identité divergente bloquée avant dispatch. Provenance de l’archive déclarée tant que son empreinte officielle reste indisponible. |
+| F02 · Contrat et formats | Fixtures de sortie texte, JSON ligne par ligne et JSON/eJSON, avec cas vide, invalide et tronqué. Comparer trois témoins indépendants sur un corpus HTTP bénin : résultat natif privé, journal de fixture et reçu HTTP. | 100 % des assertions déterministes sur l’entrée retenue en texte. Vérifier également statut et longueur remise quand le format les porte. Chaque écart porte une cause ou un état inconnu. Zéro promotion d’une ligne, d’un résultat vide ou d’un refus local en observation HTTP vérifiée. Aucune sortie brute vers l’API ou Git. |
+| F03 · Filtres et classification | Réponses distinctes de même taille, corps générique, 404, redirection et réponses de refus locales. Réutiliser les assertions de classification de `test_recon_network.py` et les transposer en oracles hors ligne. | La preuve HTTP et sa classification restent explicables pour chaque réponse, même si stdout est vide. Distinction maintenue entre contrôle de calibration Argos et entrée ffuf. Zéro constat confirmé. |
+| F04 · Périmètre et budgets | Réutiliser `test_context_execution.py`, les fixtures de relais et les journaux bénins existants pour exclusions, redirection hors origine, liste stricte, doublon, limite de tickets et frontière. Exercer séparément les deux voies. | Zéro accès exclu dans le témoin serveur. Aucun dépassement des bornes signées et aucune demande distante sans ticket. Stade, refus local et reçus attribués. Les différences de contrat entre voies restent explicites. |
+| F05 · Arrêt et intégrité | Simuler refus de lancement, timeout natif et worker, révocation, annulation pendant une réponse, sortie au plafond et arrêt brutal. Contrôler les états avec `test_context_execution.py` et les assertions de reprise de `test_recon.py`. | Toutes les fins sont bornées et les états sont justifiés par les témoins. Zéro demande pendante après réconciliation, preuve commise perdue ou rejeu implicite. Distinguer réponse disponible, écriture sur le socket et réception inconnue. |
+| F06 · Archives et restitution | Inventorier d’abord les archives stables, par version et voie. Vérifier en lecture seule via `WebStore.verified_observation`, rapport Recon et projection API. Inclure une référence altérée et des états historiques incomplets. | Toutes les références exercées concordent avec leur demande et leur mission. L’altération est refusée, l’archive conserve son SHA et les champs historiques manquants restent inconnus. La projection publique exclut les données privées. |
+| F07 · Coût et doublons | Rejouer hors ligne les traces gelées et mesurer à garanties égales le coût de vérification et de restitution. Décrire les ensembles de reçus communs et propres à chaque outil, les omissions et le coût par réponse. Sur un corpus identique, la contribution descriptive est stratifiée par ordre et état des budgets. | Publier effectifs, dénominateurs, médiane/p95, dispersion et ressources mesurables. Fixer pour une comparaison de lecture 3 blocs de chauffe et 10 blocs appariés par charge. Les seuils de régression et budgets absolus sont à approuver avant mesure. Toute ressource non instrumentée reste indisponible. |
+
+La tranche hors ligne est la première porte. La preuve hôte de la
+frontière d’isolation est distincte. Le test Quick existant
+`test_cli_profiles_are_consumed_by_real_adapters[quick]` atteste une
+seule entrée ffuf avec réponse lorsqu’il passe. Les cas historiques
+d’arrêt du même fichier invoquent Gobuster et n’attestent pas l’arrêt
+du producteur ffuf. Un cas ignoré ou un prérequis
+indisponible laisse la garantie correspondante ouverte. Le résultat
+final doit consigner SHA du code et du binaire, environnement, états,
+tests exécutés, reçus vérifiés, limites et résultats bruts minimisés
+chez l’évaluateur. Les mesures de ce lot renseignent la revue Recon
+existante sans engager de refonte des listes, profils ou ressources.
+
+Les contrôles locaux exécutés sont `git status --short`, la comparaison
+des références GitHub, `file`, `sha256sum`, la lecture ciblée des
+métadonnées embarquées, `ffuf -V` et `scripts/argos doctor`. Ce dernier
+indique `no_scan=true`, installation compatible et helpers disponibles.
+La documentation et le code amont ont été consultés au commit épinglé.
+Les liens locaux ajoutés et `git diff --check` passent.
+Aucune campagne réseau ni mesure de performance n’a été exécutée.
