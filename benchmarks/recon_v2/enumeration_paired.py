@@ -1,5 +1,6 @@
 """Compare readback of equivalent synthetic records without network or tools."""
 
+import hashlib
 import json
 import sqlite3
 from contextlib import ExitStack, closing
@@ -79,8 +80,9 @@ def build_archives(root, count):
         for index in range(count):
             url = f"{seed}records/{index:04d}"
             status = 200 if index % 2 == 0 else 404
+            body = f"sample {index:04d}".encode()
             worker.exchange.return_value = HTTPExchange(
-                "completed", None, status, (), f"sample {index:04d}".encode(), True
+                "completed", None, status, (), body, True
             )
             rid = runtime.submit(WebRequest(mission.id, url))
             snapshot = runtime.run(rid, _responses=[])
@@ -99,7 +101,7 @@ def build_archives(root, count):
                     delivery="unknown",
                 )
             )
-            expected[url] = (status, "unverified" if status == 200 else "http_error")
+            expected[url] = (status, body)
     assert worker.exchange.call_count == count
     report = dict(
         id=str(uuid4()),
@@ -147,6 +149,10 @@ def measure(paths, expected):
             )
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA query_only=ON")
+            assert [tuple(row) for row in conn.execute("PRAGMA quick_check")] == [
+                ("ok",)
+            ]
+            assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
             web = WebStore(path, archive=conn)
             ((run_id,),) = conn.execute("SELECT id FROM recon_runs").fetchall()
             report = ReconStore(path, archive=conn).get(UUID(run_id))
@@ -161,9 +167,26 @@ def measure(paths, expected):
             assert readings["calibrations"] == {}
             rows = projection["requests"]
             assert len(rows) == len(expected)
-            assert {
-                r["url"]: (r["http_status"], r["classification"]) for r in rows
-            } == expected
+            assert {row["url"] for row in rows} == expected.keys()
+            for row in rows:
+                status, body = expected[row["url"]]
+                assert row["http_status"] == status
+                assert row["classification"] == (
+                    "unverified" if status == 200 else "http_error"
+                )
+                assert row["stage"] == {"run_id": run_id, "index": 0}
+                assert row["enumeration_role"] == "entry"
+                assert row["delivery"] == "unknown"
+                assert row["response_availability"] == "response_available"
+                assert row["verification"] == "verified"
+                request, saved, proof, _ = web.verified_observation(UUID(row["id"]))
+                assert request.url == row["url"]
+                assert row["evidence_sha256"] == saved["evidence_sha256"]
+                assert proof is not None
+                binding = proof["tool_response"]
+                assert binding["status"] == status
+                assert binding["body_bytes"] == len(body)
+                assert binding["body_sha256"] == hashlib.sha256(body).hexdigest()
             for item in rows + projection["tools"]:
                 assert item.pop("tool") == tool
             contracts[tool] = (readings, projection)

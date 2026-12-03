@@ -1192,3 +1192,67 @@ régulière `python -m pytest -q -o faulthandler_timeout=30` donne
 formatage, Pyright, liens locaux modifiés et `git diff --check`
 passent. Les essais natifs optionnels restent désactivés pour
 cette clôture.
+
+###### Revue de la clôture partielle et contrôle des oracles
+
+Le 3 décembre 2026, la branche `feat/m4-ffuf-qualification` part de
+`ce38616`, au même SHA que sa référence de suivi locale. Depuis le
+socle Gobuster `ce552a4`, le lot ffuf apporte des tests, un banc et
+de la documentation. Le code de production est identique à ce socle.
+Le bilan des 76 reçus et les essais hôte précédents sont repris sur
+leurs périmètres respectifs.
+
+La revue de l’[adaptateur](../../argos/backend/attack/recon/tools.py),
+du [constructeur de sandbox](../../argos/backend/core/tool_sandbox.py)
+et du [contrat des reçus](../../argos/backend/attack/recon/evidence.py)
+confirme que la sortie du producteur et l’observation HTTP sont traitées
+séparément. L’API vérifie la référence contre le reçu propriétaire et
+reprend l’attribution d’étape, le rôle et la remise consignés dans le
+rapport. `response_available` établit la présence d’une réponse HTTP
+vérifiée. `socket_written` décrit l’écriture côté relais. La réception
+par le producteur reste inconnue.
+
+Le banc synthétique vérifie désormais sur chaque archive `quick_check`,
+`foreign_key_check`, puis chaque longueur et empreinte de corps à partir
+des octets de fixture. Il vérifie aussi le rattachement de la projection
+au reçu, l’étape, le rôle `entry`, la remise `unknown` et la disponibilité
+de la réponse. Ces contrôles s’effectuent avant le chronométrage. La
+parité intégrale à l’exception de l’attribution et la stabilité des
+empreintes des bases restent vérifiées.
+
+Le banc réussit sous Python 3.12.15 et 3.14.6 sur WSL2 Linux
+6.18.58.1 x86-64. Les mesures murales locales ci-dessous sont données
+en millisecondes, dans l’ordre médiane, p95 et écart maximum–minimum,
+avec trois blocs de chauffe et dix blocs mesurés. Le p95 est le maximum
+sur cet effectif.
+
+| Python | Reçus par outil | Opération | Gobuster | ffuf |
+| --- | ---: | --- | ---: | ---: |
+| 3.12.15 | 16 | Vérification | 7,13 / 10,55 / 4,15 | 6,79 / 7,83 / 1,55 |
+| 3.12.15 | 16 | Projection API | 7,27 / 7,95 / 0,90 | 7,62 / 8,60 / 1,49 |
+| 3.12.15 | 128 | Vérification | 60,49 / 71,10 / 17,07 | 65,72 / 74,58 / 22,13 |
+| 3.12.15 | 128 | Projection API | 63,67 / 68,01 / 11,05 | 73,85 / 86,76 / 23,30 |
+| 3.14.6 | 16 | Vérification | 11,93 / 16,57 / 9,38 | 9,33 / 12,97 / 4,87 |
+| 3.14.6 | 16 | Projection API | 11,24 / 14,43 / 5,75 | 11,82 / 14,90 / 5,36 |
+| 3.14.6 | 128 | Vérification | 55,24 / 64,22 / 13,63 | 53,22 / 63,95 / 14,53 |
+| 3.14.6 | 128 | Projection API | 62,61 / 92,00 / 36,92 | 60,87 / 67,77 / 11,38 |
+
+Les médianes CPU et murales diffèrent d’au plus 2,01 ms. Les mesures
+ont démarré avec les vérifications locales en parallèle. Le classement
+à 128 reçus change selon la version de Python. Les valeurs restent
+des mesures descriptives du lecteur. Le RSS n’est pas instrumenté
+et les seuils opérationnels restent à approuver.
+
+Sur chaque version, 13 cas ciblés de `test_results_api.py` et
+`test_tool_registry.py` passent avec la sélection `-k 'enumeration_projection
+or ffuf or tampered or same_length'`. Les six cas de `test_recon.py`
+sélectionnés par `-k 'enumerator_inputs_and_outputs_are_private and ffuf'`
+passent avec le worker simulé. Ruff, contrôle de formatage et Pyright
+passent. La suite régulière complète et les campagnes hôte déjà
+consignées n’ont pas été rejouées pour cet ajout au banc.
+
+La proposition de clôture reste partielle. La signature GPG reste en
+attente de la sous-clé publique correspondante. Les formats et filtres
+natifs, l’isolation du producteur, la révocation en cours d’exécution
+et les garanties de périmètre et de budgets avec le vrai producteur
+sur les deux voies restent non vérifiés pour ce lot.

@@ -213,7 +213,9 @@ La validation documentaire R&D n’est pas une qualification d’exécution.
 La [revue statique M4.3d.3](RECON_V2.md#m43d3--audit-et-protocole-ffuf)
 est disponible et le protocole F01 à F07 est validé. La
 [PR Gobuster](https://github.com/JN13012/argos/pull/2) est intégrée à
-`main`. La [clôture partielle ffuf est proposée](RECON_V2.md#proposition-de-clôture-partielle-m43d3). Les réserves natives restent ouvertes.
+`main`. La [clôture partielle ffuf est proposée](RECON_V2.md#proposition-de-clôture-partielle-m43d3).
+Le [banc de restitution renforcé](RECON_V2.md#revue-de-la-clôture-partielle-et-contrôle-des-oracles)
+passe sous Python 3.12 et 3.14. Les réserves natives restent ouvertes.
 
 ### Dette technique et revue de l’architecture Recon
 
