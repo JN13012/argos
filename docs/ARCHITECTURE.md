@@ -146,11 +146,25 @@ Aucun Knowledge Engine ou Skill Engine propriétaire complet n'est prévu sans b
 
 ### Tools et interopérabilité
 
-Argos distingue les programmes installés et utilisables nativement par l'opérateur, les fonctions Python typées et les connecteurs MCP. LangChain fournit les interfaces génériques de fonctions ; MCP constitue un standard d'interopérabilité à utiliser lorsqu'un besoin le justifie.
+| Catégorie | Responsabilité |
+| --- | --- |
+| Programmes externes | Logiciels que l'opérateur utilise directement depuis son environnement CLI/Bash. |
+| Fonctions typées | Interfaces d'appel à paramètres typés, fondées sur les primitives de LangChain lorsqu'une capacité doit être exposée à un agent. |
+| Fonctions métier Python | Règles et traitements portés par les services applicatifs d'Argos. |
+| Services MCP | Services externes configurés lorsqu'un besoin d'interopérabilité le justifie. |
+| Ressources documentaires | Documents, référentiels et jeux de données consultés ou importés. |
 
-Les programmes externes restent accessibles à l'opérateur via son environnement CLI/Bash. Leur installation ne confère pas d'accès automatique aux agents. Les capacités agentiques et les ressources accessibles restent explicitement autorisées et isolées.
+Argos privilégie les intégrations MCP existantes dans l'écosystème LangChain, sous réserve de la qualification technique prévue en section 8. Un client MCP propriétaire nécessiterait un besoin démontré.
 
-Les adaptateurs ne sont introduits que pour répondre à des besoins réels de compatibilité, de validation, de sécurité ou de restitution. Le présent document ne spécifie pas de chaîne offensive autonome ni d'accès shell agentique sans restriction. Les contrats des opérations à effets restent soumis à une conception et à une qualification dédiées.
+Un inventaire simple répertorie les outils et ressources avec leur nom, leur description, leur type, leur version, leur disponibilité, leur licence, leur provenance et les formats de données pris en charge. La disponibilité indique si l'élément est utilisable dans l'environnement. La visibilité indique à quels opérateurs ou agents il est présenté. L'autorisation relève des règles de Policy et du périmètre accordé.
+
+L'accès des agents aux capacités et aux ressources reste soumis aux contrôles indépendants d'autorisation, d'isolation, de révocation et de confidentialité. Ces contrôles s'appliquent aussi aux données échangées avec les services MCP. Le présent document ne spécifie pas de chaîne offensive autonome ni d'accès shell agentique sans restriction. Les contrats des opérations à effets restent soumis à une conception et à une qualification dédiées.
+
+Pour l'importation et l'analyse supervisée des résultats fournis, Argos privilégie les interfaces natives et les formats structurés existants. Un wrapper, un parseur ou un adaptateur répond à un besoin concret de compatibilité, de validation, de sécurité ou de restitution.
+
+Les installations et ressources externes restent en dehors du dépôt. Argos réutilise les installations locales via des chemins configurables, selon les principes de la section 6. Les interfaces existantes, l'inventaire et la configuration suffisent aux besoins identifiés de gestion des outils et des ressources.
+
+Le catalogue définitif des logiciels sera établi après une étude comparative de leurs fonctionnalités, de leurs recouvrements, des formats pris en charge, des licences, des dépendances et de la maintenance.
 
 ### Policy et frontières de confiance
 
@@ -258,6 +272,7 @@ Restent ouverts : version Python, versions verrouillées des bibliothèques, mod
 - [Index des recherches](research/README.md).
 - [Architecture ARTEX](research/references/artex/ARCHITECTURE_V0.md) et [ARTEX / Norma — frontières de confiance](research/references/artex/EXECUTION_AND_TRUST.md) : études historiques sur des révisions épinglées.
 - [ARTEX — Double Graph & Coverage](research/references/artex/DOUBLE_GRAPH.md).
+- [ARTEX — Tools & MCP](research/references/artex/TOOLS.md), [SDK Norma](research/references/artex/NORMA_SDK.md) et [recommandations pour Argos V2](research/references/artex/RECOMMENDATIONS.md).
 - [LangChain, LangGraph et Deep Agents](research/frameworks/LANGCHAIN_LANGGRAPH_DEEP_AGENTS.md) : étude documentaire et statique, sans qualification pratique.
 - [Questions de conception](research/synthesis/QUESTIONS_DE_CONCEPTION.md).
 - [Consignes de contribution](../AGENTS.md) et [guide de développement](DEVELOPMENT.md).
