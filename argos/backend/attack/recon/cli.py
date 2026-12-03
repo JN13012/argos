@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import os
 import signal
 import threading
@@ -13,6 +14,8 @@ from uuid import UUID
 from argos.backend.attack.pentest.runtime_lock import RuntimeLock
 from argos.backend.attack.web.cli import DB_HELP, emit, mission_db, verifier
 from argos.backend.attack.web.config import WebMissionConfig
+from argos.backend.attack.web.receipts import WebIntegrityError
+from argos.backend.attack.web.store import WebStore
 from argos.backend.core.mission_store import MissionRecord, MissionStore
 from argos.backend.core.missions import Mission
 from argos.backend.core.network_worker import NetworkTools
@@ -24,14 +27,56 @@ from .application_mapping import (
     map_application,
     query_application,
 )
+from .calibration import verify_stage_calibrations
 from .context_execution import context_report, recover_context, run_context
 from .context_plan import create_plan, plan_report
+from .evidence import ENUMERATORS, has_current_observations, verify_stage_request
 from .fingerprint import fingerprint, fingerprint_report
 from .mapping_context import application_context_report, application_map_report
 from .network import network_report, run_network
 from .pipeline import run_pipeline
 from .store import ReconStore
 from .wordlists import PROFILES, check_budget, home, inventory, selection
+
+
+def verify_report_observations(web, report):
+    seen = set()
+    for stage in report["stages"]:
+        if stage["tool"] not in ENUMERATORS:
+            continue
+        current = has_current_observations(stage)
+        mission_id = UUID(report["mission_id"])
+        if stage.get("calibration"):
+            record = MissionStore("", connection=web.db).get(mission_id)
+            config = json.loads(record.web_configuration or "{}") if record else {}
+            verify_stage_calibrations(
+                web,
+                mission_id,
+                config.get("seeds", ()),
+                stage,
+                historical=not current and report.get("kind") != "context_run",
+            )
+        for item in stage.get("requests", ()):
+            request_id = UUID(item["request_id"])
+            if request_id in seen:
+                raise WebIntegrityError("Duplicate enumeration stage reference")
+            seen.add(request_id)
+            try:
+                request, row, proof, _ = web.verified_observation(request_id)
+            except ValueError as error:
+                raise WebIntegrityError(
+                    "Enumeration HTTP observation unavailable"
+                ) from error
+            verify_stage_request(
+                item,
+                request,
+                row,
+                proof,
+                mission_id=mission_id,
+                configuration_sha256=report.get("configuration_sha256"),
+                owner_id=report.get("runtime_owner_id"),
+                current=current,
+            )
 
 
 def add_parser(commands):
@@ -339,8 +384,13 @@ def dispatch(args):
     if action in {"network-plan", "network-run"}:
         return dispatch_network(args, path)
     if action == "report":
-        with ReconStore(path, readonly=True) as store:
-            emit(store.get(args.run_id), True)
+        with WebStore(path, readonly=True) as web:
+            web.db.execute("PRAGMA query_only=ON")
+            web.db.execute("BEGIN")
+            with ReconStore(path, archive=web.db) as store:
+                report = store.get(args.run_id)
+            verify_report_observations(web, report)
+            emit(report, True)
         return 0
     directories, files, metadata = selection(
         args.wordlist_profile,

@@ -20,6 +20,13 @@ from argos.backend.attack.pentest.evidence_store import (
     EvidenceStore,
 )
 from argos.backend.attack.pentest.nmap_extended import project_archive, project_mission
+from argos.backend.attack.recon.calibration import verify_stage_calibrations
+from argos.backend.attack.recon.evidence import (
+    ENUMERATORS,
+    availability,
+    has_current_observations,
+    verify_stage_request,
+)
 from argos.backend.attack.web.frontier import Frontier
 from argos.backend.attack.web.receipts import WebIntegrityError, digest
 from argos.backend.attack.web.store import WebStore
@@ -72,13 +79,22 @@ def exists(connection, table):
     )
 
 
-def overview(connection, mission_id) -> dict:
+def mission_record(connection, mission_id):
     record = MissionStore("", connection=connection).get(mission_id)
     if record is None:
         raise HTTPException(404, "Mission not found")
+    return record
+
+
+def overview(connection, mission_id) -> dict:
+    record = mission_record(connection, mission_id)
+    return mission_overview(record)
+
+
+def mission_overview(record) -> dict:
     config = json.loads(record.web_configuration) if record.web_configuration else None
     return dict(
-        id=str(mission_id),
+        id=str(record.mission.id),
         title=record.mission.title,
         state=record.mission.state.value,
         kind="web" if config else "network",
@@ -109,7 +125,8 @@ def classification(route, response, *, probe=False):
 
 def details(web, source, mission_id):
     connection = web.db
-    result = overview(connection, mission_id)
+    record = mission_record(connection, mission_id)
+    result = mission_overview(record)
     result.update(
         runs=[],
         tools=[],
@@ -149,32 +166,54 @@ def details(web, source, mission_id):
                 )
             )
             times.append(value["created_at"])
-            for stage in value["stages"]:
+            for index, stage in enumerate(value["stages"]):
                 tool = stage["tool"]
-                result["tools"].append(
-                    {
-                        key: stage[key]
-                        for key in (
-                            "tool",
-                            "job_id",
-                            "state",
-                            "reason",
-                            "exit_code",
-                            "errors",
-                            "wordlist_entries",
-                            "entries_with_response",
-                            "wordlist_sha256",
-                            "binary_sha256",
-                            "stdout_sha256",
-                            "stderr_sha256",
-                        )
-                        if key in stage
-                    }
-                )
+                summary = {
+                    key: stage[key]
+                    for key in (
+                        "tool",
+                        "job_id",
+                        "state",
+                        "reason",
+                        "exit_code",
+                        "errors",
+                        "wordlist_entries",
+                        "entries_with_response",
+                        "wordlist_sha256",
+                        "binary_sha256",
+                        "stdout_sha256",
+                        "stderr_sha256",
+                    )
+                    if key in stage
+                }
+                result["tools"].append(summary)
                 if tool == "nmap" and stage.get("job_id"):
                     nmap_refs[stage["job_id"]] = stage.get("evidence_sha256")
+                if tool not in ENUMERATORS:
+                    continue
+                current = has_current_observations(stage)
+                if stage.get("calibration"):
+                    config = json.loads(record.web_configuration or "{}")
+                    summary["calibration_verification"] = verify_stage_calibrations(
+                        web,
+                        mission_id,
+                        config.get("seeds", ()),
+                        stage,
+                        historical=not current and value.get("kind") != "context_run",
+                    )
                 for req in stage.get("requests", []):
-                    stage_requests[req["request_id"]] = (tool, req["evidence_sha256"])
+                    request_id = req["request_id"]
+                    if request_id in stage_requests:
+                        raise WebIntegrityError("Duplicate enumeration stage reference")
+                    stage_requests[request_id] = (
+                        tool,
+                        req,
+                        value["id"],
+                        index,
+                        value.get("configuration_sha256"),
+                        value.get("runtime_owner_id"),
+                        current,
+                    )
     verified_scan_ids = set()
     if exists(connection, "pentest_scan_evidence"):
         store = EvidenceStore("", connection=connection, initialize=False)
@@ -277,12 +316,28 @@ def details(web, source, mission_id):
         ):
             rid = UUID(row[0])
             observed_requests.add(str(rid))
-            request, _ = web.private_request(rid)
-            snapshot = web.snapshot(rid)
-            proof = web.evidence(rid)
-            tool, expected = stage_requests.get(str(rid), ("http", None))
-            if expected and (not proof or digest(proof) != expected):
-                raise WebIntegrityError("Tool receipt differs")
+            request, saved, proof, _ = web.verified_observation(rid)
+            tool = "http"
+            enumeration = {}
+            role = "unknown"
+            if reference := stage_requests.get(str(rid)):
+                tool, item, run_id, index, config_sha, owner, current = reference
+                role, delivery = verify_stage_request(
+                    item,
+                    request,
+                    saved,
+                    proof,
+                    mission_id=mission_id,
+                    configuration_sha256=config_sha,
+                    owner_id=owner,
+                    current=current,
+                )
+                enumeration = dict(
+                    stage=dict(run_id=run_id, index=index),
+                    enumeration_role=role,
+                    delivery=delivery,
+                    response_availability=availability(saved, proof),
+                )
             route = route_map.get(str(rid))
             response = proof["response"] if proof else None
             recorded_at = proof["recorded_at"] if proof else None
@@ -291,12 +346,7 @@ def details(web, source, mission_id):
             category = classification(
                 route,
                 response,
-                probe=bool(
-                    route
-                    and route["kind"] == "probe"
-                    or tool == "gobuster"
-                    and not route
-                ),
+                probe=role == "control" or bool(route and route["kind"] == "probe"),
             )
             result["requests"].append(
                 dict(
@@ -304,19 +354,25 @@ def details(web, source, mission_id):
                     url=safe_url(request.url),
                     method=request.method,
                     tool=tool,
-                    state=snapshot.state,
-                    error=snapshot.error,
+                    state=saved["state"],
+                    error=saved["error"],
                     http_status=response.get("status") if response else None,
                     classification=category,
-                    reason=route["reason"] if route else "tool_precheck",
+                    reason=(
+                        route["reason"]
+                        if route
+                        else saved["error"]
+                        or ("tool_precheck" if role == "control" else "unavailable")
+                    ),
                     provenance=route.get("provenance", []) if route else [],
                     wordlist_provenance=source.wordlist_provenance
                     if tool in {"gobuster", "ffuf"}
                     else "not_applicable",
-                    confidence="observed_response" if proof else "unverified",
-                    evidence_sha256=snapshot.evidence_sha256,
+                    confidence="observed_response" if response else "unverified",
+                    evidence_sha256=saved["evidence_sha256"],
                     verification="verified" if proof else "not_available",
                     recorded_at=recorded_at,
+                    **enumeration,
                 )
             )
     if not set(stage_requests) <= observed_requests:

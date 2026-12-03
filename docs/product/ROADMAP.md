@@ -8,7 +8,7 @@ Les documents des lots portent leurs tâches et bilans détaillés.
 
 ## Objectif et prochaine tâche
 
-**Prochaine tâche — [M4.3d.2 · Qualification de Gobuster](RECON_V2.md#qualification-des-outils-et-consolidation-recon).**
+**Prochaine tâche — [M4.3d.3 · Qualification individuelle de ffuf](RECON_V2.md#m43d3--audit-et-protocole-ffuf).**
 L’[audit Nmap](NMAP_ADAPTER_QUALIFICATION.md) et les
 [corrections M4.3d.1.1](NMAP_ADAPTER_QUALIFICATION.md#m43d11--qualification-des-corrections)
 sont validés hors ligne. La [revue Nmap M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md)
@@ -42,11 +42,13 @@ avant et après la bascule. Le reçu de révision 3 se rouvre sous
 `4b2c4df`. Les trois voies de capture et la consultation partagent le
 lecteur canonique. Le parseur historique a été retiré.
 
-**M4.3d.2 — Gobuster** est la prochaine qualification individuelle,
-à engager après validation de ce bilan. Son protocole reprendra le cadre
-commun, avec identité du binaire, preuves et oracles hors ligne. Le
-[Mission Profile Engine](MISSION_PROFILE_ENGINE.md) sera étudié après
-la qualification individuelle des outils et avant la consolidation Recon V2.
+**M4.3d.2 — Gobuster est clôturé sur les fixtures locales WSL
+qualifiées.** La [campagne opérateur](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture)
+sur `d5b8223` a validé les huit cas. Les reçus et rapports ont été
+revérifiés sur une archive privée hors Git. Les limites de qualification
+restent consignées dans le lot. **M4.3d.3 — ffuf** est le prochain lot.
+La [revue de l’architecture Recon](#dette-technique-et-revue-de-larchitecture-recon)
+suivra les qualifications individuelles.
 
 **M4.3d.0 est clôturé fonctionnellement avec réserves de performance.**
 SQLite partagé reste l’autorité. La migration vers une base par mission
@@ -201,16 +203,84 @@ La validation documentaire R&D n’est pas une qualification d’exécution.
 | 1 · M4.3d.0-D | C.1/C.1.1/C.2 et ADR 0008. **Validé sur son périmètre testé.** [Qualification](../architecture/OBSERVABILITY_D_QUALIFICATION.md). | [Inventaire en lecture seule](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie), avec verdicts de compatibilité distincts et protections. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [013](../research/synthesis/GAP_ANALYSIS.md#gap-013), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016). |
 | 2 · M4.3d.0-E | **Validé sur son périmètre testé.** [Qualification et limite du pilote](../architecture/OBSERVABILITY_E_QUALIFICATION.md). | [Archive, restauration et retour](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie). Fermeture, invariants propriétaires et parité. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [008](../research/synthesis/GAP_ANALYSIS.md#gap-008), [013](../research/synthesis/GAP_ANALYSIS.md#gap-013), [014](../research/synthesis/GAP_ANALYSIS.md#gap-014), [019](../research/synthesis/GAP_ANALYSIS.md#gap-019). |
 | 3 · M4.3d.0-F | **Validé fonctionnellement avec réserves de performance.** [Bilan](../architecture/OBSERVABILITY_F_QUALIFICATION.md). SQLite partagé reste la référence. | [Qualification transversale et performances](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie), avec témoins historiques, mesures natives et incertitude. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [011](../research/synthesis/GAP_ANALYSIS.md#gap-011), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017), [018](../research/synthesis/GAP_ANALYSIS.md#gap-018), [019](../research/synthesis/GAP_ANALYSIS.md#gap-019). |
-| 4 · M4.3d.1 et M4.3d.2 — Qualification individuelle des outils | **Audit et M4.3d.1.1 validés hors ligne.** [Matrice et résultats](NMAP_ADAPTER_QUALIFICATION.md). [M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) **validé sur le plan documentaire**. [M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md) **validé sur le plan architectural**. [M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md) **validé hors ligne**. [M4.3d.1.5](NMAP_CONSOLIDATION.md) **validé sur archives synthétiques**. [M4.3d.1.6](NMAP_COVERAGE_REVIEW.md) **architecture validée**. [M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md) **contrats, oracles et seuils validés**. [M4.3d.1.8](NMAP_UNIFIED_READER.md) **validé fonctionnellement hors ligne**. [M4.3d.1.8.1](NMAP_UNIFIED_READER_PERFORMANCE.md) **validé fonctionnellement hors ligne**. [M4.3d.1.8.2](NMAP_UNIFIED_READER_READINESS.md) **validé hors ligne, seuils atteints**. [M4.3d.1.9](NMAP_CONSULTATION_PARITY.md) **validé fonctionnellement sur son périmètre synthétique**. [M4.3d.1.10](NMAP_XML_NSE_COVERAGE.md) **validé sur son périmètre de lecture**. [M4.3d.1.11](NMAP_APPLICATION_MAPPING.md) **validé fonctionnellement sur son périmètre synthétique**. [M4.3d.1.12](NMAP_INTEGRATED_QUALIFICATION.md) **validé synthétiquement avec réserves opérationnelles**. [M4.3d.1.13](NMAP_FINAL_CONSOLIDATION.md) **Nmap clôturé sur son périmètre qualifié**. Quick post-bascule, réouverture native et retrait du parseur historique vérifiés. **M4.3d.2 — Gobuster** à engager après validation du bilan. | [Qualification individuelle](RECON_V2.md#qualification-des-outils-et-consolidation-recon). Isoler l’apport et le coût par outil, vérifier refus, révocation et isolation par voie. [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
-| 5 · Mission Profile Engine | **Étude à planifier après la qualification individuelle des outils et avant la consolidation Recon V2.** [Principes provisoires et inventaire](MISSION_PROFILE_ENGINE.md). | Règles de résolution, correspondance des profils et preuve de parité sans élargissement des droits. Le périmètre d’un éventuel pilote reste à décider. |
+| 4 · M4.3d.1 à M4.3d.3 — Qualification individuelle des outils | **Audit et M4.3d.1.1 validés hors ligne.** [Matrice et résultats](NMAP_ADAPTER_QUALIFICATION.md). [M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) **validé sur le plan documentaire**. [M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md) **validé sur le plan architectural**. [M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md) **validé hors ligne**. [M4.3d.1.5](NMAP_CONSOLIDATION.md) **validé sur archives synthétiques**. [M4.3d.1.6](NMAP_COVERAGE_REVIEW.md) **architecture validée**. [M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md) **contrats, oracles et seuils validés**. [M4.3d.1.8](NMAP_UNIFIED_READER.md) **validé fonctionnellement hors ligne**. [M4.3d.1.8.1](NMAP_UNIFIED_READER_PERFORMANCE.md) **validé fonctionnellement hors ligne**. [M4.3d.1.8.2](NMAP_UNIFIED_READER_READINESS.md) **validé hors ligne, seuils atteints**. [M4.3d.1.9](NMAP_CONSULTATION_PARITY.md) **validé fonctionnellement sur son périmètre synthétique**. [M4.3d.1.10](NMAP_XML_NSE_COVERAGE.md) **validé sur son périmètre de lecture**. [M4.3d.1.11](NMAP_APPLICATION_MAPPING.md) **validé fonctionnellement sur son périmètre synthétique**. [M4.3d.1.12](NMAP_INTEGRATED_QUALIFICATION.md) **validé synthétiquement avec réserves opérationnelles**. [M4.3d.1.13](NMAP_FINAL_CONSOLIDATION.md) **Nmap clôturé sur son périmètre qualifié**. Quick post-bascule, réouverture native et retrait du parseur historique vérifiés. **M4.3d.2 — Gobuster clôturé sur les fixtures WSL.** [Campagne native, archive et réserves](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture). **M4.3d.3 — ffuf** à engager. | [Qualification individuelle](RECON_V2.md#qualification-des-outils-et-consolidation-recon). Isoler l’apport et le coût par outil, vérifier refus, révocation et isolation par voie. [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
+| 5 · Revue de l’architecture Recon et Mission Profile Engine | **Étude après la qualification individuelle et avant la consolidation Recon V2.** [Dette et évolutions](#dette-technique-et-revue-de-larchitecture-recon) · [Principes provisoires](MISSION_PROFILE_ENGINE.md). | Règles de résolution, correspondance des profils et preuve de parité sans élargissement des droits. Le périmètre d’un éventuel pilote reste à décider. |
 | 6 · Recon V2 M4.3d | Témoins M4.3a/b/c, résultats des outils mobilisés et étude Mission Profile Engine. | [Consolidation Recon](RECON_V2.md#qualification-des-outils-et-consolidation-recon), omissions, états de couverture et filiation des preuves. [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
 | 7 · Première offre Pentest Web/API | [Ordre Web/API](#ordre-de-réalisation-restant). W1.2 et les cas Web qui ne dépendent pas de Recon peuvent être préparés pendant M4. Après consolidation Recon V2, les [études R&D rattachées à W7/W8](#études-rd-rattachées-à-w7w8) alimentent ces lots. | [Portes W8](WEB_PENTEST_PLAN.md#évaluation-et-portes-de-sortie) puis W9. [001](../research/synthesis/GAP_ANALYSIS.md#gap-001), [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [014](../research/synthesis/GAP_ANALYSIS.md#gap-014), [015](../research/synthesis/GAP_ANALYSIS.md#gap-015), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
 | Appui · M3.x consultatif | Travaux bornés aux besoins démontrés, indépendants de la bascule de stockage. | [Frontières et qualification](../architecture/AGENTIC_CORE.md#memory-context-and-learning). Mesurer rappel, omissions, fidélité et coût. [006](../research/synthesis/GAP_ANALYSIS.md#gap-006), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [008](../research/synthesis/GAP_ANALYSIS.md#gap-008), [011](../research/synthesis/GAP_ANALYSIS.md#gap-011). |
 | Hors chemin critique · P3/P4 | Skill Engine complet hors chemin critique, Learning reporté. Catalogue documentaire facultatif avant la première offre si utilité démontrée. | [Conditions Skills/Learning](../architecture/AGENTIC_CORE.md#memory-context-and-learning). [009](../research/synthesis/GAP_ANALYSIS.md#gap-009), [010](../research/synthesis/GAP_ANALYSIS.md#gap-010). |
 
 La [revue statique M4.3d.3](RECON_V2.md#m43d3--audit-et-protocole-ffuf)
-et le protocole de qualification proposé sont disponibles. La clôture
-Gobuster reste à intégrer à `main` avant la campagne ffuf.
+est disponible et le protocole F01 à F07 est validé. La
+[PR Gobuster](https://github.com/JN13012/argos/pull/2) est intégrée à
+`main`. La tranche hors ligne ffuf s’appuie sur cette base.
+
+### Dette technique et revue de l’architecture Recon
+
+**Étude après qualification individuelle.** Après la clôture de
+Gobuster M4.3d.2, qualifier ffuf M4.3d.3, puis examiner l’architecture
+Recon avec le [Mission Profile Engine](MISSION_PROFILE_ENGINE.md). Les décisions
+d’adoption et les changements de contrats relèvent de cette revue.
+
+#### Origine et dépendances des plafonds de listes
+
+Le commit `caabc12` introduit les plafonds de **256 entrées uniques** et
+**32 Kio** dans l’adaptateur commun Argos. L’[ADR du relais](../architecture/adr/0003-recon-tool-relay.md)
+justifie l’entrée privée et l’exécution bornée. L’historique consulté ne
+donne pas de mesure justifiant ces deux valeurs, ni de limite native
+Gobuster ou ffuf qui les impose. `8712219` les propage au catalogue et
+aux profils, puis `1aaae6e` au plan contextuel.
+
+| Couche | Limite actuelle et dépendance |
+| --- | --- |
+| Entrées de l’adaptateur | `words()` déduplique puis vérifie de 1 à 256 entrées et au plus 32 Kio sérialisés, saut de ligne compris. Le contrat impose des chemins relatifs littéraux, 200 caractères au plus par entrée et aucun segment de traversée. `load_words()` vérifie également 32 Kio sur le fichier **brut avant** décodage et déduplication. [Validateur et chargeur](../../argos/backend/attack/recon/tools.py#L82) |
+| Catalogue et sélection | `analyze()` borne séparément le fichier source à 64 Mio et la lecture d’une ligne à 8 192 octets. L’inventaire évalue un extrait borné par défaut à 256 entrées et 32 Kio. Les profils sélectionnent dans l’ordre du fichier, normalisent un slash initial unique et appliquent leur plafond d’entrées ainsi que les 32 Kio. Les listes explicites peuvent être choisies en dehors des corpus configurés. En mode historique, elles empruntent un autre chargeur. Les deux voies convergent vers `words()`. [Catalogue et profils](../../argos/backend/attack/recon/wordlists.py) |
+| Profils et CLI | Quick, Standard et Deep exposent 32/128/256 entrées par outil, avec des plafonds opérationnels de 150/1 000/5 000 requêtes et 900/1 800/7 200 s. Quick utilise les listes intégrées en l’absence de fichier explicite. Le mode historique sans profil applique ses limites de liste et le mandat signé. Le CLI annonce 256 entrées et estime les entrées par graine et outil avant tout trafic, ce qui exclut le coût des contrôles et les refus réels. [Sélection et enveloppes](../../argos/backend/attack/recon/wordlists.py) · [Plan CLI](../../argos/backend/attack/recon/cli.py#L407) |
+| Plan contextuel | La compilation applique le plafond d’entrées du profil et les 32 Kio à chaque groupe graine/outil, avec des motifs distincts `tool_entry_limit` et `tool_wordlist_bytes`. S’y ajoutent les plafonds de 2 048 candidats considérés, jusqu’à 512 sélectionnés et 8 192 demandes historiques. La réservation conservatrice compte quatre demandes par groupe en plus des entrées. Le lecteur recompile le plan archivé avec les règles courantes. Une modification implicite des règles peut donc changer le verdict de relecture d’un plan existant. [Compilation et relecture](../../argos/backend/attack/recon/context_plan.py) |
+| Transmission privée et worker | L’adaptateur vérifie à nouveau la sélection et remet un JSON privé au worker. Le plafond de **64 Kio porte sur le JSON complet**, y compris les métadonnées et la syntaxe JSON. Le bootstrap écrit dans un tmpfs privé de 8 Mio par défaut, dont la borne est distincte. Les plafonds du worker, dont 120 s et ses quotas de ressources, s’appliquent en plus des limites propres aux outils et à leurs échanges HTTP. [Transport](../../argos/backend/core/network_worker.py#L147) · [Worker](../../argos/backend/attack/recon/tools.py#L107) |
+| Relais, exécution et couverture | Le pipeline monte aujourd’hui les deux outils, par graine et en un passage. Le relais borne chaque étape à `len(entries) + 4`, contrôles compris, et chaque demande réseau garde son ticket HTTP. Le filtre de calibration borne séparément les longueurs retenues à quatre. Le plan contextuel contrôle les entrées admises et la couverture vérifie les reçus du groupe. La frontière, l’échéance, le débit et les budgets de requêtes et de preuves peuvent arrêter le travail avant la fin de la liste. Une entrée retenue, une demande admise, une réponse disponible et une remise sont des états distincts. [Pipeline](../../argos/backend/attack/recon/pipeline.py) · [Relais](../../argos/backend/attack/recon/relay.py) · [Couverture contextuelle](../../argos/backend/attack/recon/context_execution.py) |
+| Archivage et consommateurs | La sélection et le profil lient l’identité de la source, le nombre d’entrées et des empreintes. Le SHA du texte de la sélection, avec fins de ligne, et le digest canonique du groupe stocké ont des représentations différentes. Les rapports CLI et API, l’interface de résultats et les bancs consomment les compteurs ou les empreintes des étapes. Vérifier la compatibilité des snapshots, des plans versionnés et des reçus avant toute modification. Les [tests de profils](../../tests/test_recon_wordlists.py), [de l’adaptateur](../../tests/test_recon.py) et [du plan](../../tests/test_context_plan.py) figent les comportements actuels. [Projection API](../../argos/backend/api/routes/results.py) · [Vue de résultats](../../argos/frontend/src/features/results/ResultsPanel.tsx) |
+
+Les homonymes numériques utilisés pour les descripteurs du worker,
+l’inventaire réseau, le fingerprinting ou la cartographie relèvent de
+leurs contrats propres. Ils ne constituent pas le plafond des listes. Les mesures historiques
+M2.2.4 montrent que le délai du worker et la frontière réduisent déjà
+la couverture sous le plafond de sélection. Le témoin Deep élargi a
+obtenu 48 réponses Gobuster pour 256 entrées sélectionnées. Ce résultat
+ne justifie à lui seul aucune nouvelle valeur. [Bilan M2.2.4](WEB_RECON.md#m224--couverture-effective)
+
+#### Évolutions envisagées
+
+- Étudier le passage de Gobuster à un outil **facultatif** après la
+  qualification de ffuf. Comparer les contributions vérifiées, le coût
+  et la restitution en présence ou en absence de l’outil. Le pipeline,
+  le plan contextuel et les lecteurs actuels sont tous concernés par
+  une éventuelle décision de ce type.
+- Prévoir une étude comparative **BBOT / Katana**. Documenter les sources
+  épinglées, les licences, la provenance des données et la compatibilité
+  avec les frontières d’isolation, de preuves et d’autorisation. Cette
+  étude ne vaut ni adoption ni qualification d’exécution.
+- Prévoir un **Resource & Wordlist Manager** pour rendre l’installation
+  autonome et l’usage simple après clonage. Centraliser l’inventaire et
+  la gestion des outils et des wordlists, tout en gardant la sélection
+  des listes indépendante des contraintes propres aux adaptateurs.
+  Réutiliser les outils système compatibles et automatiser l’installation
+  des dépendances manquantes. Prévoir les installations natives, Docker
+  et les ressources externes configurables.
+- Épingler les versions et documenter pour chaque ressource son intégrité,
+  sa provenance et sa licence. Conserver les grandes ressources
+  téléchargées hors du dépôt Git. Les corpus externes restent sous
+  `~/work/Pentest/wordlists` via la configuration administrateur existante.
+  Les profils envisagés sont **Very Quick, Quick, Standard, Deep, Full et
+  Custom**. Quick, Standard et Deep existent aujourd’hui pour la sélection
+  Web. Very Quick, Full et Custom restent à définir.
+- Revoir les plafonds de 256 entrées et 32 Kio après caractérisation des
+  dépendances ci-dessus. L’étude distinguera **limites techniques** des
+  représentations et workers, **budgets opérationnels** des profils et
+  phases, et **autorisations de mission** signées. Celles-ci restent
+  l’autorité pour les destinations, les capacités et les effets permis.
+  Préserver isolation, intégrité, traçabilité, arrêt et révocation,
+  y compris sur les archives et lors des interruptions.
 
 ## Ordre de réalisation restant
 

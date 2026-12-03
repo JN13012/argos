@@ -781,8 +781,12 @@ son périmètre synthétique avec réserves opérationnelles. Le
 périmètre qualifié. Quick a réussi sur WSL après la bascule. Le reçu
 natif de révision 3 et les reçus synthétiques se rouvrent sous
 `4b2c4df`. Capture et consultation partagent le lecteur canonique et
-le parseur historique a été retiré. M4.3d.2 — Gobuster est la prochaine
-qualification individuelle après validation de ce bilan.
+le parseur historique a été retiré.
+
+**M4.3d.2 — Gobuster est clôturé sur les fixtures locales WSL
+qualifiées.** La [campagne native et ses réserves](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture)
+complètent le bilan hors ligne. **M4.3d.3 — ffuf** est la prochaine
+qualification individuelle, avec réemploi du lecteur de preuves et du banc.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,
@@ -809,13 +813,13 @@ sessions authentifiées exigent leurs qualifications propres. Voir
 
 #### M4.3d.3 — Audit et protocole ffuf
 
-**3 décembre 2026 · Revue statique et protocole proposés.** Le code de
-référence est `761d562`, pointe locale et distante de `main` à la date
-de l’audit. La clôture Gobuster `7914526` est publiée sur
-`feat/m4-gobuster-qualification`. GitHub confirme cinq commits d’écart et
-`761d562` comme ancêtre commun. Relire le diff partagé sur le SHA intégré
-avant de lancer la campagne et figer ce dernier comme référence.
-[Clôture Gobuster et réserves](https://github.com/JN13012/argos/blob/7914526574f98298e14db10df6024fd901bc29c6/docs/product/GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture)
+**3 décembre 2026 · Revue statique et protocole F01 à F07 validé.**
+L’audit initial portait sur `761d562`. La PR Gobuster #2 a intégré
+`7914526` dans `main` à `ce552a4` après les trois jobs de validation.
+Ce SHA intégré sert de référence pour la qualification hors ligne de
+ffuf. Les mentions de la branche Gobuster ci-dessous décrivent le
+delta audité depuis `761d562`.
+[Clôture Gobuster et réserves](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture)
 
 ##### Identité et architecture amont
 
@@ -937,7 +941,7 @@ dépend aussi du relais série, du runtime HTTP, du stockage et des
 délais de la fixture.
 [Résultats et limites M2.2.4](WEB_RECON.md#m224--couverture-effective)
 
-##### Plan de qualification proposé
+##### Plan de qualification validé
 
 Appliquer le [cadre commun](TOOL_QUALIFICATION_FRAMEWORK.md). Réutiliser
 du chantier Nmap l’épinglage du producteur, le manifeste, les oracles
@@ -947,9 +951,8 @@ les assertions de relecture et la cadence du banc apparié. Les bancs
 Gobuster et le lecteur Nmap restent propres à leurs formats. Figer les
 fixtures, les assertions et les plafonds d’évaluation avant la campagne.
 Les attentes sont écrites à partir des données de fixture et restent
-hors des entrées de mission. Les cas suivants sont proposés pour
-validation. Les commandes documentaires et d’identification sont les
-seules vérifications de cette revue.
+hors des entrées de mission. Les verdicts distinguent les assertions
+hors ligne et les témoins hôte.
 
 | Cas | Test ou témoin proposé | Critère d’acceptation |
 | --- | --- | --- |

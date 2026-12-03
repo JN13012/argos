@@ -1,5 +1,6 @@
 """Recon contracts and response handoff, without target network access."""
 
+import hashlib
 import json
 import sqlite3
 from datetime import UTC, datetime
@@ -199,7 +200,40 @@ def test_tool_handoff_rejects_mixed_dns_without_dispatch(setup, monkeypatch):
         assert responses == [] and worker.calls == []
 
 
-def test_enumerator_inputs_are_private_not_process_arguments(monkeypatch):
+@pytest.mark.parametrize(
+    ("state", "code", "stderr", "termination"),
+    [
+        ("completed", 0, b"", None),
+        (
+            "failed",
+            1,
+            b"The server returns a status code that matches. Non existing URLs.",
+            "wildcard_precheck",
+        ),
+        ("failed", 1, b"The server returns a status code that matches.", None),
+        (
+            "failed",
+            0,
+            b"the server returns a status code that matches non existing URLs",
+            None,
+        ),
+        (
+            "cancelled",
+            1,
+            b"the server returns a status code that matches non existing URLs",
+            None,
+        ),
+        (
+            "timed_out",
+            125,
+            b"the server returns a status code that matches non existing URLs",
+            None,
+        ),
+    ],
+)
+def test_enumerator_inputs_and_outputs_are_private(
+    monkeypatch, state, code, stderr, termination
+):
     enumerator = EnumerationWorker()
     enumerator.worker._registry = ToolRegistry(
         {
@@ -219,7 +253,7 @@ def test_enumerator_inputs_are_private_not_process_arguments(monkeypatch):
         payload = json.loads(kwargs["input_data"])
         assert payload["url"].endswith("/private-relay-token/")
         assert payload["words"] == ["private-dictionary-entry"]
-        return WorkerResult("completed", 0, b"", b"")
+        return WorkerResult(state, code, b"private fixture result", stderr)
 
     monkeypatch.setattr(enumerator.worker, "run_in_scope", launch)
     result = enumerator.run(
@@ -231,4 +265,13 @@ def test_enumerator_inputs_are_private_not_process_arguments(monkeypatch):
         cancel=Event(),
         expected_profile={"profile": "fixed"},
     )
-    assert result["state"] == "completed"
+    assert (result["state"], result["exit_code"], result["termination"]) == (
+        state,
+        code,
+        termination,
+    )
+    assert (
+        result["stdout_sha256"] == hashlib.sha256(b"private fixture result").hexdigest()
+    )
+    assert result["stderr_sha256"] == hashlib.sha256(stderr).hexdigest()
+    assert {"stdout", "stderr"}.isdisjoint(result)

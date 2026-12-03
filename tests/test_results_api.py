@@ -3,15 +3,17 @@
 import hashlib
 import sqlite3
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from argos.backend.api.main import create_app
 from argos.backend.api.routes.results import classification, database, details
 from argos.backend.attack.pentest.evidence_store import EvidenceStore, ScanEvidence
 from argos.backend.attack.pentest.models import PortObservation, ScanObservation
+from argos.backend.attack.recon.cli import verify_report_observations
 from argos.backend.attack.recon.store import ReconStore
 from argos.backend.attack.web.contracts import WebRequest
+from argos.backend.attack.web.receipts import WebIntegrityError, digest
 from argos.backend.attack.web.transport import HTTPExchange
 from argos.backend.core.config import ResultReport, ResultSource, Settings
 from argos.backend.core.mission_store import MissionRecord, MissionStore
@@ -315,3 +317,99 @@ async def test_large_report_and_symlink_database_are_rejected(dataset, tmp_path)
         response = await c.get(f"/api/v1/results/lab/missions/{mid}")
         assert response.status_code == 503
         assert str(moved) not in response.text
+
+
+def test_enumeration_projection_has_explicit_role_and_historical_unknown(dataset):
+    _, path, mission_id, request_id, source, _ = dataset
+    with database(source) as web:
+        legacy = details(web, source, mission_id)["requests"][0]
+    assert legacy["enumeration_role"] == legacy["delivery"] == "unknown"
+    assert legacy["response_availability"] == "response_available"
+
+    with database(source) as web:
+        request, row, proof, _ = web.verified_observation(request_id)
+    assert proof is not None
+    with ReconStore(path) as recon:
+        (run_id,) = recon.db.execute("SELECT id FROM recon_runs").fetchone()
+        report = recon.get(UUID(run_id))
+        stage = report["stages"][1]
+        stage.update(tool="gobuster", observation_version=1)
+        stage["requests"][0].update(
+            url_sha256=digest(request.url),
+            state=row["state"],
+            error=row["error"],
+            response=proof["response"],
+            enumeration_role="entry",
+            delivery="not_attempted",
+        )
+        recon.save(report)
+
+    with database(source) as web:
+        item = details(web, source, mission_id)["requests"][0]
+    assert item["stage"] == {"run_id": run_id, "index": 1}
+    assert item["enumeration_role"] == "entry"
+    assert item["delivery"] == "not_attempted"
+    assert item["classification"] == "http_error"
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("error", "scope_denied"),
+        ("state", "interrupted"),
+        ("response", {"status": 201}),
+        ("url_sha256", "0" * 64),
+        ("evidence_sha256", None),
+        ("request_id", str(uuid4())),
+    ],
+)
+def test_enumeration_projection_rejects_rehashed_conflicting_reference(
+    dataset, field, value
+):
+    _, path, mission_id, _, source, _ = dataset
+    with ReconStore(path) as recon:
+        (run_id,) = recon.db.execute("SELECT id FROM recon_runs").fetchone()
+        report = recon.get(UUID(run_id))
+        report["stages"][1]["requests"][0][field] = value
+        recon.save(report)
+    with database(source) as web, pytest.raises(WebIntegrityError):
+        details(web, source, mission_id)
+    with database(source) as web, pytest.raises(WebIntegrityError):
+        verify_report_observations(web, report)
+
+
+def test_enumeration_projection_rejects_duplicate_stage_reference(dataset):
+    _, path, mission_id, _, source, _ = dataset
+    with ReconStore(path) as recon:
+        (run_id,) = recon.db.execute("SELECT id FROM recon_runs").fetchone()
+        report = recon.get(UUID(run_id))
+        report["stages"].append(dict(report["stages"][1], tool="gobuster"))
+        recon.save(report)
+    with database(source) as web, pytest.raises(WebIntegrityError, match="Duplicate"):
+        details(web, source, mission_id)
+
+
+def test_enumeration_reference_cannot_cross_missions(dataset):
+    _, path, _, _, source, _ = dataset
+    other = Mission.draft("Another mission", "synthetic", datetime.now(UTC))
+    with MissionStore(path) as missions:
+        missions.create(
+            MissionRecord(
+                other,
+                TargetScope(("127.0.0.1/32",)),
+                frozenset({Action.TCP_CONNECT_SCAN}),
+            )
+        )
+    with ReconStore(path) as recon:
+        (run_id,) = recon.db.execute("SELECT id FROM recon_runs").fetchone()
+        report = recon.get(UUID(run_id))
+        report.update(
+            id=str(uuid4()),
+            mission_id=str(other.id),
+            stages=[report["stages"][1]],
+        )
+        recon.save(report)
+    with database(source) as web, pytest.raises(WebIntegrityError):
+        details(web, source, other.id)
+    with database(source) as web, pytest.raises(WebIntegrityError):
+        verify_report_observations(web, report)
