@@ -1,10 +1,11 @@
 # M4.3d.2 — Audit et qualification de Gobuster 3.8.2
 
-**2 décembre 2026 · Audit initial et tranche A validés · Bilan final soumis à validation.**
+**3 décembre 2026 · M4.3d.2 clôturé sur les fixtures locales WSL qualifiées.**
 L’audit initial a été réalisé sur la base Argos `761d562`.
 Les sept archives historiques retenues se rouvrent et les 309 références HTTP
-Gobuster concordent avec leurs reçus et la projection API. La fidélité des
-résultats natifs et l'isolation hôte restent à qualifier. L’audit initial a livré le banc de relecture. Le bilan de la
+Gobuster concordent avec leurs reçus et la projection API. La
+[campagne native WSL](#état-hôte-et-conditions-de-clôture) a validé
+les huit cas prévus avec les réserves documentées. L’audit initial a livré le banc de relecture. Le bilan de la
 [tranche A](#bilan-m43d2-a) décrit les corrections apportées ensuite.
 
 ## Matrice et frontière d'exécution
@@ -298,9 +299,9 @@ La tranche A est validée fonctionnellement. Le bilan de la
 
 ## Bilan final M4.3d.2-B
 
-**Périmètre hors ligne soumis à clôture. Qualification native bloquée dans
-le sandbox.** La tranche A est validée fonctionnellement. La tranche B
-consolide les preuves et les coûts sans modifier le runtime.
+**Bilan hors ligne de la tranche B.** La tranche A est validée
+fonctionnellement. La voie native, initialement bloquée dans le sandbox,
+a été qualifiée ensuite par [la campagne opérateur](#état-hôte-et-conditions-de-clôture).
 
 ### Fidélité, fiabilité et intégrité
 
@@ -419,6 +420,9 @@ Aucun de ces états ne confirme une route ou une absence de vulnérabilité.
 Sur `d7a6bac`, le préflight WSL et les deux tests de
 `test_context_relay_host.py` ont été validés par l'opérateur en 0,53 s.
 Archiver ce résultat comme témoin du relais avec transport simulé.
+La campagne est préparée sur `d5b8223`, qui modifie uniquement la
+documentation depuis `d7a6bac`. Le préflight vérifie que le code et
+les tests correspondent à la révision déjà utilisée pour le relais.
 La campagne suivante emploie les [fixtures hôte existantes](../../tests/test_recon_network.py).
 Elles démarrent et arrêtent leurs propres services HTTP sur loopback.
 Le cas Quick emploie aussi ffuf comme témoin du pipeline partagé.
@@ -435,8 +439,8 @@ est celle que `scripts/argos` utilise déjà.
 ```bash
 set -euo pipefail
 umask 077
-test "$(git rev-parse --short=7 HEAD)" = d7a6bac
-git diff --quiet HEAD -- argos scripts tests pyproject.toml uv.lock
+test "$(git rev-parse --short=7 HEAD)" = d5b8223
+git diff --quiet d7a6bac -- argos scripts tests pyproject.toml uv.lock
 
 argos_admin_env="${XDG_CONFIG_HOME:-$HOME/.config}/argos/environment.sh"
 if [ -r "$argos_admin_env" ]; then
@@ -609,33 +613,75 @@ et archives demeurent dans l'espace privé de l'évaluateur.
 
 ### État hôte et conditions de clôture
 
-| Voie sur `d7a6bac` | Dernier état établi |
+**M4.3d.2 clôturé le 3 décembre 2026 sur les fixtures locales WSL
+qualifiées.** Le bilan hors ligne de la tranche B reste applicable à
+son corpus. Le blocage observé dans le sandbox concernait la campagne
+depuis le sandbox. La voie opérateur est désormais vérifiée séparément.
+
+| Voie | Verdict et preuve |
 | --- | --- |
-| Bilan hors ligne M4.3d.2-B | Bilan disponible. Les 309 références HTTP des sept archives et le contrat commun aux deux révisions ont été vérifiés. Les performances comparées portent sur la lecture de ces archives. |
-| Préflight et relais hôte | L’opérateur confirme WSL et deux tests réussis en 0,53 s. Relecture locale des deux bases de la fixture en lecture seule. Chacune contient un reçu HTTP 200 vérifié avec liaison de corps et aucune table de snapshots Recon. La fixture utilise un transport simulé. |
-| Campagne Gobuster avec binaire réel | Qualification ouverte sur cette révision. Aucun JUnit, relevé de relecture ou dossier de preuves de la campagne à huit cas n’a été retrouvé dans les emplacements accessibles examinés. L’échec de prérequis du sandbox décrit dans le bilan B reste historique et distinct du préflight opérateur réussi. |
+| Hors ligne | PASS. Tranche A validée. Les 309 références HTTP des sept archives et le contrat commun aux deux révisions ont été vérifiés. Les performances comparées portent sur la lecture de ces archives. |
+| Préflight et relais hôte | PASS sur `d7a6bac`. L’opérateur a confirmé WSL et deux tests de relais réussis en 0,53 s. Relecture indépendante des deux bases du transport simulé, un reçu HTTP 200 vérifié par base. |
+| Campagne native | PASS sur `d5b8223514b983002b03218bcba075a027a23d5e`. JUnit du 3 décembre 2026 à 10 h 28 CET, 8 cas attendus, 0 échec, 0 erreur, 0 ignoré. Journal pytest à 74,99 s et durée de suite JUnit à 74,931 s. WSL2 Linux 6.18.58.1 x86-64, Python 3.14.6. `doctor` indique Gobuster 3.8.2, le SHA-256 du registre épinglé par le protocole et les helpers disponibles. Les six étapes Recon portent ce même SHA binaire. |
+| Première exécution | L’opérateur rapporte 8/8 en 54,20 s. Le même dossier a été réutilisé. Les artefacts sont ceux de la dernière exécution et le premier résultat demeure déclaratif. Les deux durées ne constituent pas une mesure appariée de performance native. |
 
-Pour clôturer M4.3d.2, recueillir le dossier de la
-[procédure opérateur](#procédure-opérateur-sur-fixture-locale-isolée).
+#### Concordance avec la matrice
 
-1. Si la campagne a déjà eu lieu, relire ses artefacts. Sinon, exécuter
-   les huit cas documentés sur l’hôte WSL validé. Épingler la révision,
-   Gobuster 3.8.2, son empreinte et les helpers. Conserver toute tentative
-   incomplète ou échouée avec son motif.
-2. Examiner le JUnit, les bases et les rapports. Vérifier la concordance
-   avec la matrice, l’intégrité des reçus et des archives, l’absence
-   d’accès hors périmètre et les états d’interruption. Distinguer les
-   preuves de l’adaptateur Gobuster des assertions du pipeline partagé.
-3. Délimiter le verdict opérateur. Les lignes natives, la cause exacte
-   d’une troncature, la révocation pendant l’exécution native, l’apport
-   causal à la couverture et le coût du binaire exigent des témoins
-   propres. Les déclarer non vérifiés si le dossier n’en contient pas.
-   Soumettre le périmètre démontré et ces réserves à validation.
+| Cas JUnit | Résultat et recoupement |
+| --- | --- |
+| Quick | Gobuster `completed`, une entrée avec réponse. Reçus 200 pour l’entrée, 404 pour le contrôle absent, avec rôles explicites. Le pipeline global est partiel pour `no_signed_ip_mission`, avec le code CLI 3 vérifié par la fixture. |
+| Exclusion | Gobuster partiel avec `scope_denied`, aucune réponse HTTP à l’entrée exclue dans les reçus. L’absence de demande au service exclu est attestée par l’assertion de la fixture. |
+| Réponse générique | Gobuster `completed`, deux entrées avec réponse et une calibration vérifiée. Le témoin reste `spa_generic`. La réponse distincte de même taille est visitée et liée à sa demande. Zéro constat confirmé. |
+| Redirection | Reçu 302 sur l’entrée avec `scope_denied` dans la découverte. Le témoin du second service local a reçu zéro demande selon l’assertion de la fixture. |
+| Plafond de demandes | Trois reçus HTTP au total pour le cas, aucun pour les deux entrées de liste, `budget_exhausted` présent. Le résultat Gobuster est partiel. |
+| Plafond de frontière | Quatre reçus HTTP au total, aucun pour les deux entrées, `frontier_limit` présent et Gobuster partiel. |
+| Timeout et annulation | JUnit PASS sur les assertions `timed_out` et `cancelled`, chaque cas sous 14 s. Chaque base contient deux demandes terminées et une demande annulée. Ces deux cas n’écrivent pas de snapshot Recon. |
 
-Une fois la clôture validée, passer à **M4.3d.3 — ffuf**, en réutilisant
-le registre, le worker partagé et le lecteur de preuves. Vérifier les
-contrats, les filtres, les formats, les états et l’attribution de ffuf sur
-son propre corpus. La [roadmap](ROADMAP.md#dette-technique-et-revue-de-larchitecture-recon)
+Les huit bases passent `quick_check` et `foreign_key_check`. Le
+lecteur propriétaire a vérifié **43 reçus HTTP**, dont 41
+`completed` et deux `cancelled`, tous liés à la graine loopback de
+leur mission. Aucune demande ne reste `running`, `pending` ou
+`reserved`. Les compteurs et les SHA des bases concordent avec
+`relecture.json`. Les six rapports correspondent exactement aux
+snapshots relus et leurs références d’étape ont été revérifiées.
+Les 14 références Gobuster de ces rapports comprennent dix contrôles
+et quatre entrées. Toutes indiquent une écriture sur le socket privé.
+Le journal d’arrivée des services étant en mémoire, les assertions
+JUnit constituent le témoin conservé pour l’absence de trafic sur le
+second service ou le chemin exclu.
+
+#### Réserves et archive privée
+
+- Au plafond HTTP, l’étape associe le motif terminal
+  `wildcard_precheck`, le code 1 et l’erreur `budget_exhausted`, sans
+  observation Gobuster archivée. Le plafond est démontré par la
+  fixture et les reçus de la mission. Le motif d’étape seul ne permet
+  pas de conclure à une réponse générique de la cible.
+- L’écriture sur le socket atteste la remise au socket uniquement.
+  La lecture par le binaire, la fidélité ligne à ligne des sorties
+  natives et la cause exacte d’une troncature restent non vérifiées.
+  La conservation permanente des flux bruts reste différée.
+- La révocation pendant l’exécution native, l’interruption brutale,
+  l’apport causal à la couverture et le CPU/RSS du producteur
+  demandent leurs propres témoins. La clôture couvre les huit cas
+  spécifiés et les assertions effectivement exercées.
+
+Les preuves conservées ont été copiées sans modification dans
+`data/qualification/m43d2-gobuster-native-d5b8223/`, sur le stockage
+local persistant et ignoré par Git. La copie contient **30 fichiers
+réguliers**, dont les 29 fichiers vérifiés par `SHA256SUMS` et le
+manifeste. Les six alias symboliques `*current` créés par pytest ont
+été omis. Les fichiers sont en mode 600, les répertoires en mode 700.
+L’audit de lecture a été rejoué sur la copie et les empreintes des
+originaux sont restées identiques. SHA-256 du manifeste
+`5f0f083b8d34578d099f72689245585c3169369ca610797266a44e634ec3a594`.
+La source temporaire a été conservée.
+
+La prochaine qualification individuelle est **M4.3d.3 — ffuf**.
+Réutiliser le registre, le worker partagé et le lecteur de preuves.
+Vérifier les contrats, les filtres, les formats, les états et
+l’attribution de ffuf sur son propre corpus. La
+[roadmap](ROADMAP.md#dette-technique-et-revue-de-larchitecture-recon)
 porte la revue d’architecture Recon prévue ensuite.
 
 ### Vérifications de la tranche B

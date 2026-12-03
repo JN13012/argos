@@ -783,11 +783,10 @@ natif de révision 3 et les reçus synthétiques se rouvrent sous
 `4b2c4df`. Capture et consultation partagent le lecteur canonique et
 le parseur historique a été retiré.
 
-**M4.3d.2 — Gobuster.** L'[audit initial](GOBUSTER_QUALIFICATION.md) et
-la tranche A sont validés. Le [bilan final](GOBUSTER_QUALIFICATION.md#bilan-final-m43d2-b)
-propose la clôture hors ligne avec comparaison appariée, vérification des
-fixtures et procédure native pour l'opérateur. **M4.3d.3 — ffuf** est
-préparé en réutilisant le lecteur de preuves et le banc.
+**M4.3d.2 — Gobuster est clôturé sur les fixtures locales WSL
+qualifiées.** La [campagne native et ses réserves](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture)
+complètent le bilan hors ligne. **M4.3d.3 — ffuf** est la prochaine
+qualification individuelle, avec réemploi du lecteur de preuves et du banc.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,
