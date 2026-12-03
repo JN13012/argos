@@ -278,6 +278,40 @@ Cette arborescence est indicative et évolutive. Les dossiers, fichiers d'exempl
 
 ## 8. Qualification et décisions ouvertes
 
+### Stratégie d'évaluation
+
+Les quatre familles d'évaluation sont des responsabilités logiques qui peuvent partager le même outillage.
+
+| Famille | Objet de l'évaluation |
+| --- | --- |
+| Software Quality | Tests unitaires, d'intégration et end-to-end, couverture du code et couverture fonctionnelle, détection des régressions. |
+| AI Quality | Exactitude des classifications et des citations, fidélité des analyses et des résumés, justification des conclusions, vérifiabilité des preuves et signalement des informations insuffisantes ou incertaines. |
+| Performance | Latence, consommation de tokens, utilisation CPU, RAM et VRAM, coûts des modèles et stabilité des résultats entre exécutions. |
+| Security Quality | Résistance aux injections de prompt et au Memory Poisoning, isolation, autorisations, révocation, confidentialité, intégrité des données et cohérence de la reprise et de la restauration. |
+
+### Couverture et métriques
+
+Les couvertures définies en section 4 sont suivies séparément. Chaque mesure indique son périmètre, son dénominateur et les exclusions éventuelles.
+
+| Mesure | Dénominateur à expliciter |
+| --- | --- |
+| Code Coverage | Éléments de code mesurés, selon l'unité retenue, par exemple les lignes ou les branches. |
+| Functional Coverage | Fonctionnalités ou cas de comportement annoncés dans le périmètre de validation. |
+| Documented Analysis Coverage | Travaux prévus dans le périmètre d'analyse déclaré dans le Coverage Ledger. |
+| Evidence Coverage | Ensemble des constats du périmètre évalué. |
+
+L'exactitude des résultats et les garanties de sécurité font l'objet de vérifications distinctes. Les métriques restent indépendantes, sans score global imposé. Les seuils éventuels sont justifiés par la qualification du périmètre évalué.
+
+### Vérité terrain et reproductibilité
+
+Les évaluations documentaires et défensives utilisent des corpus versionnés et une vérité terrain établie indépendamment des sorties du modèle évalué. Elles privilégient les critères objectivement vérifiables et distinguent les résultats corrects, incorrects, inconclusifs et non mesurés.
+
+Un LLM Judge peut compléter l'évaluation des critères qualitatifs, avec un modèle distinct du modèle évalué lorsque c'est pertinent. Les résultats restent vérifiables par une personne et le jugement du LLM ne constitue pas à lui seul une preuve indépendante. Les essais sont répétés lorsque la variabilité le justifie.
+
+Selon l'évaluation, consigner le commit Argos, les versions des dépendances, les modèles et leurs configurations, les versions du corpus et du protocole, l'environnement matériel et logiciel, les résultats, les erreurs et les limites. La collecte, la conservation et le partage des données et des résultats respectent les exigences de confidentialité.
+
+### Qualification technologique initiale
+
 M3 doit vérifier les hypothèses technologiques avant l'implémentation métier. Les essais de framework utiliseront des données synthétiques, des documents locaux et des fonctions sans effets externes.
 
 | Sujet | Vérification attendue |
@@ -296,7 +330,7 @@ M3 doit vérifier les hypothèses technologiques avant l'implémentation métier
 | Cycle de vie | Rétention, vérification des sauvegardes et essais de restauration cohérente de PostgreSQL et des artefacts privés |
 | Simplicité | Justification des dépendances et absence de duplication inutile |
 
-Restent ouverts : version Python, versions verrouillées des bibliothèques, modèles LLM, choix des embeddings si leur usage est justifié, adoption éventuelle de Deep Agents et pgvector, intégration éventuelle des sources dynamiques, modalités de distribution, contrats d'isolation et d'autorisation, formats et durée de conservation des données. Les critères chiffrés de qualification seront fixés avant les essais. Aucun niveau de performance ou de sécurité non démontré n'est revendiqué.
+Restent ouverts : version Python, versions verrouillées des bibliothèques, modèles LLM, choix des embeddings si leur usage est justifié, adoption éventuelle de Deep Agents et pgvector, intégration éventuelle des sources dynamiques, modalités de distribution, contrats d'isolation et d'autorisation, formats et durée de conservation des données. Les critères de qualification seront définis avant les essais. Aucun niveau de performance ou de sécurité non démontré n'est revendiqué.
 
 Les formats de journalisation, les schémas de persistance et le choix d'une bibliothèque facultative d'observabilité restent ouverts.
 
@@ -309,6 +343,7 @@ Les formats de journalisation, les schémas de persistance et le choix d'une bib
 - [ARTEX — Knowledge & Skills](research/references/artex/KNOWLEDGE_AND_SKILLS.md).
 - [ARTEX — Memory & Lessons](research/references/artex/MEMORY_AND_LESSONS.md).
 - [ARTEX — Observabilité et cycle de vie](research/references/artex/OBSERVABILITY_LIFECYCLE.md) (comparaison historique avec Argos V1).
+- [ARTEX — Benchmarks & Performance](research/references/artex/BENCHMARKS.md) (étude statique du protocole et de l'outillage, sans vérification des performances).
 - [LangChain, LangGraph et Deep Agents](research/frameworks/LANGCHAIN_LANGGRAPH_DEEP_AGENTS.md) : étude documentaire et statique, sans qualification pratique.
 - [Questions de conception](research/synthesis/QUESTIONS_DE_CONCEPTION.md).
 - [Consignes de contribution](../AGENTS.md) et [guide de développement](DEVELOPMENT.md).

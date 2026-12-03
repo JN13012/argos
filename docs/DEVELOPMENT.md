@@ -74,7 +74,33 @@ Utiliser pytest pour les tests Python. Introduire les tests avec les fonctionnal
 
 Les tests courants doivent être reproductibles, indépendants des fournisseurs cloud et fondés sur des données synthétiques ou expurgées. Les essais M3 utilisent des documents locaux, des données synthétiques et des fonctions sans effets externes. Les essais avec un modèle réel sont séparés des tests déterministes ; leurs conditions et leurs limites sont documentées.
 
-Les contrôles de sécurité portent notamment sur la séparation des sessions, les prompt injections, les accès non autorisés, la confidentialité, l'intégrité et la reprise. Un test omis ou ignoré n'est pas un test réussi. Les contrôles obligatoires du périmètre annoncé doivent passer avant validation.
+Les contrôles de sécurité portent notamment sur la séparation des sessions, les prompt injections, le Memory Poisoning, les accès non autorisés, la confidentialité, l'intégrité et la reprise. Seuls les contrôles effectivement exécutés et réussis valident le périmètre annoncé. Tous les contrôles obligatoires de ce périmètre doivent passer avant validation.
+
+### Évaluation continue
+
+La [stratégie d'évaluation de l'architecture](ARCHITECTURE.md#8-qualification-et-décisions-ouvertes) définit les métriques et les informations à consigner. Les évaluations suivent le cycle de développement.
+
+| Étape | Vérification |
+| --- | --- |
+| M3 | Qualifier les choix technologiques initiaux et documenter les limites observées. |
+| Développement | Ajouter ou adapter les tests associés à la fonctionnalité et à ses garanties. |
+| CI | Exécuter les vérifications automatisées pertinentes et détecter les régressions. |
+| Évaluations périodiques | Réévaluer la qualité des analyses et les performances sur un périmètre documenté. |
+| Releases | Valider l'ensemble des capacités annoncées sur la version à publier et consigner les limites connues. |
+
+### Outillage d'évaluation
+
+| Outil | Décision |
+| --- | --- |
+| pytest | Retenu pour les tests Python. |
+| pytest-cov | À qualifier pour la mesure de couverture du code. |
+| Ruff | Retenu pour le linting et le formatage. |
+| GitHub Actions | Retenu pour la CI. |
+| Vitest et Playwright | À qualifier lors du développement frontend. |
+| LangSmith | Facultatif, sous réserve des exigences de confidentialité et de télémétrie de l'architecture. |
+| Scripts Python spécifiques | Selon les besoins que les outils existants ne couvrent pas. |
+
+Privilégier l'outillage existant. Un Benchmark Engine propriétaire nécessiterait un besoin démontré.
 
 ### Commandes de vérification cibles
 
@@ -113,18 +139,18 @@ Publier et fusionner dans le cadre autorisé par le chantier, après les vérifi
 
 GitHub Actions sera introduit avec le socle technique. La CI devra exécuter les contrôles de qualité et les tests automatisés pertinents sur les versions supportées, ainsi que les tests d'intégration nécessaires aux fonctionnalités annoncées.
 
-Les dépendances de CI doivent être maîtrisées, les permissions minimales et les données de test non sensibles. Les tests nécessitant un environnement local particulier restent identifiés séparément ; une CI verte ne suffit pas à démontrer leur réussite.
+Les dépendances de CI doivent être maîtrisées, les permissions minimales et les données de test non sensibles. La CI rend visibles les échecs et les contrôles non exécutés. Les essais nécessitant un modèle réel, un environnement local particulier ou une revue humaine restent identifiés séparément, avec leur résultat propre.
 
 Les procédures de build, de distribution et de publication seront ajoutées lorsque ces fonctionnalités existeront. Ne pas anticiper une infrastructure de déploiement sans besoin identifié.
 
 ## 8. Documentation et validation d'un incrément
 
-Chaque incrément doit avoir un objectif identifiable, un périmètre et des critères de validation adaptés. Les changements importants d'architecture sont justifiés dans `ARCHITECTURE.md` ou dans une décision dédiée si sa complexité le nécessite.
+Chaque incrément doit avoir un objectif identifiable, un périmètre et des critères de validation définis avant les vérifications, en fonction des risques et capacités concernés. Les changements importants d'architecture sont justifiés dans `ARCHITECTURE.md` ou dans une décision dédiée si sa complexité le nécessite.
 
 Avant de déclarer un incrément terminé :
 
 1. Vérifier que le changement répond au besoin et préserve les garanties applicables.
-2. Exécuter les contrôles pertinents et consigner les résultats, limites et vérifications non réalisées.
+2. Exécuter les contrôles applicables, vérifier les critères obligatoires et consigner les résultats, les limites et les vérifications non réalisées. Restreindre les capacités annoncées au périmètre effectivement validé.
 3. Mettre à jour uniquement les documents concernés et la roadmap si un jalon évolue.
 4. Relire le diff, vérifier les fichiers indexés et l'état Git.
 
