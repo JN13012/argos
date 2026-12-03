@@ -1,41 +1,72 @@
-# Vision produit
+# ARGOS — Product Vision
 
-Argos est un projet personnel de recherche et développement mené dans le
-cadre d’un MSc en informatique spécialisé en cybersécurité à Epitech.
-L’objectif est d’étudier les architectures agentiques et leur apport aux
-opérations de cybersécurité. Argos s’adresse aux professionnels et aux
-étudiants, pour l’apprentissage, la recherche et la validation technique.
+## Vision
 
-## Proposition de valeur
+Argos est une plateforme IA multi-agents spécialisée dans la cybersécurité, conçue pour assister les professionnels et les étudiants dans leurs opérations, leurs analyses et leurs prises de décision.
 
-La plateforme IA multi-agents vise à aider un opérateur à traiter des
-observations, comprendre leur provenance et restituer les résultats dans
-un format exploitable. L’assistance doit rendre visibles le périmètre de
-travail, les éléments qui étayent un résultat et les limites de ce qui a
-été vérifié. Le premier domaine est l’assistance au pentest autorisé.
+Son objectif est de réunir les principaux domaines de la cybersécurité au sein d'un environnement unifié, modulaire, extensible et local-first.
 
-À terme, les autres domaines envisagés sont le SOC, la réponse aux
-incidents, l’investigation numérique, l’audit de code et le renseignement
-sur les menaces. Leur ordre au-delà du premier domaine reste ouvert.
+## Objectifs
 
-## Usage et principes
+- Réduire le temps consacré aux tâches répétitives.
+- Exploiter les capacités des modèles de langage pour analyser et contextualiser les informations.
+- Centraliser les connaissances, les observations et les preuves.
+- Améliorer la qualité, la traçabilité et la restitution des analyses de sécurité.
+- Faciliter l'apprentissage et l'accès aux méthodologies de cybersécurité.
+- Maîtriser les coûts et la confidentialité des données.
 
-- **Local-first.** Privilégier les modèles locaux et la maîtrise des données
-  de travail. Le cloud est facultatif. Les fournisseurs, les modalités
-  d’activation et les flux de données restent à définir.
-- **Interfaces.** Concevoir d’abord l’usage en ligne de commande. Le frontend
-  vient ensuite.
-- **Autorisation et traçabilité.** Les expérimentations se déroulent dans des
-  environnements locaux, des laboratoires CTF, des applications volontairement
-  vulnérables ou des systèmes explicitement autorisés. Les garanties restent
-  indépendantes du modèle. [Sécurité](SECURITY.md)
-- **Simplicité et modularité.** Avancer par incréments durables, garder des
-  responsabilités claires et justifier les dépendances par les besoins.
-  [Consignes de contribution](../AGENTS.md)
+## Domaines fonctionnels
 
-## Décisions ouvertes
+| Domaine | Périmètre envisagé |
+|---|---|
+| INTEL | OSINT, Threat Intelligence et analyse des menaces |
+| ATTACK | Assistance au pentest autorisé, analyse de vulnérabilités, audit de code et AI Security |
+| DEFEND | SOC, Incident Response, Digital Forensics et Threat Hunting |
+| GOVERN | Gestion des risques, conformité, recommandations et reporting |
 
-La distribution, le stockage, le contenu de la première tranche utilisable
-et ses critères d’acceptation restent à définir. Les [choix validés](ARCHITECTURE.md)
-et les [questions issues de la recherche](research/synthesis/QUESTIONS_DE_CONCEPTION.md)
-servent de point de départ aux jalons suivants.
+## Public cible
+
+- Professionnels de la cybersécurité.
+- Pentesters et auditeurs.
+- Analystes SOC et équipes de réponse aux incidents.
+- Consultants en cybersécurité.
+- Étudiants et chercheurs.
+
+À terme, la plateforme pourra également répondre aux besoins des entreprises et prestataires de services de cybersécurité.
+
+## Modes d'utilisation
+
+### Mode Pro
+
+Interface destinée aux professionnels disposant de compétences techniques, leur permettant de superviser les analyses, d'examiner les observations et de maîtriser les opérations autorisées.
+
+### Mode Guidé
+
+Interface pédagogique destinée aux utilisateurs souhaitant être accompagnés dans la compréhension des méthodologies, des résultats et des recommandations.
+
+## Principes fondamentaux
+
+- **Local-first :** privilégier les traitements et le stockage locaux.
+- **Model-agnostic :** prendre en charge différents fournisseurs de modèles locaux ou cloud.
+- **Modularité :** permettre l'évolution indépendante des domaines fonctionnels.
+- **Interopérabilité :** privilégier les standards et composants éprouvés.
+- **Simplicité :** limiter la complexité aux besoins réellement identifiés.
+- **Traçabilité :** distinguer les observations, les hypothèses, les constats vérifiés et les limites.
+- **Security by design :** préserver l'autorisation, l'isolation, la confidentialité et l'intégrité indépendamment du comportement des modèles.
+- **Supervision :** conserver une maîtrise humaine des opérations et de leurs effets.
+
+## Priorité initiale
+
+Le premier domaine développé sera l'assistance au pentest autorisé d'applications web et d'API.
+
+Le développement privilégiera initialement une interface CLI. Une interface graphique sera introduite progressivement.
+
+Les autres domaines seront développés sur le socle commun lorsque les fonctionnalités nécessaires auront été validées.
+
+## Développement
+
+Argos est développé progressivement vers une architecture cible pérenne, sans accumulation d'implémentations temporaires.
+
+Les fonctionnalités existantes et leurs limites doivent être distinguées des objectifs futurs.
+
+Le modèle de distribution et les modalités commerciales restent à définir.
