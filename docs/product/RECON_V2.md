@@ -1097,3 +1097,98 @@ et `git diff --check` passent. La sélection hôte exécutée avec
 passent avec transport simulé. La preuve disponible porte sur ces
 contrôles et sur la relecture des archives. La qualification native
 de l’énumération reste ouverte.
+
+##### Proposition de clôture partielle M4.3d.3
+
+La clôture proposée couvre la provenance par empreintes, les contrôles
+défensifs et la restitution sur les corpus exercés. Les tests de
+`704aebd` et `ffa9713` sont validés sur ces périmètres.
+
+Le [workflow de publication au commit du tag](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/.github/workflows/release.yml#L23-L29)
+épingle la sous-clé `D4060D6A12CE425E19693F3EF860001E7E0108E9`,
+également annoncée par la signature détachée. Le SHA-256 de cette
+signature concorde avec le digest de l’actif GitHub. Les certificats
+consultés sur le profil du mainteneur, les serveurs de clés et via
+WKD ne fournissent pas cette sous-clé. GnuPG, dans un trousseau
+temporaire et avec récupération automatique désactivée, renvoie
+`NO_PUBKEY F860001E7E0108E9`. L’association de l’empreinte au
+workflow est établie. La validation cryptographique du manifeste
+reste **non vérifiée**, faute de clé publique correspondante.
+[Épinglage de la sous-clé](https://github.com/ffuf/ffuf/pull/899) ·
+[Métadonnées de la publication](https://api.github.com/repos/ffuf/ffuf/releases/tags/v2.3.0)
+
+| Cas | Verdict | Garantie démontrée et réserve |
+| --- | --- | --- |
+| F01 | **Partiel** | Concordance octet par octet du binaire installé avec l’archive officielle, refus d’identité falsifiée, montage scellé et isolation exercée sur le worker générique sans réseau. Signature GPG et isolation effective du producteur dans le worker réseau non vérifiées. |
+| F02 | **Partiel** | Les lecteurs préservent les reçus indépendamment des sorties simulées. Les empreintes restent consultables et les octets bruts sont absents de la projection. Fidélité des lignes, formats natifs et troncature non vérifiés. |
+| F03 | **Partiel** | Deux réponses de même longueur restent distinguées par statut, empreinte et classement dans les fixtures. Les décisions du filtre natif et la concordance ligne à ligne restent non vérifiées. |
+| F04 | **Partiel** | Le relais à transport simulé refuse les requêtes hors liste, les doublons et les demandes au-delà du plafond d’admission. L’unique requête admise a un ticket. L’articulation du producteur natif avec la politique réseau et les budgets signés reste non vérifiée. |
+| F05 | **Partiel** | La simulation vérifie la restitution des états terminaux et la fixture hôte commune exerce délai, annulation et plafonds. Révocation, arrêt et fidélité des diagnostics sous le producteur natif restent non vérifiés. |
+| F06 | **Démontré sur le corpus** | 76 reçus revérifiés sans mutation des archives, dont 75 références historiques et un reçu du témoin Quick Gobuster. Les tests refusent les références altérées et conservent les données historiques inconnues. |
+| F07 | **Démontré pour la parité synthétique** | Mesure de lecture et de restitution à charge égale sur deux tailles. La comparaison native, l’apport causal de chaque outil et un seuil de performance opérationnel restent non vérifiés. |
+
+###### F07 — Relecture à charge égale
+
+Le [banc apparié](../../benchmarks/recon_v2/enumeration_paired.py) se
+rejoue avec `.venv/bin/python -m benchmarks.recon_v2.enumeration_paired`.
+Il fabrique des reçus HTTP avec résolution et transport simulés.
+Toute ouverture de socket ou création de sous-processus fait échouer
+l’essai. À chaque taille, il duplique la même base de reçus puis ajoute
+une étape identique, attribuée à Gobuster ou à ffuf. Chaque groupe
+contient autant de réponses 200 que de réponses 404, toutes de rôle
+`entry` avec remise inconnue. Le nombre de contrôles est nul dans
+les deux groupes.
+
+Avant le chronométrage, le lecteur CLI vérifie toutes les références.
+Le banc vérifie aussi la projection API contre les statuts et
+classifications attendus, puis compare les projections complètes à
+l’exception du libellé de l’outil. Les archives sont relues en mode
+immuable, avec SHA-256 inchangés. Trois blocs de chauffe précèdent
+dix blocs mesurés dans un ordre alterné. La vérification des reçus
+et la projection API complète sont chronométrées séparément.
+
+Mesure sous WSL2 Linux 6.18.58.1 x86-64 et Python 3.14.6. Chaque
+cellule indique médiane, p95 et écart maximum–minimum en millisecondes.
+Avec dix blocs, le p95 par rang est le maximum observé. Les médianes
+CPU mesurées diffèrent des médianes murales de moins de 0,02 ms sur
+ce relevé.
+
+| Reçus par outil | Opération | Gobuster | ffuf |
+| ---: | --- | ---: | ---: |
+| 16 | Vérification des reçus | 5,81 / 8,81 / 3,75 | 6,47 / 9,11 / 3,53 |
+| 16 | Projection API | 7,53 / 10,76 / 4,76 | 7,24 / 9,65 / 3,69 |
+| 128 | Vérification des reçus | 50,43 / 60,73 / 17,58 | 49,51 / 59,63 / 15,86 |
+| 128 | Projection API | 57,59 / 74,97 / 26,54 | 55,42 / 66,12 / 18,81 |
+
+Les écarts de médiane sont inférieurs à la dispersion de chaque
+série. Le classement change selon la charge pour la vérification
+des reçus. Ces mesures décrivent le coût local des lecteurs sur
+deux charges synthétiques. Aucun seuil opérationnel ou avantage
+de performance par outil n’est validé.
+
+###### Comparaison Gobuster et ffuf
+
+Les deux outils alimentent les mêmes lecteurs d’Argos. La
+[clôture Gobuster](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture)
+couvre huit cas sur des fixtures WSL et la relecture propriétaire
+de 43 reçus de mission, dont 14 références Gobuster dans les rapports.
+Ses sept archives historiques contenaient 309 références Gobuster.
+Les 76 reçus revérifiés pour ffuf attestent la restitution sur ce
+corpus, avec un seul témoin ffuf natif Quick conservé par cette
+campagne. Les deux ensembles ont des conditions différentes et leurs
+effectifs ne mesurent ni rappel, ni exhaustivité, ni avantage comparatif.
+
+Dans le témoin Quick commun, les deux étapes ont une entrée avec
+réponse et Gobuster porte deux contrôles supplémentaires. Les
+listes distinctes et les budgets partagés empêchent d’attribuer un
+gain de découverte à l’un des outils. Le banc synthétique compare
+le coût des mêmes lecteurs et vérifie leur parité à données égales.
+Il n’établit aucun classement des producteurs, ni une décision
+de retrait, de remplacement ou de changement de priorité.
+
+Le banc synthétique réussit sous Python 3.12.15 et 3.14.6. La suite
+régulière `python -m pytest -q -o faulthandler_timeout=30` donne
+**1 707 réussites et 125 cas ignorés** sur chaque version. Ruff,
+formatage, Pyright, liens locaux modifiés et `git diff --check`
+passent. Les essais natifs optionnels restent désactivés pour
+cette clôture.
