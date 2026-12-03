@@ -30,7 +30,7 @@ Ces niveaux sont indépendants. Aucun test ni benchmark n'a été exécuté dans
 
 ARTEX emploie des rôles LLM spécialisés : Goals (objectifs), Planner (organisation des travaux), Worker (traitement), Main Agent (interaction) et Retester (réévaluation des constats). Engine et Norma sont des composants logiciels, pas des agents LLM supplémentaires. La présence de ces rôles ne démontre ni leur efficacité comparative ni leur isolation mutuelle.
 
-**Études détaillées :** [Architecture générale](ARCHITECTURE.md), [Norma SDK](NORMA_SDK.md), [Architecture des agents](AGENT_ARCHITECTURE.md).
+**Études détaillées :** [Architecture générale](ARCHITECTURE_V0.md), [Norma SDK](NORMA_SDK.md), [Architecture des agents](AGENT_ARCHITECTURE.md).
 
 ## 3. État métier, double graphe et couverture
 
@@ -115,7 +115,7 @@ L'étude initiale a identifié des vérifications de contenu à l'écriture et �
 | Configuration | Réglages, environnement, profils et clés | JSON, environnement et PostgreSQL ; conditions d'hébergement à distinguer. |
 | Distribution | Images, scripts et workflows de publication | Recettes présentes ; aucune publication ni parité d'hôtes attribuée à ce SHA sans preuve. |
 
-**Études détaillées :** [Architecture](ARCHITECTURE.md), [Observability & Lifecycle](OBSERVABILITY_LIFECYCLE.md), [installation amont](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/INSTALL.md).
+**Études détaillées :** [Architecture](ARCHITECTURE_V0.md), [Observability & Lifecycle](OBSERVABILITY_LIFECYCLE.md), [installation amont](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/INSTALL.md).
 
 ## 9. Tests, benchmarks et maturité globale
 

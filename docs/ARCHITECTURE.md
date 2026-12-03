@@ -105,16 +105,20 @@ Ollama est le fournisseur local privilégié. L'accès aux fournisseurs cloud de
 
 ### Context, Session, State et Memory
 
-Ces responsabilités restent distinctes sans nécessiter quatre moteurs propriétaires :
-
 | Concept | Définition |
 | --- | --- |
 | Context | Informations effectivement transmises au modèle pour une invocation |
 | Session | Continuité d'une interaction utilisateur, associée à un identifiant applicatif et à un thread si nécessaire |
-| State | État courant d'un traitement ; distinguer état technique et état métier |
-| Memory | Informations conservées au-delà de l'interaction courante, selon les droits et la durée de conservation |
+| State | État courant d'un traitement, avec un état technique géré par LangGraph et un état métier géré par Argos |
+| Transcript | Historique des échanges d'une session |
+| Mémoire intersession | Informations conservées pour être réutilisées dans une autre session autorisée |
+| Historique métier | Travaux documentés, observations et constats conservés par l'application dans l'Exploration Graph |
 
-La compaction résume ou réduit le contexte pour maîtriser sa taille. Elle ne remplace ni les données originales ni les preuves. Les stratégies natives seront évaluées avant toute implémentation personnalisée. La reprise d'un checkpoint ne prouve pas qu'un effet externe a été annulé ou achevé ; un état incertain doit rester explicite.
+Argos privilégie les mécanismes natifs de LangChain et LangGraph pour le contexte, la persistance des sessions et, si nécessaire, la mémoire intersession. La compaction résume ou réduit le contexte pour maîtriser sa taille. Elle ne remplace ni les données originales ni les preuves. La reprise d'un checkpoint ne prouve pas qu'un effet externe a été annulé ou achevé. Un état incertain doit rester explicite.
+
+La mémoire intersession conserve la provenance des informations et respecte leur confidentialité et leur périmètre d'accès, y compris après reprise. Argos prévoit leur correction, leur suppression et une durée de conservation définie. Une information mémorisée ne confère aucune autorisation. La résistance au Memory Poisoning fait partie de la qualification.
+
+Lessons, la conservation d'enseignements issus des travaux, reste un sujet de recherche. Le RSI et l'évolution automatisée du harness sont reportés. Un Memory Engine ou un Learning Engine propriétaire nécessiterait un besoin démontré.
 
 ### Business State, Double Graph et Coverage
 
@@ -184,11 +188,20 @@ Comme dans l'étude d'ARTEX, distinguer les règles d'autorisation (Guard), les 
 
 L'isolation effective, le contrôle des flux et la révocation sont des garanties du runtime et de son environnement, indépendantes du comportement du LLM. Les données externes, résultats d'outils et réponses des modèles sont des entrées non fiables. Les exigences détaillées relèvent de [SECURITY.md](SECURITY.md).
 
-### Evidence et Reports
+### Evidence, Observability et Reports
 
-Le module `evidence/` conserve les éléments permettant de vérifier les observations et les constats. Il distingue les données originales, leurs métadonnées et les interprétations qui en sont faites. La provenance, l'horodatage, les références et les empreintes SHA-256 contribuent à la vérification d'intégrité ; une empreinte seule ne démontre ni l'authenticité d'une source ni la validité d'un constat.
+| Responsabilité | Rôle |
+| --- | --- |
+| Evidence | Le module `evidence/` conserve les preuves originales, leur provenance, leur horodatage et leurs références. Il vérifie leur intégrité au moyen d'empreintes SHA-256 associées à des références fiables. |
+| Audit | Consigne les événements métier et les décisions significatives, notamment les autorisations, les interruptions et les limites. |
+| Logging | Fournit des journaux de diagnostic logiciel. |
+| Tracing | Suit et corrèle les traitements. |
+| Metrics | Mesure la latence, la consommation de tokens, les coûts et les erreurs. |
+| Reports | Le module `reports/` restitue les analyses et les preuves associées. Il distingue les observations, les hypothèses, les constats vérifiés et les limites de l'évaluation. |
 
-Le module `reports/` restitue les résultats à partir des données et preuves disponibles, sans les modifier. Il distingue observations, hypothèses, constats vérifiés et limites de l'évaluation. Les traces techniques du framework ne sont pas automatiquement des preuves métier.
+Les constats référencent les preuves qui les étayent. Les rapports indiquent les versions des constats et des preuves utilisées et préservent les sources originales. Un rapport reste consultable comme restitution historique et est signalé comme obsolète lorsqu'un constat ou une preuve de référence a été révisé ou invalidé. Une référence introuvable est signalée comme non vérifiable. Une empreinte seule ne démontre ni l'authenticité d'une source ni la validité d'un constat. Les traces techniques du framework ne sont pas automatiquement des preuves métier.
+
+L'observabilité privilégie les mécanismes natifs de Python et des frameworks utilisés. Les métriques techniques sont collectées indépendamment des captures détaillées, qui peuvent contenir des données sensibles et dont l'activation est explicite. Les journaux, traces et captures sont soumis aux règles de confidentialité. La télémétrie externe est désactivée par défaut. LangSmith et OpenTelemetry restent des options à étudier.
 
 ## 5. Stockage et propriétaires des données
 
@@ -198,6 +211,7 @@ PostgreSQL constitue le stockage structuré retenu. Il permet une gestion transa
 | --- | --- | --- |
 | Sessions et rattachement utilisateur | PostgreSQL | Application |
 | Checkpoints et état technique des threads | PostgreSQL via LangGraph | LangGraph |
+| Transcripts | Stockage local privé, support à qualifier | Agent / application selon les données |
 | Mémoire entre sessions | PostgreSQL via LangGraph Store si nécessaire | Agent / application selon les données |
 | État et constats métier | PostgreSQL | Application |
 | Asset Graph | PostgreSQL | Application |
@@ -208,9 +222,12 @@ PostgreSQL constitue le stockage structuré retenu. Il permet une gestion transa
 | Référentiels, documents et skills | Fichiers | Knowledge / Skills |
 | Index documentaire, si nécessaire | PostgreSQL avec pgvector si un index vectoriel est justifié | Knowledge |
 | Rapports et archives | Fichiers privés et références en base si nécessaire | Reports / Storage |
-| Journaux | Stockage local ; format à qualifier | Composant producteur |
+| Événements d'audit | Stockage local privé, support à qualifier | Application |
+| Journaux, traces, métriques et captures conservés | Stockage local privé, formats à qualifier | Composant producteur |
 
-Les checkpoints ne constituent pas le registre des faits métier. Les fichiers de preuve et leurs références en base doivent rester cohérents et vérifiables après une interruption ou une restauration. Les formats, migrations, droits, rétention, sauvegardes et procédures de restauration seront définis avant l'usage des données réelles.
+La conservation et l'archivage reposent sur un stockage local privé, avec des règles de rétention par catégorie de données. Les sauvegardes couvrent PostgreSQL et les artefacts privés associés. Les contrôles portent sur l'intégrité, les droits d'accès et la cohérence des références après interruption ou restauration. Des essais de restauration vérifient que l'ensemble est utilisable avec les droits prévus.
+
+Les formats, migrations, droits, durées de rétention et procédures de sauvegarde et de restauration seront définis avant l'usage des données réelles. La compression avancée, la déduplication et le stockage distant S3 sont reportés jusqu'à ce qu'un besoin soit démontré.
 
 ## 6. Ressources et configuration
 
@@ -268,15 +285,20 @@ M3 doit vérifier les hypothèses technologiques avant l'implémentation métier
 | Dépendances | Versions compatibles, installation reproductible et licences |
 | Modèles locaux | Compatibilité, sorties structurées, latence et consommation |
 | Sessions et contexte | Persistance, reprise, fidélité des résumés et maîtrise de la taille |
-| PostgreSQL | Intégration des checkpoints, migrations et restauration cohérente |
+| Mémoire intersession | Provenance, confidentialité, cloisonnement après reprise, correction, suppression, rétention et résistance au Memory Poisoning |
+| PostgreSQL | Intégration des checkpoints, migrations et cohérence avec les artefacts privés |
 | Knowledge | Exactitude des recherches par identifiant, pertinence des résultats lexicaux, fidélité des citations, provenance, licences, intégrité et confidentialité |
 | Recherche sémantique et RAG, si envisagés | Apport sur le corpus visé par rapport à la recherche exacte ou lexicale |
 | MCP | Compatibilité protocolaire, erreurs et confidentialité sur services de test sans effets externes |
-| Confidentialité | Vérification des flux fournisseurs et de la télémétrie |
-| Intégrité | Détection des altérations et cohérence entre fichiers et références |
+| Observabilité | Traçabilité des événements d'audit, corrélation des traitements, fiabilité des mesures et séparation entre métriques et captures détaillées |
+| Confidentialité | Vérification des flux fournisseurs, de la protection des captures et de la désactivation par défaut de la télémétrie externe |
+| Preuves et rapports | Détection des altérations, vérification des références et signalement des rapports obsolètes |
+| Cycle de vie | Rétention, vérification des sauvegardes et essais de restauration cohérente de PostgreSQL et des artefacts privés |
 | Simplicité | Justification des dépendances et absence de duplication inutile |
 
 Restent ouverts : version Python, versions verrouillées des bibliothèques, modèles LLM, choix des embeddings si leur usage est justifié, adoption éventuelle de Deep Agents et pgvector, intégration éventuelle des sources dynamiques, modalités de distribution, contrats d'isolation et d'autorisation, formats et durée de conservation des données. Les critères chiffrés de qualification seront fixés avant les essais. Aucun niveau de performance ou de sécurité non démontré n'est revendiqué.
+
+Les formats de journalisation, les schémas de persistance et le choix d'une bibliothèque facultative d'observabilité restent ouverts.
 
 ## 9. Références
 
@@ -285,6 +307,8 @@ Restent ouverts : version Python, versions verrouillées des bibliothèques, mod
 - [ARTEX — Double Graph & Coverage](research/references/artex/DOUBLE_GRAPH.md).
 - [ARTEX — Tools & MCP](research/references/artex/TOOLS.md), [SDK Norma](research/references/artex/NORMA_SDK.md) et [recommandations pour Argos V2](research/references/artex/RECOMMENDATIONS.md).
 - [ARTEX — Knowledge & Skills](research/references/artex/KNOWLEDGE_AND_SKILLS.md).
+- [ARTEX — Memory & Lessons](research/references/artex/MEMORY_AND_LESSONS.md).
+- [ARTEX — Observabilité et cycle de vie](research/references/artex/OBSERVABILITY_LIFECYCLE.md) (comparaison historique avec Argos V1).
 - [LangChain, LangGraph et Deep Agents](research/frameworks/LANGCHAIN_LANGGRAPH_DEEP_AGENTS.md) : étude documentaire et statique, sans qualification pratique.
 - [Questions de conception](research/synthesis/QUESTIONS_DE_CONCEPTION.md).
 - [Consignes de contribution](../AGENTS.md) et [guide de développement](DEVELOPMENT.md).
