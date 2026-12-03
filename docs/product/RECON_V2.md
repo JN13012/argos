@@ -781,8 +781,12 @@ son périmètre synthétique avec réserves opérationnelles. Le
 périmètre qualifié. Quick a réussi sur WSL après la bascule. Le reçu
 natif de révision 3 et les reçus synthétiques se rouvrent sous
 `4b2c4df`. Capture et consultation partagent le lecteur canonique et
-le parseur historique a été retiré. M4.3d.2 — Gobuster est la prochaine
-qualification individuelle après validation de ce bilan.
+le parseur historique a été retiré.
+
+**M4.3d.2 — Gobuster est clôturé sur les fixtures locales WSL
+qualifiées.** La [campagne native et ses réserves](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture)
+complètent le bilan hors ligne. **M4.3d.3 — ffuf** est la prochaine
+qualification individuelle, avec réemploi du lecteur de preuves et du banc.
 
 Qualifier individuellement les outils déjà intégrés sur des fixtures
 contrôlées. Pour chaque outil et voie, figer l’identité et les paramètres,

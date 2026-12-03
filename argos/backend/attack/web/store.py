@@ -769,6 +769,14 @@ class WebStore:
         return self._evidence(request, row, ticket)
 
     @checked_read
+    def verified_observation(
+        self, request_id: UUID
+    ) -> tuple[WebRequest, sqlite3.Row, dict | None, sqlite3.Row | None]:
+        """Read identity, state, receipt and ticket through one verified history."""
+        request, row, _, ticket = self._request_history(request_id)
+        return request, row, self._evidence(request, row, ticket), ticket
+
+    @checked_read
     def archive_request_history(
         self, request_id: UUID, mission_id: UUID
     ) -> tuple[

@@ -155,6 +155,7 @@ def run_pipeline(
                 worker=HTTPWorker(tools, ca_bundle=ca_bundle),
                 stop=stop,
             ) as runtime:
+                value["runtime_owner_id"] = str(runtime.owner)
                 exploration = Exploration(runtime)
                 run_id = exploration.start(mission_id)
                 value["discovery_run_id"] = str(run_id)
@@ -297,6 +298,10 @@ def enumerate_paths(
             tool=tool,
             **(relay_options or {}),
         ) as relay:
+            item["observation_version"] = 1
+            if relay.on_observation is None:
+                # Preserve observed references on in-process failure as well.
+                item["requests"] = relay.observations
             calibration = controls(runtime.database, mission_id, seed, run_id=run_id)
             # Native filters never remove relay evidence.
             exclude_lengths = tuple(sorted({c["length"] for c in calibration}))[:4]

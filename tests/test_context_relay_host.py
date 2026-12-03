@@ -67,3 +67,7 @@ def test_context_relay_refuses_unplanned_and_duplicate_paths(setup, tool):
         )
         assert len(worker.calls) == 1
         assert "duplicate_target_not_replayed" in relay.errors
+    [observation] = relay.observations
+    assert observation["enumeration_role"] == "entry"
+    assert observation["delivery"] == "socket_written"
+    assert observation["evidence_sha256"]

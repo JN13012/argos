@@ -10,8 +10,7 @@ from argos.backend.attack.web.store import WebStore
 
 def verify_control(store, mission_id, seed, request_id):
     rid = UUID(request_id)
-    request, row = store.private_request(rid)
-    proof = store.evidence(rid)
+    request, row, proof, _ = store.verified_observation(rid)
     frontier = Frontier(store.db)
     route = frontier.route_for(rid)
     capture = frontier.capture(rid) if route else None
@@ -46,9 +45,50 @@ def verify_control(store, mission_id, seed, request_id):
         raise WebIntegrityError("Enumeration calibration binding differs")
     return dict(
         request_id=str(rid),
-        evidence_sha256=digest(proof),
+        evidence_sha256=row["evidence_sha256"],
         length=response["retained_bytes"],
     )
+
+
+def verify_stage_control(store, mission_id, seed, control, *, historical=False):
+    verified = verify_control(store, mission_id, seed, control["request_id"])
+    if control == verified:
+        return "verified"
+    if (
+        historical
+        and verified
+        and control
+        == {
+            "request_id": verified["request_id"],
+            "length": verified["length"],
+        }
+    ):
+        return "legacy_missing_digest"
+    raise WebIntegrityError("Enumeration calibration receipt differs")
+
+
+def verify_stage_calibrations(store, mission_id, seeds, stage, *, historical=False):
+    controls = stage.get("calibration", ())
+    if not controls:
+        return []
+    seed = next(
+        (seed for seed in seeds if digest(seed) == stage.get("seed_sha256")), None
+    )
+    if seed is None or len(controls) > 4:
+        raise WebIntegrityError("Enumeration calibration group differs")
+    seen = set()
+    statuses = []
+    for control in controls:
+        request_id = control["request_id"]
+        if request_id in seen:
+            raise WebIntegrityError("Duplicate enumeration calibration")
+        seen.add(request_id)
+        statuses.append(
+            verify_stage_control(
+                store, mission_id, seed, control, historical=historical
+            )
+        )
+    return statuses
 
 
 def controls(database, mission_id, seed, *, run_id=None):

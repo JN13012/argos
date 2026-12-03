@@ -123,6 +123,18 @@ def test_revoked_grant_blocks_execution_without_tool_launch(synthetic):
     assert len(worker.calls) == calls
 
 
+def test_context_report_rejects_rehashed_observation_error(synthetic):
+    runtime, _, _, _, verifier, *_ = synthetic
+    plan = make_plan(synthetic)
+    value = run_context(runtime.database, verifier, UUID(plan["id"]))
+    stage = next(stage for stage in value["stages"] if stage["requests"])
+    stage["requests"][0]["error"] = "scope_denied"
+    with ReconStore(runtime.database) as archive:
+        archive.save(value)
+    with pytest.raises(WebIntegrityError, match="HTTP observation differs"):
+        context_report(runtime.database, UUID(value["id"]))
+
+
 def test_failed_control_without_http_status_preserves_coverage(synthetic):
     from argos.backend.attack.web.transport import HTTPExchange
 
