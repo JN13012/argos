@@ -395,7 +395,7 @@ Les résultats de M3 éclaireront les décisions suivantes, à prendre lorsque l
 ## 9. Références
 
 - [Index des recherches](research/README.md).
-- [Architecture ARTEX](research/references/artex/ARCHITECTURE_V0.md) et [ARTEX / Norma — frontières de confiance](research/references/artex/EXECUTION_AND_TRUST.md) : études historiques sur des révisions épinglées.
+- [Architecture ARTEX](research/references/artex/ARCHITECTURE.md) et [ARTEX / Norma — frontières de confiance](research/references/artex/EXECUTION_AND_TRUST.md) : études historiques sur des révisions épinglées.
 - [ARTEX — Double Graph & Coverage](research/references/artex/DOUBLE_GRAPH.md).
 - [ARTEX — Tools & MCP](research/references/artex/TOOLS.md), [SDK Norma](research/references/artex/NORMA_SDK.md) et [recommandations pour Argos V2](research/references/artex/RECOMMENDATIONS.md).
 - [ARTEX — Knowledge & Skills](research/references/artex/KNOWLEDGE_AND_SKILLS.md).

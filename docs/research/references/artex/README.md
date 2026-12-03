@@ -17,7 +17,7 @@ Le [go.mod d’ARTEX](https://github.com/JN13012/ARTEX/blob/becc47a58fa8859274a9
 
 | Document | Contenu |
 | --- | --- |
-| [ARCHITECTURE_V0.md](ARCHITECTURE_V0.md) | Architecture générale, dépendances et responsabilités. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture générale, dépendances et responsabilités. |
 | [NORMA_SDK.md](NORMA_SDK.md) | Infrastructure agentique native de Norma et comparaison avec le socle Python. |
 | [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) | Rôles agentiques, Engine et séparation des responsabilités. |
 | [DOUBLE_GRAPH.md](DOUBLE_GRAPH.md) | Asset Graph, Exploration Graph, couverture et persistance. |
@@ -34,7 +34,7 @@ Le [go.mod d’ARTEX](https://github.com/JN13012/ARTEX/blob/becc47a58fa8859274a9
 
 - La revue repose sur les sources, schémas, tests et documents des révisions épinglées. Les mécanismes présents dans le code, les annonces et les qualifications rapportées sont distingués.
 - ARTEX, ses outils et les benchmarks n’ont pas été exécutés dans le cadre de cette étude. Aucune garantie générale de production, d’isolation, de restauration ou de performance comparative n’en est déduite.
-- Les documents historiques conservés (`ARCHITECTURE_V0.md`, `OBSERVABILITY_LIFECYCLE.md`, `EXECUTION_AND_TRUST.md`) gardent leur contexte d’origine. Les comparaisons concernant Argos V1 ne constituent pas des décisions pour V2.
+- Les documents historiques conservés (`ARCHITECTURE.md`, `OBSERVABILITY_LIFECYCLE.md`, `EXECUTION_AND_TRUST.md`) gardent leur contexte d’origine. Les comparaisons concernant Argos V1 ne constituent pas des décisions pour V2.
 - Les recommandations V2 sont des propositions à valider dans les documents d’architecture et de roadmap. La présence d’un composant chez ARTEX ne justifie pas à elle seule son adoption.
 - Les jeux de données embarqués conservent leurs licences propres, notamment CC BY-SA 4.0 pour WSTG et les conditions MITRE pour ATT&CK et CWE. L’étude décrit des concepts sans importer de code ni de dépendance. Voir les [notices des données](https://github.com/JN13012/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/knowledge/NOTICE) et les licences [ARTEX](https://github.com/JN13012/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/LICENSE) et [Norma](https://github.com/BaaRai/Norma/blob/6f8b270a424f028cd4657b6a91dd92277b13163b/LICENSE).
 

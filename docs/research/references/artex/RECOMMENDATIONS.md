@@ -94,7 +94,7 @@ Actualiser `ARCHITECTURE.md` et `ROADMAP.md` après validation de cette synthès
 
 ## 10. Corpus de référence et limites
 
-- [Architecture générale](ARCHITECTURE_V0.md) et [composants](COMPONENTS.md).
+- [Architecture générale](ARCHITECTURE.md) et [composants](COMPONENTS.md).
 - [Norma SDK](NORMA_SDK.md), [architecture des agents](AGENT_ARCHITECTURE.md), [double graphe](DOUBLE_GRAPH.md).
 - [Outils](TOOLS.md), [Knowledge & Skills](KNOWLEDGE_AND_SKILLS.md), [Memory & Lessons](MEMORY_AND_LESSONS.md).
 - [Observabilité et cycle de vie](OBSERVABILITY_LIFECYCLE.md), [sécurité](EXECUTION_AND_TRUST.md), [benchmarks](BENCHMARKS.md).
