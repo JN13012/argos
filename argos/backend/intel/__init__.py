@@ -1,1 +1,0 @@
-"""ARGOS INTEL domain packages."""

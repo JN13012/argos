@@ -1,1 +1,0 @@
-<nmaprun><host><address addr="192.0.2.1" addrtype="ipv4"/><ports><extraports state="closed" count="01"/></ports></host><runstats><finished exit="success"/></runstats></nmaprun>

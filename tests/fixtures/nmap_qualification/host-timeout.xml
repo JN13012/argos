@@ -1,4 +1,0 @@
-<nmaprun>
-  <host timedout="true"><address addr="192.0.2.15" addrtype="ipv4"/></host>
-  <runstats><finished exit="success"/></runstats>
-</nmaprun>

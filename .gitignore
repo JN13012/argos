@@ -1,74 +1,20 @@
-# Python
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-
-# Tests / tooling
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-.coverage.*
-/coverage.xml
-htmlcov/
-
-# Python packaging
-/build/
-/dist/
-*.egg-info/
-
-# Argos runtime
-.argos/
-
-# Environment / secrets
+# États, données et configurations propres au poste
 .env
 .env.*
-!.env.example
+.argos/
+/.agents/
 /.aws/
 /.codex/
-/.agents/
-
-# Windows metadata
-*.[Ii][Dd][Ee][Nn][Tt][Ii][Ff][Ii][Ee][Rr]
-*:[Zz][Oo][Nn][Ee].[Ii][Dd][Ee][Nn][Tt][Ii][Ff][Ii][Ee][Rr]
-
-# IDE / OS
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
-
-# Generated human-readable results
+/.vscode/
+/data/
 /outputs/
+/wordlists/
 
-# Frontend generated files
-/argos/frontend/node_modules/
-/argos/frontend/dist/
-/argos/frontend/.vite/
-
-# Browser worker dependencies
-/tools/browser/node_modules/
-
-# Private persistent data. Only the documented scaffold is versioned.
-/data/*
-!/data/README.md
-!/data/ollama/
-!/data/memory/
-!/data/knowledge/
-!/data/missions/
-!/data/skills/
-!/data/learning/
-!/data/profiles/
-!/data/qualification/
-!/data/backups/
-/data/*/*
-!/data/ollama/.gitkeep
-!/data/memory/.gitkeep
-!/data/knowledge/.gitkeep
-!/data/missions/.gitkeep
-!/data/skills/.gitkeep
-!/data/learning/.gitkeep
-!/data/profiles/.gitkeep
-!/data/qualification/.gitkeep
-!/data/backups/.gitkeep
+# Dépendances locales, caches et produits de compilation
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
