@@ -118,20 +118,23 @@ La compaction résume ou réduit le contexte pour maîtriser sa taille. Elle ne 
 
 ### Business State, Double Graph et Coverage
 
-Argos distingue l'état technique, géré par LangGraph, de l'état métier, géré par l'application et persisté dans PostgreSQL.
+LangGraph gère l'état technique des traitements et leurs checkpoints de reprise. L'application Argos gère l'état métier et le conserve dans PostgreSQL, indépendamment des checkpoints et de la mémoire conversationnelle.
 
-Inspiré de l'architecture d'ARTEX, Argos retient deux représentations métier complémentaires :
+Argos reprend le principe du double graphe d'ARTEX pour structurer les données métier.
 
-- **Asset Graph** : représentation structurée des actifs connus et de leurs relations.
-- **Exploration Graph** : représentation des travaux documentés, des observations et des constats associés.
+- L'**Asset Graph** représente les actifs connus et leurs relations. La présence d'un actif dans l'inventaire ne confère aucune autorisation. Les règles de Policy déterminent le périmètre autorisé.
+- L'**Exploration Graph** représente les travaux documentés, les observations et les constats associés aux actifs concernés.
 
-Ces deux graphes sont liés et stockés dans PostgreSQL. Ils restent indépendants des checkpoints et de la mémoire conversationnelle.
+Le **Coverage Ledger** est un registre documentaire qui consigne l'étendue, les résultats et les limites des analyses réalisées sur un périmètre déclaré.
 
-Le **Coverage Ledger** constitue un registre de couverture permettant de documenter l'étendue des analyses réalisées, leurs résultats et leurs limites.
+- La **couverture logicielle** indique les parties du code exercées par les tests.
+- La **couverture fonctionnelle** indique les fonctionnalités validées sur le périmètre annoncé.
+- La **couverture documentaire** indique les travaux documentés sur le périmètre d'analyse et les lacunes recensées.
+- La **couverture des preuves** indique quels constats disposent d'éléments justificatifs vérifiables.
 
-La couverture des analyses, la couverture fonctionnelle, la couverture du code et la couverture des preuves constituent des indicateurs distincts.
+Une couverture complète sur le périmètre déclaré ne garantit pas l'absence de vulnérabilités.
 
-Aucune base de données graphe supplémentaire ni aucun moteur propriétaire générique ne sont nécessaires à ce stade. Les modèles de données détaillés seront définis selon les besoins métier.
+PostgreSQL suffit aux besoins identifiés. L'adoption de Neo4j, d'un Graph Engine ou d'un State Engine propriétaire nécessiterait un besoin démontré.
 
 ### Knowledge et Skills
 
@@ -173,6 +176,9 @@ PostgreSQL constitue le stockage structuré retenu. Il permet une gestion transa
 | Checkpoints et état technique des threads | PostgreSQL via LangGraph | LangGraph |
 | Mémoire entre sessions | PostgreSQL via LangGraph Store si nécessaire | Agent / application selon les données |
 | État et constats métier | PostgreSQL | Application |
+| Asset Graph | PostgreSQL | Application |
+| Exploration Graph | PostgreSQL | Application |
+| Coverage Ledger | PostgreSQL | Application |
 | Métadonnées et références des preuves | PostgreSQL | Evidence |
 | Contenu original des preuves | Fichiers privés | Evidence |
 | Documents et skills | Fichiers | Knowledge / Skills |
@@ -250,7 +256,8 @@ Restent ouverts : version Python, versions verrouillées des bibliothèques, mod
 ## 9. Références
 
 - [Index des recherches](research/README.md).
-- [Architecture ARTEX](research/references/artex/ARCHITECTURE.md) et [ARTEX / Norma — frontières de confiance](research/references/artex/EXECUTION_AND_TRUST.md) : études historiques sur des révisions épinglées.
+- [Architecture ARTEX](research/references/artex/ARCHITECTURE_V0.md) et [ARTEX / Norma — frontières de confiance](research/references/artex/EXECUTION_AND_TRUST.md) : études historiques sur des révisions épinglées.
+- [ARTEX — Double Graph & Coverage](research/references/artex/DOUBLE_GRAPH.md).
 - [LangChain, LangGraph et Deep Agents](research/frameworks/LANGCHAIN_LANGGRAPH_DEEP_AGENTS.md) : étude documentaire et statique, sans qualification pratique.
 - [Questions de conception](research/synthesis/QUESTIONS_DE_CONCEPTION.md).
 - [Consignes de contribution](../AGENTS.md) et [guide de développement](DEVELOPMENT.md).
