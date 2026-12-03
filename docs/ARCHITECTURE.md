@@ -116,6 +116,23 @@ Ces responsabilités restent distinctes sans nécessiter quatre moteurs proprié
 
 La compaction résume ou réduit le contexte pour maîtriser sa taille. Elle ne remplace ni les données originales ni les preuves. Les stratégies natives seront évaluées avant toute implémentation personnalisée. La reprise d'un checkpoint ne prouve pas qu'un effet externe a été annulé ou achevé ; un état incertain doit rester explicite.
 
+### Business State, Double Graph et Coverage
+
+Argos distingue l'état technique, géré par LangGraph, de l'état métier, géré par l'application et persisté dans PostgreSQL.
+
+Inspiré de l'architecture d'ARTEX, Argos retient deux représentations métier complémentaires :
+
+- **Asset Graph** : représentation structurée des actifs connus et de leurs relations.
+- **Exploration Graph** : représentation des travaux documentés, des observations et des constats associés.
+
+Ces deux graphes sont liés et stockés dans PostgreSQL. Ils restent indépendants des checkpoints et de la mémoire conversationnelle.
+
+Le **Coverage Ledger** constitue un registre de couverture permettant de documenter l'étendue des analyses réalisées, leurs résultats et leurs limites.
+
+La couverture des analyses, la couverture fonctionnelle, la couverture du code et la couverture des preuves constituent des indicateurs distincts.
+
+Aucune base de données graphe supplémentaire ni aucun moteur propriétaire générique ne sont nécessaires à ce stade. Les modèles de données détaillés seront définis selon les besoins métier.
+
 ### Knowledge et Skills
 
 Knowledge représente les sources documentaires approuvées : normes, documentation, connaissances techniques et notes locales. Argos privilégie les composants de récupération documentaire de LangChain et des embeddings locaux. Une base vectorielle supplémentaire n'est pas prévue ; pgvector pourra être utilisé si la recherche vectorielle est justifiée.

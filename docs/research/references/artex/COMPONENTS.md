@@ -1,61 +1,140 @@
-# Composants et maturité d’ARTEX
+# ARTEX — Composants et maturité
 
-Étude historique conservée depuis le tag `archive/argos-v1-architecture-review-v2`.
-Les rapprochements avec les composants, garanties ou jalons d’Argos
-concernent V1 et reflètent le périmètre de la revue d’origine.
-[Source dans l’archive Argos V1](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/research/references/artex/COMPONENTS.md).
+## 1. Périmètre et niveau de preuve
 
-[Architecture](ARCHITECTURE.md) · [Corpus épinglé](README.md) ·
-[Comparaison Argos](RECOMMENDATIONS.md)
+Synthèse actualisée pour Argos V2, consolidant l'étude historique et les études complémentaires. Le corpus ARTEX est épinglé au commit `becc47a58fa8859274a9fcd5cd9e599173f5445b`. La dépendance Norma effectivement résolue est `BaaRai/Norma v0.4.12`, au commit `6f8b270a424f028cd4657b6a91dd92277b13163b`.
 
-**Implémenté** désigne un chemin code–appelant–support identifié dans le
-corpus. Les modes facultatifs ou expérimentaux sont indiqués. **Tests
-présents** signifie que les assertions sont lisibles dans les sources.
-**Qualification rapportée** demande un résultat et une méthode attribués
-à l’amont. Ces trois niveaux sont indépendants. Le document ne déduit
-aucune garantie opérationnelle d’une annonce, d’un nom de package ou
-de la présence de tests.
+L'[étude initiale conservée dans l'archive V1](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/research/references/artex/COMPONENTS.md) reste la référence historique pour les comparaisons avec Argos V1. Le présent document décrit ARTEX ; les propositions pour Argos V2 sont centralisées dans [RECOMMENDATIONS.md](RECOMMENDATIONS.md).
 
-## Exécution, autorisation et état
+| Niveau | Signification |
+| --- | --- |
+| Implémenté | Chemin logiciel et support identifiés dans le corpus étudié. |
+| Documenté | Fonctionnement décrit par l'amont ; pas nécessairement vérifié intégralement dans le code. |
+| Facultatif / expérimental | Fonction existante dont l'activation ou l'efficacité dépend du mode et de la configuration. |
+| Tests présents | Assertions ou bancs lisibles dans les sources, sans présumer leur résultat. |
+| Qualification rapportée | Résultat et méthode attribués à une source, dans un périmètre explicite. |
+| Non démontré | Garantie, gain ou capacité que les sources examinées ne permettent pas d'établir. |
 
-| Composant et maturité | Responsabilité et dépendances | Stockage et formats | Garanties documentées et limites |
-| --- | --- | --- | --- |
-| **Harness et multi-agents — intégré et implémenté.** [Engine](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/engine.go), [assemblage](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/assembly.go), [sessions](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/session.go) | Le serveur possède le cycle de tâche et de ses rôles. `agent` construit les rôles et délègue les sessions au SDK Norma. Le moteur s’appuie sur les stores métier et les contrôles applicatifs. | Contextes d’exécution en mémoire, tâches et intents PostgreSQL, transcriptions JSONL privées. | Annulation avec cause, barrière de suppression et arrêt sur erreur de lecture de transcript au point de reprise inspecté. La présence de plusieurs rôles ne démontre ni un moteur distribué ni la reprise exacte de tout effet externe. [Architecture amont](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/docs/ARCHITECTURE.md#4-execution-control) · [Tests de session](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/session_test.go) |
-| **Policy Engine — contrôles distribués et implémentés.** [Intercept](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/intercept/intercept.go), [guard](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/guard/guard.go), [API](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/intercept.go) | `intercept` évalue des règles et le périmètre, `guard` les raccorde aux hooks, le serveur gère les décisions opérateur. L’authentification de l’API, les contrôles de destination et l’isolation hôte sont des couches distinctes. | Règles, résolution et traces de décisions dans des stores PostgreSQL, via le [store d’interception](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/intercept.go) et le [store de pins](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/target_pins.go). | Le code et la documentation distinguent la vérification de destination du niveau de garantie disponible via proxy. Une décision vaut pour les chemins raccordés. Il n’y a pas de preuve de couverture homogène de toutes les surfaces ou configurations. [Frontières documentées](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/docs/ARCHITECTURE.md#5-trust-boundaries) |
-| **Interfaces outils et isolation — assemblage intégré, protections d’hébergement distinctes.** [Catalogue](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/toolcatalog.go), [assemblage](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/assembly.go), [MCP HTTP](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/mcphttp/client.go), [isolation](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/isolation.go) | Le catalogue et les liaisons par rôle exposent des interfaces au SDK. L’assemblage connaît plusieurs familles de transport. La séparation de privilèges, le confinement de fichiers et les contrôles réseau ont leurs propres responsables. | Schémas JSON et métadonnées PostgreSQL pour les outils configurés, MCP JSON-RPC sur les transports pris en charge, fichiers privés de travail par session. [Store outils](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/tools.go) | Tests présents pour l’autotest et certaines frontières de transport. La protection dépend de la plateforme et du mode de déploiement. L’autotest porte sur des préconditions et expositions vérifiées, sans constituer une certification générale d’isolation. [Tests d’isolation](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/isolation_root_linux_test.go) · [Tests MCP](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/mcphttp/ssrf_test.go) |
-| **State Engine — stores métier intégrés, implémentés.** [Schéma](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/schema.sql), [tâches](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/tasks.go), [exploration](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/exploration.go), [couverture](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/coverage_ledger.go) | Les stores maintiennent l’état des tâches et les deux graphes reliés par des ancres. Les transitions et l’historique métier sont distincts de l’état éphémère de l’Engine. | Tables et colonnes JSONB PostgreSQL. Schéma d’amorçage et migrations SQL numérotées avec empreinte. Transcripts séparés. | La structure permet des écritures transactionnelles et des lectures relationnelles. Les frontières SQL, processus et fichiers restent distinctes. L’outbox d’activité a une politique d’abandon après échec et ne garantit pas l’exhaustivité de l’audit. [Migrations](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/migrate.go) · [Outbox](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/activity_outbox.go) |
-| **Evidence Engine — package spécialisé implémenté, dépendant du domaine métier.** [Store](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/evidence/store.go), [liaisons](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/finding_traffic.go), [archive](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/finding_traffic_archive.go) | Matérialise les preuves sélectionnées dans le trafic, relie observations et constats, fournit des lectures privées vérifiées. L’API, les rapports et les archives consomment ces références. | Snapshots, liaisons et versions PostgreSQL, corps privés adressés par SHA-256 sur disque. Le trafic source est séparé. | Le contenu est vérifié avant commit des références et à la lecture sur les chemins documentés. Les fichiers orphelins restent possibles avant commit SQL, avec collecte différée. L’empreinte valide un contenu contre la référence disponible. [Contrat de preuve](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/docs/vulnerability-traffic-evidence.md) · [Tests de concurrence et d’intégrité](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/evidence/store_test.go) |
+Ces niveaux sont indépendants. Aucun test ni benchmark n'a été exécuté dans le cadre de cette synthèse.
 
-## Contexte, connaissance, mémoire et apprentissage
+## 2. Socle technique et infrastructure agentique
 
-| Composant et maturité | Responsabilité et dépendances | Stockage et formats | Garanties documentées et limites |
-| --- | --- | --- | --- |
-| **Context Engine — fonctions intégrées, implémentées en plusieurs couches.** [Rendu](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/prompt.go), [contexte de tâche](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/task_brief.go), [compaction](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/compaction.go), [projection d’outils](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/toolrag.go) | Assemble des vues de tâche et des prompts par rôle. Le SDK possède la compaction de conversation raccordée par ARTEX. Le compactor ARTEX gère la synthèse de nœuds d’exploration et dépend du graphe et d’un fournisseur. La projection du catalogue est une fonctionnalité distincte de la récupération documentaire. | Templates intégrés ou réglages PostgreSQL, contextes en mémoire, transcripts JSONL, digests et relations de provenance PostgreSQL. [Store des digests](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/digest.go) | Le compactor réexamine les versions sources au point d’écriture étudié. La télémétrie mesure des tailles et usages, et la fixture publiée ne démontre ni un gain réel de cache ni la fidélité des résumés. Les variantes et activations restent dépendantes du mode. [Sémantique et fixture](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/docs/context-telemetry.md) |
-| **Knowledge Engine — bibliothèque embarquée implémentée.** [Pack](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/knowledge/knowledge.go), [adaptateur de lecture](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/knowledge_tool.go), [générateur](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/scripts/knowledge/build.py) | Recherche en lecture seule dans des taxonomies ATT&CK, WSTG et CWE empaquetées avec le binaire. L’adaptateur consomme la bibliothèque. Le générateur de données est hors du runtime de consultation. | JSON embarqué et manifeste de provenance contenant source, licence, date et empreinte. | Requête bornée avec tests d’identifiant exact et de recherche. La consultation est locale et le contenu reflète la version construite. Le corpus inspecté ne montre ni ingestion documentaire continue ni moteur vectoriel pour ce pack. [Contrat et licences](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/knowledge/README.md) · [Tests](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/knowledge/knowledge_test.go) |
-| **Memory Engine — fonctions intégrées, implémentées et de portées distinctes.** [Session](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/session.go), [conversations](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/conversation.go), [leçons](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/lessons.go) | La mémoire de conversation se recharge via le SDK. L’activité SQL et les relations entre tâches relèvent du domaine. La consultation de leçons antérieures est raccordée dans `server` et utilise des règles de visibilité métier. Aucun composant unique ne possède ces trois fonctions. | Transcripts JSONL, activité et métadonnées PostgreSQL, tables `rsi_lessons`, `rsi_lesson_evidence` et `rsi_lesson_usage`. | Reprise de session, règles de sélection par société et plafonnement des leçons sont documentés. Ce cloisonnement métier et la rétractation de preuves de leçons ne démontrent ni une frontière par UID équivalente à Argos ni une purge physique des copies. [Contrat des leçons](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/docs/rsi-lessons.md) |
-| **Skill Engine — catalogue et gestion intégrés à ARTEX et Norma.** [Arborescence](https://github.com/BaaRai/ARTEX/tree/becc47a58fa8859274a9fcd5cd9e599173f5445b/skills), [assemblage](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/assembly.go), [confinement des chemins](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/pathconfine.go), [usage](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/skill_usage.go) | ARTEX assemble les définitions visibles par rôle et fournit leur gestion administrative. Norma fournit le registre utilisé. Le relevé des appels et des manques reste une fonction d’observabilité. | Répertoires de skills avec `SKILL.md`, métadonnées de front matter et ressources. Imports ZIP. Appels et statistiques dans PostgreSQL. | Contrôles de chemin et de format d’import visibles. Les métriques d’usage peuvent signaler un besoin. Elles n’attestent ni l’efficacité d’une skill ni une promotion versionnée et qualifiée. [Validation ZIP](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/skill_zip.go) · [Relevé des manques](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/skill_gaps.go) |
-| **Learning Engine — extraction de leçons intégrée, implémentée en option.** [Extraction et rétractation](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/lessons.go), [raccordement](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/lessons.go) | Des règles déterministes dérivent des leçons de dispositions et de résultats de recontrôle. Le serveur distingue désactivation, observation sans injection et injection explicite. La définition amont la présente comme une étape du travail RSI. | Lignes PostgreSQL de leçon, preuves sources et traces d’usage. Le contenu transmis, si activé, est une vue dérivée. | Extraction idempotente aux transitions couvertes, rétractation liée aux preuves et cas de rollback présents dans les tests. Le support d’une leçon n’établit aucun gain causal. La revue n’établit ni entraînement de modèle, ni promotion automatique qualifiée de workflows. [Périmètre RSI](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/docs/rsi-lessons.md) · [Tests des transitions](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/lessons_test.go) |
-| **Fournisseurs LLM — bibliothèques et raccordement implémentés.** [Adaptation](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/provider.go), [pool](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/llmpool/pool.go), [profils de tâche](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/task_llm.go), [mesures](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/llmrec/llmrec.go) | Adapte plusieurs formats, dont Ollama, Anthropic, OpenAI compatibles et une passerelle Bedrock. Le pool, le profil par tâche et le recorder sont des responsabilités séparées. Les clients reposent en partie sur Norma. | Réglages et profils PostgreSQL, clés scellées pour les champs couverts, requêtes selon les formats du fournisseur. Usage, tailles et corps éventuels ont des tables distinctes. | La logique de repli tient compte de l’état de santé, des erreurs et de la progression de la réponse. La revue ne qualifie ni la parité des compteurs entre fournisseurs, ni leur exhaustivité sur panne, ni l’interchangeabilité des modèles. [Usage](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/llm_usage.go) · [Scellement](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/secrets.go) |
+| Composant | Responsabilité | Maturité et limites |
+| --- | --- | --- |
+| Serveur Go | API, assemblage des services, cycle de vie applicatif | Implémenté ; le serveur n'est pas un moteur distribué. |
+| Norma SDK | Sessions, modèles, messages, outils et extensions génériques | Dépendance intégrée ; toutes les fonctions du SDK ne sont pas nécessairement utilisées. |
+| Engine | Gestion du cycle de vie des travaux et interruptions | Implémenté ; reprise exacte des effets externes non démontrée. |
+| Fournisseurs LLM | Adaptation des formats et gestion des profils | Implémenté ; interchangeabilité et parité des compteurs non démontrées. |
+| Context | Contexte métier et conversationnel, compaction | Implémenté en plusieurs couches ; fidélité des résumés et gains de cache à mesurer. |
+| Sessions | Historique des échanges et reprise de conversation | Implémenté ; transcript JSONL distinct de l'état métier. |
 
-## Opérations, restitution et qualification
+ARTEX emploie des rôles LLM spécialisés : Goals (objectifs), Planner (organisation des travaux), Worker (traitement), Main Agent (interaction) et Retester (réévaluation des constats). Engine et Norma sont des composants logiciels, pas des agents LLM supplémentaires. La présence de ces rôles ne démontre ni leur efficacité comparative ni leur isolation mutuelle.
 
-| Composant et maturité | Responsabilité et dépendances | Stockage et formats | Garanties documentées et limites |
-| --- | --- | --- | --- |
-| **Observabilité — composants intégrés, implémentés.** [Logs](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/logsink.go), [activité](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/exploration.go), [télémétrie LLM](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/llmrec/context_telemetry.go) | Diagnostic serveur, activité métier et mesures LLM ont chacun leurs producteurs. Le serveur sert les vues opérateur. | Stderr et anneau mémoire, `server_logs` SQL, activité et télémétrie PostgreSQL. Capture LLM détaillée séparée. | Les buffers bornent le coût des logs facultatifs et peuvent perdre des lignes. Les écritures et leurs garanties varient selon le producteur. Report détaillé des coûts et limites de preuve dans [l’étude initiale](OBSERVABILITY_LIFECYCLE.md#observabilité-et-journalisation). |
-| **Gestion du cycle de vie — orchestration intégrée, adaptateur distant séparé.** [Worker](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/task_archives.go), [paquet](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/task_archive_package.go), [store](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/task_archives.go), [adaptateur S3](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/archivestore/s3.go) | Coordonne état SQL, fichiers de staging, création et restauration de paquets, nettoyage des copies et, en option, objets distants. La sauvegarde d’installation est un chemin distinct. | Paquet de tâche `.tar.zst`, snapshot et manifeste JSON, certains enregistrements NDJSON, journaux de reprise et emplacement SQL. Sauvegardes séparées en SQL compressé et tar. | Vérification et reprise rapportées sur fixtures PostgreSQL et HTTP simulant S3. Coupure physique, compatibilité cloud et restauration complète de l’installation restent hors de ces résultats. [Contrat amont](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/docs/task-archive-storage.md) · [Étude approfondie](OBSERVABILITY_LIFECYCLE.md#reprise-après-interruption) |
-| **Rapports — bibliothèque de rendu et API implémentées.** [Rendu](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/report/report.go), [constats](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/report/findings.go), [qualité](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/report/quality.go), [export de preuves](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/finding_traffic_export.go) | Consomme constats, couverture, état de vérification et liaisons de preuve. Le serveur prépare les pièces jointes. La version de rapport est reliée à la version des preuves. | Markdown, JSON, CSV et ZIP selon la surface. Métadonnées et état des rapports dans PostgreSQL, pièces jointes issues du store de preuves. | Détection des rapports obsolètes et tests de rendu/neutralisation des cellules CSV. La compatibilité historique permet des rapports dépourvus d’attestation sur la version de preuve. Un export a la portée des données qu’il inclut. [Tests de rapport](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/report/report_test.go) |
-| **API, CLI et frontend — surfaces intégrées, implémentées.** [Routes](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/server.go), [authentification](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/auth.go), [commande serveur](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/cmd/artex/main.go), [client](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/web/src/lib/api.ts), [flux](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/web/src/lib/sse.ts) | API HTTP et événements serveur pour la console Next.js. Le binaire fournit surtout l’entrée d’exploitation du serveur. L’utilitaire distinct de contrôle d’archive est un outil d’administration. | Échanges JSON et SSE, sessions opérateur JWT, frontend exportable statiquement ou embarqué, réglages et entités dans PostgreSQL. | Chemins d’authentification et protections d’origine raccordés côté serveur, avec contrôles propres aux routes. Aucune équivalence démontrée avec une suite CLI de mission de type Argos ni garantie générale de multi-tenance. [Embarquement](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/webui_embed.go) · [Utilitaire d’archive](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/cmd/artex-archive-check/main.go) |
-| **Configuration, installation et maintenance — implémentées via le serveur et les artefacts de déploiement.** [Configuration](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/config/config.go), [Compose](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/docker-compose.yml), [image](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/Dockerfile), [publication](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/.github/workflows/release.yml) | Compose et alternatives documentées combinent serveur, PostgreSQL et répertoires persistants. Le démarrage résout configuration, clés et préconditions. Le workflow de release décrit les artefacts de distribution. | Configuration JSON et environnement, réglages SQL, volumes de données et répertoire de clés. Le workflow prévoit sommes de contrôle, attestations et SBOM dans son périmètre. | Priorités de configuration et modes d’installation documentés. Une recette de déploiement ou un workflow présent n’atteste ni un artefact publié pour ce SHA ni la parité des hôtes. La restauration dépend des clés et stockages réellement utilisés. [Installation](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/INSTALL.md) · [Exploitation](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/docs/OPS.md) |
-| **Tests et méthodologie de qualification — suites et banc versionnés.** [CI](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/.github/workflows/ci.yml), [vérifications locales](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/scripts/verify.sh), [protocole L3](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/scripts/benchmark/README.md) | Suites Go et Web, tests PostgreSQL, détection de courses sur un sous-ensemble et vérification du banc. Le banc sépare version de la méthode, vérité terrain, sujet et juge. | Fixtures et vérité terrain versionnées, résultats Markdown/JSON laissés hors Git par le banc, bases temporaires sur les chemins d’intégration. | Les cas lus couvrent notamment la reprise d’archive et la persistance des preuves. Certains tests dépendent de PostgreSQL ou de l’hôte et peuvent être ignorés. L’amont explicite le bruit et l’erreur possible du juge. Aucun résultat de CI ou score opérationnel n’est attribué ici au SHA épinglé. [Bilan de portée](OBSERVABILITY_LIFECYCLE.md#tests-benchmarks-et-garanties) |
+**Études détaillées :** [Architecture générale](ARCHITECTURE.md), [Norma SDK](NORMA_SDK.md), [Architecture des agents](AGENT_ARCHITECTURE.md).
 
-## Fonctions annoncées et limites de preuve
+## 3. État métier, double graphe et couverture
 
-La [présentation officielle](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/README.md) annonce une plateforme locale
-à plusieurs rôles, des constats étayés et plusieurs fournisseurs. La
-cartographie établit les branchements correspondant à ces annonces.
-Les résultats explicitement rapportés et retenus dans l’étude portent
-sur des périmètres plus étroits. Il s’agit notamment de la fixture du
-contexte LLM et des scénarios d’archive avec PostgreSQL isolé et service
-S3 simulé. Les mécanismes disponibles, options expérimentales et
-exemples de déploiement ne constituent pas des qualifications
-supplémentaires. [Niveaux de preuve de l’étude initiale](OBSERVABILITY_LIFECYCLE.md#niveau-de-preuve-du-corpus-artex)
+| Composant | Responsabilité | Support et limites |
+| --- | --- | --- |
+| Asset Graph | Inventaire des actifs et relations | PostgreSQL ; inventaire connu, non représentation exhaustive de l'environnement. |
+| Exploration Graph | Historique des travaux et observations | PostgreSQL ; distinct des échanges LLM et de leur état technique. |
+| Coverage Ledger | Conservation des informations de couverture et des lacunes | PostgreSQL ; les indications déclarées ne démontrent pas une couverture exhaustive. |
+| Findings | Conservation des constats et de leurs statuts | PostgreSQL ; un constat enregistré n'est pas nécessairement vérifié. |
+| Activity | Journal des activités métier | PostgreSQL ; la politique d'abandon de l'outbox après échec limite les garanties d'exhaustivité. |
+
+Les deux graphes sont implémentés dans la base relationnelle, sans dépendance à une base graphe dédiée. Les ancres relient les données métier. Les migrations SQL sont numérotées et associées à des empreintes. L'état des processus, les transactions SQL et les fichiers restent des frontières distinctes.
+
+**Étude détaillée :** [Double Graph & Coverage](DOUBLE_GRAPH.md). Voir aussi [schéma SQL](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/schema.sql) et [outbox](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/db/activity_outbox.go).
+
+## 4. Outils, ressources et interopérabilité
+
+| Composant | Responsabilité | Maturité et limites |
+| --- | --- | --- |
+| Programmes externes | Logiciels spécialisés et utilitaires embarqués dans l'image Docker | Présence vérifiée dans la recette ; installation et fonctionnement effectifs non testés ici. |
+| Catalogue d'outils | Métadonnées, schémas et visibilité des interfaces | Implémenté ; visibilité, disponibilité et autorisation restent distinctes. |
+| Import de résultats | Lecture de certains formats structurés | Support documenté ; aucune parité universelle avec tous les formats des outils. |
+| MCP | Interopérabilité avec des services configurés | Intégré ; comportement et garanties dépendants du transport, du serveur et du déploiement. |
+| Ressources | Bibliothèques de templates, documents et ressources associées | Versions et provenance à distinguer de celles des programmes. |
+
+Le Dockerfile contient des dépendances explicitement versionnées, des vérifications d'empreintes et des contrôles de construction. Les dépendances indirectes, notamment celles de BBOT, ne sont pas intégralement inventoriées. La présence d'un programme dans l'image ne démontre ni sa disponibilité dans une installation native, ni une utilisation effective, ni son efficacité.
+
+**Étude détaillée :** [Tools & MCP](TOOLS.md).
+
+## 5. Connaissances, skills et mémoire
+
+| Composant | Responsabilité | Support et limites |
+| --- | --- | --- |
+| Knowledge Pack | Taxonomies ATT&CK, WSTG, CWE | JSON embarqué ; 1 795 entrées au total selon le manifeste du 24 novembre 2026. |
+| Knowledge Lookup | Consultation locale en lecture seule | Recherche exacte et lexicale implémentée ; pas de RAG vectoriel pour ce pack. |
+| Skills | Instructions et ressources documentaires réutilisables | `SKILL.md`, front matter YAML, ressources facultatives ; registre fourni par Norma et gestion par ARTEX. |
+| Skill Usage / Gaps | Observabilité des usages et besoins documentaires | PostgreSQL ; la fréquence d'usage n'établit pas l'efficacité des contenus. |
+| Memory | Conservation d'informations persistantes | Norma fournit des primitives documentaires ; leur utilisation effective dépend de l'intégration. |
+| Lessons | Conservation expérimentale d'enseignements et de leurs références | Tables PostgreSQL ; modes facultatifs, rétractation documentée, gain causal non démontré. |
+| RSI sur le harness | Auto-amélioration des prompts, skills ou logiciels | Non implémenté d'après `RSI.md` ; ne pas confondre contrat futur et fonctionnalité disponible. |
+
+Le pack Knowledge possède un manifeste de provenance, des licences et un générateur distinct de la consultation. Il ne contient pas une base CVE/NVD ou KEV dynamique. Les taxonomies ne constituent pas une procédure exhaustive. Les imports de skills sont soumis à des contrôles de format et de chemin ; aucun document tiers ne doit conférer de permission. La mémoire, les transcripts et les preuves ont des responsabilités différentes. La rétractation logique d'une leçon ne prouve pas l'effacement physique de toutes ses copies.
+
+**Études détaillées :** [Knowledge & Skills](KNOWLEDGE_AND_SKILLS.md), [Memory & Lessons](MEMORY_AND_LESSONS.md).
+
+## 6. Sécurité et frontières de confiance
+
+| Composant | Responsabilité | Maturité et limites |
+| --- | --- | --- |
+| Intercept et Guard | Contrôles applicatifs et raccordement aux hooks | Implémentés ; garanties limitées aux chemins effectivement contrôlés. |
+| Isolation et egress | Séparation des privilèges et contrôles réseau | Mécanismes distincts ; garanties dépendantes de la plateforme et de la configuration. |
+| Frontière de données non fiables | Distinction entre données externes et instructions | Protection documentée ; résistance exhaustive aux injections non démontrée. |
+| Secrets et accès | Authentification, contrôle des accès et protection des secrets | Implémentés sur les surfaces étudiées ; pas de garantie générale de multi-tenance. |
+| Supply chain | Provenance, versions et vérification des dépendances | Contrôles présents ; audit complet des dépendances non réalisé. |
+
+Le contrôle d'une destination à travers un proxy n'offre pas nécessairement la même garantie qu'une connexion directe. Les hooks et les permissions du SDK ne constituent pas à eux seuls une frontière d'isolation système. Les protections doivent être appréciées selon leur activation, leur couverture et leur indépendance vis-à-vis du modèle.
+
+**Étude détaillée :** [Execution & Trust](EXECUTION_AND_TRUST.md).
+
+## 7. Evidence, observabilité et restitution
+
+| Composant | Responsabilité | Support et limites |
+| --- | --- | --- |
+| Traffic | Conservation du trafic observé | Stockage distinct des preuves sélectionnées ; confidentialité et rétention à qualifier. |
+| Evidence | Conservation des preuves liées aux constats | Références PostgreSQL, contenus privés adressés par SHA-256 ; une empreinte ne démontre pas à elle seule l'authenticité. |
+| LLM Recorder | Journalisation et télémétrie des modèles | Données d'usage, tailles et captures détaillées distinctes ; exhaustivité des compteurs non démontrée. |
+| Logs | Diagnostic et activité | Stderr, buffers et PostgreSQL ; pertes possibles selon les producteurs et modes. |
+| Reports | Restitution des constats et références de preuve | Markdown, CSV, JSON, ZIP selon la surface ; couverture limitée aux données incluses. |
+| Archive Store | Archivage, restauration et stockage distant facultatif | Paquets et manifestes, état SQL, adaptateur S3 ; restauration complète sur tous les hôtes non démontrée. |
+
+L'étude initiale a identifié des vérifications de contenu à l'écriture et à la lecture des preuves, ainsi que des scénarios de restauration sur fixtures. Elle relève aussi le risque de fichiers orphelins avant commit SQL et la compatibilité avec des rapports historiques sans attestation de version de preuve. Le trafic source, les références de preuve, les logs et les rapports ne doivent pas être assimilés.
+
+**Étude détaillée :** [Observability & Lifecycle](OBSERVABILITY_LIFECYCLE.md).
+
+## 8. Interfaces et déploiement
+
+| Composant | Responsabilité | Maturité et limites |
+| --- | --- | --- |
+| API HTTP / SSE | Échanges avec la console opérateur | Implémenté ; contrôles propres aux routes. |
+| Frontend | Console Next.js / React | Implémenté ; export statique ou embarquement dans le binaire. |
+| CLI | Démarrage et administration du serveur | Implémenté ; ne démontre pas l'existence d'une suite CLI métier complète. |
+| Configuration | Réglages, environnement, profils et clés | JSON, environnement et PostgreSQL ; conditions d'hébergement à distinguer. |
+| Distribution | Images, scripts et workflows de publication | Recettes présentes ; aucune publication ni parité d'hôtes attribuée à ce SHA sans preuve. |
+
+**Études détaillées :** [Architecture](ARCHITECTURE.md), [Observability & Lifecycle](OBSERVABILITY_LIFECYCLE.md), [installation amont](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/INSTALL.md).
+
+## 9. Tests, benchmarks et maturité globale
+
+| Axe | Éléments identifiés | Réserve |
+| --- | --- | --- |
+| Qualité logicielle | Suites Go, Web, Python et intégration PostgreSQL | Tests présents ; résultats non exécutés ici, certains cas conditionnels. |
+| Concurrence | Race detector sur un sous-ensemble des packages | Couverture non universelle. |
+| Sécurité | Tests de frontières, intégrité et cas adversariaux | Ne constituent pas un audit complet. |
+| Évaluation produit | Banc L3 et corpus Juice Shop ; support DrostBench documenté | Le protocole ne constitue pas un score publié. |
+| Reproductibilité | Vérité terrain, versions de méthode et résultats conservables | Variabilité inter-exécutions et erreur possible du juge LLM reconnues. |
+
+Les résultats rapportés dans l'étude historique concernent des périmètres précis, notamment une fixture de télémétrie du contexte et des scénarios d'archive avec PostgreSQL isolé et S3 simulé. Ils ne permettent pas d'attribuer une performance globale à ARTEX.
+
+**Étude détaillée :** [Benchmarks & Performance](BENCHMARKS.md).
+
+## 10. Lecture transversale et limites de la synthèse
+
+ARTEX associe une infrastructure agentique généraliste, des services métier, une base relationnelle, des ressources documentaires et des mécanismes de preuve. Les appellations « Engine » utilisées lors de l'étude V1 désignent parfois des responsabilités réparties entre plusieurs packages, et non des moteurs autonomes.
+
+Les points forts identifiés sont la séparation de ces responsabilités, la persistance métier, la provenance des connaissances et la traçabilité. Les limites principales concernent la dépendance au modèle et au SDK, les frontières de persistance, la variabilité des analyses, la confidentialité et les garanties liées au déploiement. Ces risques ne sont pas tous des défauts démontrés.
+
+Cette synthèse ne constitue ni une certification de sécurité, ni un benchmark comparatif, ni une spécification de reproduction du produit. Les décisions Argos V2 restent dans [RECOMMENDATIONS.md](RECOMMENDATIONS.md), et l'index du corpus dans [README.md](README.md).
