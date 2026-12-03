@@ -1,30 +1,44 @@
-# ARTEX
+# ARTEX — Référence d’architecture
 
-Relecture sélective de l’étude statique Argos V1, sur ARTEX au commit
-`becc47a58fa8859274a9fcd5cd9e599173f5445b` (AGPL-3.0). Le complément historique
-a aussi lu Norma v0.4.12, épinglé à `6f8b270a424f028cd4657b6a91dd92277b13163b`
-(Apache-2.0). L’observation du code et des tests décrit les mécanismes visibles.
-La couverture des contrôles sur un hôte et la restauration complète restent à
-qualifier. [Étude archivée](https://github.com/JN13012/argos/tree/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/research/references/artex) ·
-[Licence ARTEX](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/LICENSE) ·
-[Licence Norma](https://github.com/BaaRai/Norma/blob/6f8b270a424f028cd4657b6a91dd92277b13163b/LICENSE)
+Étude historique conservée depuis le tag `archive/argos-v1-architecture-review-v2`.
+Les observations gardent le périmètre et le niveau de preuve de la revue
+initiale. Les comparaisons et recommandations visant Argos concernent V1.
+[Source dans l’archive Argos V1](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/research/references/artex/README.md).
 
-- Le serveur porte le cycle des tâches et les transitions métier. Les
-  métadonnées sont dans PostgreSQL, tandis que les transcriptions de session
-  sont des fichiers privés. Une reprise doit donc tenir compte des deux
-  supports. [Moteur](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/engine.go) ·
-  [Sessions](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/agent/session.go)
-- Les références de preuve en base pointent vers des contenus privés
-  adressés par empreinte. Les tests lus portent sur la cohérence de ces
-  liaisons et les opérations concurrentes. L’empreinte vérifie le contenu
-  par rapport à une référence, et l’écriture SQL garde sa propre frontière.
-  [Contrat de preuve](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/docs/vulnerability-traffic-evidence.md) ·
-  [Tests du store](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/evidence/store_test.go)
-- Les contrôles applicatifs et la protection de l’hôte ont des périmètres
-  différents. La revue historique a identifié des autotests pour certaines
-  préconditions. [Isolation](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/server/isolation.go)
+La note de portée ci-dessous décrit la revue ARTEX initiale. Le
+[complément ARTEX et Norma](EXECUTION_AND_TRUST.md) a ensuite étendu le
+corpus à une révision épinglée de Norma.
 
-**Comparaison historique Argos V1.** Les commentaires sur la lecture fédérée,
-les stores locaux et les générations de preuve visaient l’architecture
-et les contrats V1. [Architecture V1](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/architecture/ARCHITECTURE.md) ·
-[ADR 0008 V1](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/architecture/adr/0008-observability-lifecycle.md)
+R&D.1.1 complète la première étude consacrée à l’observabilité et au cycle de
+vie, validée dans ce périmètre. Le corpus est le dépôt `BaaRai/ARTEX` au commit
+[`becc47a58fa8859274a9fcd5cd9e599173f5445b`](https://github.com/BaaRai/ARTEX/commit/becc47a58fa8859274a9fcd5cd9e599173f5445b).
+La comparaison prend Argos sur `feat/m4-recon-coverage` à `bcd43b8`.
+
+| Document | Contenu |
+| --- | --- |
+| [Architecture](ARCHITECTURE.md) | Arborescence, dépendances, autorités et frontières de confiance |
+| [Composants](COMPONENTS.md) | Responsabilités, stockage, preuves et maturité de chaque composant |
+| [Observabilité et cycle de vie](OBSERVABILITY_LIFECYCLE.md) | Étude initiale déplacée, avec son contexte historique, ses mesures C.2 et l’analyse du retour aux anciens writers |
+| [Recommandations](RECOMMENDATIONS.md) | Comparaison avec Argos, priorités et décisions à valider |
+| [Contrats d’exécution et frontières de confiance](EXECUTION_AND_TRUST.md) | Complément V2 au même SHA, avec Norma épinglé, skills, contrôles et preuves |
+
+## Provenance et portée
+
+Les références externes visent les fichiers du SHA épinglé. L’inspection
+porte sur les sources, schémas, tests et documents publiés. Les mécanismes
+présents dans le code, les annonces et les qualifications rapportées sont
+identifiés séparément. Le branchement au SDK Norma est visible dans ARTEX
+et son implémentation interne reste hors du corpus étudié. La revue ne
+démontre aucune garantie de production, d’isolation hôte ou de restauration
+complète. ARTEX et ses outils n’ont pas été lancés.
+
+Le dépôt est sous **AGPL-3.0**, avec l’obligation réseau applicable aux
+versions modifiées dans les conditions de la section 13. Les jeux de
+données intégrés conservent leurs termes propres, notamment CC BY-SA 4.0
+pour WSTG et les termes MITRE pour ATT&CK et CWE. Chaque dépendance
+éventuellement évaluée aurait son propre contrôle de provenance et licence.
+Cette étude décrit des concepts sans reprendre de code ni intégrer de
+dépendance. [Licence ARTEX](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/LICENSE) ·
+[Notices des données](https://github.com/BaaRai/ARTEX/blob/becc47a58fa8859274a9fcd5cd9e599173f5445b/knowledge/NOTICE)
+
+[Retour aux recherches](../../README.md) · [Roadmap Argos](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/product/ROADMAP.md)

@@ -1,30 +1,45 @@
-# Hermes Agent
+# Hermes Agent — Référence d’architecture
 
-Relecture sélective de l’étude statique Argos V1, sur Hermes Agent au commit
-`3408c521e7f27cf40785dcf46a26e35142b26c02` (MIT pour le dépôt principal).
-Les extensions et certains contenus ont leurs propres notices. L’étude
-historique a distingué les mécanismes visibles, les assertions des tests et
-les évaluations amont. Les backends distants et la durabilité de l’ensemble
-restent hors du périmètre établi. [Étude archivée](https://github.com/JN13012/argos/tree/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/research/references/hermes) ·
-[Licence](https://github.com/NousResearch/hermes-agent/blob/3408c521e7f27cf40785dcf46a26e35142b26c02/LICENSE) ·
-[Évaluations amont](https://github.com/NousResearch/hermes-agent/tree/3408c521e7f27cf40785dcf46a26e35142b26c02/evals)
+Étude historique conservée depuis le tag `archive/argos-v1-architecture-review-v2`.
+Les observations gardent le périmètre et le niveau de preuve de la revue
+initiale. Les comparaisons et recommandations visant Argos concernent V1.
+[Source dans l’archive Argos V1](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/research/references/hermes/README.md).
 
-- La persistance des sessions et des messages passe par des dépôts de
-  conversation assemblés par profil, avec un support SQLite. Les
-  caches, fichiers et services externes gardent des frontières de
-  cohérence distinctes. [Assemblage](https://github.com/NousResearch/hermes-agent/blob/3408c521e7f27cf40785dcf46a26e35142b26c02/persistence_assembly.py) ·
-  [Contrats de conversation](https://github.com/NousResearch/hermes-agent/tree/3408c521e7f27cf40785dcf46a26e35142b26c02/persistence/conversation)
-- Les CLI, gateway et dashboard offrent des surfaces de consultation
-  distinctes. Le contrôle d’accès dépend de la surface utilisée. Une
-  séparation des processus offre une frontière de panne, tandis que
-  l’isolation système dépend des droits et du déploiement.
-  [Documentation de sécurité](https://github.com/NousResearch/hermes-agent/blob/3408c521e7f27cf40785dcf46a26e35142b26c02/website/docs/user-guide/security.md) ·
-  [Isolation des plugins](https://github.com/NousResearch/hermes-agent/blob/3408c521e7f27cf40785dcf46a26e35142b26c02/website/docs/user-guide/features/plugins.md)
-- L’évaluation amont du rappel après compaction illustre comment mesurer
-  les pertes du résumé sur un corpus donné. La lecture de cette étude
-  ne qualifie ni la fidélité des résumés pour Argos ni les fournisseurs.
-  [Évaluation de la compaction](https://github.com/NousResearch/hermes-agent/blob/3408c521e7f27cf40785dcf46a26e35142b26c02/evals/compaction/README.md)
+R&D.3 reprend les [17 domaines ARTEX](../artex/COMPONENTS.md) dans le même ordre
+que [Strix](../strix/COMPONENTS.md). Le corpus est `NousResearch/hermes-agent`
+au commit
+[`3408c521e7f27cf40785dcf46a26e35142b26c02`](https://github.com/NousResearch/hermes-agent/commit/3408c521e7f27cf40785dcf46a26e35142b26c02),
+résolu depuis `main` le 30 novembre 2026. Argos est étudié sur
+`feat/m4-recon-coverage` à `c8287bf`. ARTEX et Strix gardent leurs SHA
+respectifs.
 
-**Comparaison historique Argos V1.** Les comparaisons entre exports de
-session, preuves de mission et politique d’accès visaient les contrats V1.
-[Architecture agentique V1](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/architecture/AGENTIC_CORE.md)
+| Document | Contenu |
+| --- | --- |
+| [Architecture](ARCHITECTURE.md) | Arborescence, dépendances, autorités et frontières de confiance |
+| [Composants](COMPONENTS.md) | Responsabilités, formats, garanties et maturité par domaine |
+| [Observabilité et cycle de vie](OBSERVABILITY_LIFECYCLE.md) | Preuves, journaux, protections, archivage, reprise et qualification |
+| [Recommandations](RECOMMENDATIONS.md) | Comparaison avec ARTEX, Strix et Argos, priorités et conditions de décision |
+
+## Provenance et portée
+
+La revue compare les annonces aux chemins de code et à leurs supports.
+Les assertions lues et les résultats d’évaluation rapportés ont des statuts
+distincts. Les résultats amont sont attribués aux versions et à la méthode
+documentées. Aucun résultat de CI ou déploiement n’est attribué au SHA étudié.
+Les backends distants, le service Hermes Cloud et les catalogues externes
+ne font pas partie du corpus. Hermes et ses outils n’ont pas été exécutés.
+[Présentation amont](https://github.com/NousResearch/hermes-agent/blob/3408c521e7f27cf40785dcf46a26e35142b26c02/README.md) · [Évaluations](https://github.com/NousResearch/hermes-agent/tree/3408c521e7f27cf40785dcf46a26e35142b26c02/evals)
+
+Le dépôt principal est sous **MIT**, avec conservation de la notice de
+copyright et de licence pour les copies et parties substantielles.
+Certaines briques ont une notice propre. Le plugin Security Guidance
+documente des règles reprises sous Apache-2.0 et son intégration sous
+MIT. La skill Humanizer possède une notice MIT distincte. Les plugins
+tiers, fournisseurs, images et dépendances doivent être évalués à leur
+propre version. Aucun code, contenu de skill ou composant externe n’est
+repris dans Argos par cette étude. [Licence racine](https://github.com/NousResearch/hermes-agent/blob/3408c521e7f27cf40785dcf46a26e35142b26c02/LICENSE) ·
+[Notice Security Guidance](https://github.com/NousResearch/hermes-agent/blob/3408c521e7f27cf40785dcf46a26e35142b26c02/plugins/security-guidance/NOTICE) ·
+[Licence Humanizer](https://github.com/NousResearch/hermes-agent/blob/3408c521e7f27cf40785dcf46a26e35142b26c02/skills/creative/humanizer/LICENSE) ·
+[Dépendances](https://github.com/NousResearch/hermes-agent/blob/3408c521e7f27cf40785dcf46a26e35142b26c02/pyproject.toml)
+
+[Retour aux recherches](../../README.md) · [Roadmap Argos](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/product/ROADMAP.md)
