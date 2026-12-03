@@ -1,14 +1,241 @@
-# Architecture
+# ARGOS — Architecture
 
-| Sujet | Décision validée |
+**Version :** V2 — M2 Architecture Design  
+**Statut :** architecture logique retenue ; qualification technique à réaliser en M3.
+
+Ce document définit les responsabilités, les dépendances et les principes d'organisation d'Argos. Il décrit une cible de développement, et non des fonctionnalités déjà implémentées.
+
+La [vision produit](VISION.md) définit les objectifs et les usages. Les [garanties de sécurité](SECURITY.md) s'appliquent à l'ensemble de l'architecture. La [roadmap](ROADMAP.md) porte l'ordre de réalisation.
+
+## 1. Orientation architecturale
+
+Argos repose sur un **monolithe modulaire Python, local-first**, utilisant LangChain et LangGraph comme infrastructure agentique commune.
+
+ARTEX constitue la principale référence architecturale : séparation entre infrastructure agentique, logique métier, données, autorisations et preuves. Argos adapte ces principes à son écosystème Python, sans reproduire systématiquement les composants d'ARTEX ou de Norma.
+
+Les domaines INTEL, ATTACK, DEFEND et GOVERN partagent le même socle. Ils représentent des domaines fonctionnels, pas nécessairement des services, des processus ou des agents distincts. La première priorité produit est l'assistance aux audits web et API autorisés, depuis le CLI.
+
+### Principes de conception
+
+- **KISS, DRY, YAGNI et Separation of Concerns.** Choisir la solution la plus simple qui satisfait les contrats ; éviter les duplications et abstractions prématurées.
+- **Réutilisation.** Employer les fonctionnalités natives des frameworks lorsqu'elles répondent au besoin. Compléter en Python natif lorsque cela est justifié.
+- **Local-first et model-agnostic.** Privilégier les traitements et la persistance locaux ; rendre les fournisseurs cloud facultatifs.
+- **Données sous contrôle d'Argos.** Identifier le propriétaire de chaque donnée et limiter la dépendance aux structures internes des SDK.
+- **Sécurité indépendante du modèle.** Conserver les garanties d'autorisation, d'isolation, de révocation, de confidentialité et d'intégrité.
+- **Développement incrémental.** Construire directement vers l'architecture pérenne, sans implémentations temporaires de type MVP. Créer les composants au moment où leur besoin est établi.
+
+## 2. Stack technologique
+
+| Couche | Technologie | Rôle |
+| --- | --- | --- |
+| Langage | Python | Logique applicative et métier |
+| Infrastructure agentique | LangChain | Modèles, messages, interfaces de fonctions et middlewares |
+| Runtime agentique | LangGraph | État, workflows, checkpoints et persistance associée |
+| Harness complémentaire | Deep Agents, facultatif | Réutilisation de capacités supplémentaires si un besoin est démontré |
+| Fournisseur LLM local | Ollama | Inférence locale privilégiée |
+| Stockage structuré | PostgreSQL | Données métier et persistance des sessions |
+| Stockage documentaire | Système de fichiers | Documents, artefacts, preuves et rapports |
+| Recherche documentaire | LangChain | Import, découpage et récupération documentaire |
+| Recherche vectorielle | pgvector, si nécessaire | Indexation vectorielle dans PostgreSQL |
+| Skills | Markdown avec métadonnées YAML | Ressources méthodologiques versionnables |
+| Configuration | TOML, variables d'environnement, Pydantic Settings | Configuration et validation |
+| Dépendances Python | uv, pyproject.toml, uv.lock | Installation et reproductibilité |
+| CLI | Typer, Rich | Interface terminal et restitution |
+| API | FastAPI, REST, SSE | Accès applicatif et événements serveur |
+| Frontend | React, TypeScript, Vite | Interface graphique unifiée |
+| Tests et qualité | pytest, Ruff | Vérifications automatisées |
+| Intégration continue | GitHub Actions | Qualification des modifications |
+
+Python, LangChain, LangGraph, PostgreSQL, le monolithe modulaire et React constituent les choix structurants retenus. Les bibliothèques d'intégration et les versions exactes seront confirmées en M3. Les composants facultatifs ne sont pas des dépendances obligatoires.
+
+## 3. Architecture logique
+
+```mermaid
+flowchart TD
+    CLI[CLI] --> APP[Application Services]
+    UI[Frontend React] --> API[FastAPI]
+    API --> APP
+    APP --> AGENT[Agent Core]
+    AGENT --> SDK[LangChain / LangGraph]
+    SDK --> LLM[LLM Providers]
+    AGENT --> KNOW[Knowledge et Skills]
+    APP --> POLICY[Policy]
+    APP --> EVID[Evidence]
+    APP --> REPORT[Reports]
+    APP --> STORE[Storage]
+    SDK --> STORE
+    KNOW --> STORE
+    EVID --> STORE
+    REPORT --> STORE
+    STORE --> PG[(PostgreSQL)]
+    STORE --> FILES[Private File Storage]
+```
+
+Ce schéma représente les dépendances fonctionnelles principales, pas un pipeline d'exécution ni une topologie de déploiement. Les contrôles de sécurité sont transversaux ; ils ne se limitent pas à la couche Application. PostgreSQL est un service de stockage distinct, sans imposer une architecture applicative distribuée.
+
+## 4. Responsabilités applicatives
+
+### Application et interfaces
+
+La couche Application expose les services métier communs au CLI et à l'API. Les interfaces ne doivent pas réimplémenter les règles métier.
+
+Le CLI est prioritaire et peut appeler les services Python directement. Le frontend React utilise FastAPI ; REST sert aux requêtes et SSE à la restitution progressive des événements. Les deux interfaces appliquent les mêmes garanties d'accès aux données.
+
+L'expérience utilisateur est unifiée, sans modes Pro et Guidé distincts. Les informations techniques et les réglages avancés sont accessibles progressivement, en fonction des besoins et permissions de l'utilisateur.
+
+### Agent Core
+
+Le module `agent/` assemble les fonctionnalités génériques de LangChain et LangGraph et porte les adaptations nécessaires à Argos.
+
+| Responsabilité | Infrastructure retenue |
 | --- | --- |
-| Structure | Monolithe modulaire |
-| Backend | Python |
-| Frameworks agentiques | LangChain et LangGraph |
-| Deep Agents | Facultatif, si un besoin concret le justifie |
-| Fournisseurs LLM | Local-first, cloud facultatif |
-| Interfaces | CLI en priorité, puis frontend React |
+| Interface commune des modèles | LangChain et intégrations fournisseurs |
+| Messages et contexte d'invocation | LangChain |
+| Traitements du contexte et compaction | Middlewares LangChain |
+| État de traitement et threads | LangGraph |
+| Persistance et reprise de l'état | Checkpointer LangGraph |
+| Mémoire entre threads | LangGraph Store, selon le besoin |
+| Règles et données métier | Python natif |
 
-La distribution et le stockage restent à définir. La conception est le
-prochain jalon de la [roadmap](ROADMAP.md). Les [garanties de sécurité](SECURITY.md)
-s’appliquent aux futurs choix techniques.
+LangChain s'appuie déjà sur LangGraph pour sa construction d'agent. Argos ne doit pas introduire systématiquement une seconde boucle agentique ni des graphes personnalisés sans besoin concret.
+
+Les middlewares permettent d'intervenir dans la préparation du contexte, les appels aux modèles et la gestion des erreurs. Leur présence ne constitue pas une garantie d'autorisation ou d'isolation.
+
+Ollama est le fournisseur local privilégié. L'accès aux fournisseurs cloud demeure facultatif et soumis à une configuration explicite des flux de données. Le choix des modèles, leur compatibilité et le comportement de la télémétrie seront qualifiés.
+
+### Context, Session, State et Memory
+
+Ces responsabilités restent distinctes sans nécessiter quatre moteurs propriétaires :
+
+| Concept | Définition |
+| --- | --- |
+| Context | Informations effectivement transmises au modèle pour une invocation |
+| Session | Continuité d'une interaction utilisateur, associée à un identifiant applicatif et à un thread si nécessaire |
+| State | État courant d'un traitement ; distinguer état technique et état métier |
+| Memory | Informations conservées au-delà de l'interaction courante, selon les droits et la durée de conservation |
+
+La compaction résume ou réduit le contexte pour maîtriser sa taille. Elle ne remplace ni les données originales ni les preuves. Les stratégies natives seront évaluées avant toute implémentation personnalisée. La reprise d'un checkpoint ne prouve pas qu'un effet externe a été annulé ou achevé ; un état incertain doit rester explicite.
+
+### Knowledge et Skills
+
+Knowledge représente les sources documentaires approuvées : normes, documentation, connaissances techniques et notes locales. Argos privilégie les composants de récupération documentaire de LangChain et des embeddings locaux. Une base vectorielle supplémentaire n'est pas prévue ; pgvector pourra être utilisé si la recherche vectorielle est justifiée.
+
+Les skills sont des ressources méthodologiques au format `SKILL.md`, avec des métadonnées YAML et un contenu Markdown. Les métadonnées facilitent l'identification et l'indexation ; le contenu reste lisible et versionnable. Le catalogue peut commencer par des usages documentaires, de revue de preuves et de rédaction de rapports.
+
+Aucun Knowledge Engine ou Skill Engine propriétaire complet n'est prévu sans besoin démontré. Deep Agents reste une option à évaluer pour la réutilisation de capacités documentaires. Les documents et skills n'accordent aucune permission et ne remplacent pas les règles métier.
+
+### Tools et interopérabilité
+
+Argos distingue les programmes installés et utilisables nativement par l'opérateur, les fonctions Python typées et les connecteurs MCP. LangChain fournit les interfaces génériques de fonctions ; MCP constitue un standard d'interopérabilité à utiliser lorsqu'un besoin le justifie.
+
+Les programmes externes restent accessibles à l'opérateur via son environnement CLI/Bash. Leur installation ne confère pas d'accès automatique aux agents. Les capacités agentiques et les ressources accessibles restent explicitement autorisées et isolées.
+
+Les adaptateurs ne sont introduits que pour répondre à des besoins réels de compatibilité, de validation, de sécurité ou de restitution. Le présent document ne spécifie pas de chaîne offensive autonome ni d'accès shell agentique sans restriction. Les contrats des opérations à effets restent soumis à une conception et à une qualification dédiées.
+
+### Policy et frontières de confiance
+
+Le module `policy/` porte les règles applicatives d'autorisation. Les points d'interception du framework peuvent participer aux validations et à la traçabilité, mais ne constituent pas une frontière de sécurité indépendante.
+
+Comme dans l'étude d'ARTEX, distinguer les règles d'autorisation (Guard), les points d'interception (Intercept), le contrôle indépendant des communications sortantes (Egress Guard) et la conservation des preuves (Evidence). Ces responsabilités ne nécessitent pas automatiquement quatre packages distincts.
+
+L'isolation effective, le contrôle des flux et la révocation sont des garanties du runtime et de son environnement, indépendantes du comportement du LLM. Les données externes, résultats d'outils et réponses des modèles sont des entrées non fiables. Les exigences détaillées relèvent de [SECURITY.md](SECURITY.md).
+
+### Evidence et Reports
+
+Le module `evidence/` conserve les éléments permettant de vérifier les observations et les constats. Il distingue les données originales, leurs métadonnées et les interprétations qui en sont faites. La provenance, l'horodatage, les références et les empreintes SHA-256 contribuent à la vérification d'intégrité ; une empreinte seule ne démontre ni l'authenticité d'une source ni la validité d'un constat.
+
+Le module `reports/` restitue les résultats à partir des données et preuves disponibles, sans les modifier. Il distingue observations, hypothèses, constats vérifiés et limites de l'évaluation. Les traces techniques du framework ne sont pas automatiquement des preuves métier.
+
+## 5. Stockage et propriétaires des données
+
+PostgreSQL constitue le stockage structuré retenu. Il permet une gestion transactionnelle et des accès concurrents, au prix d'un service local supplémentaire à administrer. Le système de fichiers accueille les documents et artefacts volumineux.
+
+| Données | Support cible | Autorité logique |
+| --- | --- | --- |
+| Sessions et rattachement utilisateur | PostgreSQL | Application |
+| Checkpoints et état technique des threads | PostgreSQL via LangGraph | LangGraph |
+| Mémoire entre sessions | PostgreSQL via LangGraph Store si nécessaire | Agent / application selon les données |
+| État et constats métier | PostgreSQL | Application |
+| Métadonnées et références des preuves | PostgreSQL | Evidence |
+| Contenu original des preuves | Fichiers privés | Evidence |
+| Documents et skills | Fichiers | Knowledge / Skills |
+| Index documentaire | PostgreSQL, pgvector si nécessaire | Knowledge |
+| Rapports et archives | Fichiers privés et références en base si nécessaire | Reports / Storage |
+| Journaux | Stockage local ; format à qualifier | Composant producteur |
+
+Les checkpoints ne constituent pas le registre des faits métier. Les fichiers de preuve et leurs références en base doivent rester cohérents et vérifiables après une interruption ou une restauration. Les formats, migrations, droits, rétention, sauvegardes et procédures de restauration seront définis avant l'usage des données réelles.
+
+## 6. Ressources et configuration
+
+La gestion des ressources privilégie les mécanismes existants plutôt qu'un gestionnaire propriétaire complexe.
+
+- `pyproject.toml` et `uv.lock` : dépendances Python et versions résolues.
+- `config.example.toml` : exemple versionné de configuration non sensible ; configuration effective propre au poste.
+- `.env.example` : noms des variables attendues, sans secrets.
+- `.env` et données privées : hors Git, avec des droits adaptés.
+- Pydantic Settings : validation des paramètres applicatifs.
+- Ressources externes : réutilisation des installations existantes, sans dupliquer les binaires ni les corpus dans le dépôt. La disponibilité, la provenance et les versions doivent pouvoir être vérifiées. Un diagnostic `argos doctor` pourra être introduit lorsque les dépendances seront présentes.
+
+La priorité entre fichiers de configuration et variables d'environnement, les chemins locaux et la stratégie de distribution restent à préciser. Aucun chemin propre à un poste ne doit être imposé dans le code versionné.
+
+## 7. Arborescence cible
+
+```text
+argos/                      # Dépôt Git
+├── argos/                  # Package Python
+│   ├── agent/              # Infrastructure agentique
+│   ├── application/        # Services et données métier
+│   ├── tools/              # Interfaces de fonctions autorisées
+│   ├── knowledge/          # Recherche documentaire
+│   ├── policy/             # Règles applicatives d'autorisation
+│   ├── evidence/           # Conservation et vérification des preuves
+│   ├── storage/            # Persistance et archivage
+│   ├── reports/            # Restitution des résultats
+│   ├── api/                # Interface FastAPI
+│   ├── config.py          # Chargement et validation des paramètres
+│   └── cli.py             # Point d'entrée CLI
+├── skills/                # Ressources SKILL.md
+├── frontend/              # React, TypeScript, Vite
+├── scripts/               # Installation et maintenance, si nécessaires
+├── tests/                 # Tests automatisés
+├── docs/                  # Documentation et recherches
+├── data/                  # Données privées locales, hors Git
+├── .github/               # GitHub Actions
+├── .env.example
+├── .gitignore
+├── config.example.toml
+├── pyproject.toml
+├── uv.lock
+├── AGENTS.md
+└── README.md
+```
+
+Cette arborescence est indicative et évolutive. Les dossiers, fichiers d'exemple et dépendances seront introduits avec les incréments qui en ont besoin. La localisation des contrôles d'isolation indépendants sera précisée en fonction du déploiement retenu. Aucun dossier vide ni microservice supplémentaire n'est imposé.
+
+## 8. Qualification et décisions ouvertes
+
+M3 doit vérifier les hypothèses technologiques avant l'implémentation métier. Les essais de framework utiliseront des données synthétiques, des documents locaux et des fonctions sans effets externes.
+
+| Sujet | Vérification attendue |
+| --- | --- |
+| Dépendances | Versions compatibles, installation reproductible et licences |
+| Modèles locaux | Compatibilité, sorties structurées, latence et consommation |
+| Sessions et contexte | Persistance, reprise, fidélité des résumés et maîtrise de la taille |
+| PostgreSQL | Intégration des checkpoints, migrations et restauration cohérente |
+| Knowledge | Pertinence de la récupération, provenance et confidentialité |
+| MCP | Compatibilité protocolaire, erreurs et confidentialité sur services de test sans effets externes |
+| Confidentialité | Vérification des flux fournisseurs et de la télémétrie |
+| Intégrité | Détection des altérations et cohérence entre fichiers et références |
+| Simplicité | Justification des dépendances et absence de duplication inutile |
+
+Restent ouverts : version Python, versions verrouillées des bibliothèques, modèles LLM et embeddings, adoption éventuelle de Deep Agents et pgvector, modalités de distribution, contrats d'isolation et d'autorisation, formats et durée de conservation des données. Les critères chiffrés de qualification seront fixés avant les essais. Aucun niveau de performance ou de sécurité non démontré n'est revendiqué.
+
+## 9. Références
+
+- [Index des recherches](research/README.md).
+- [Architecture ARTEX](research/references/artex/ARCHITECTURE.md) et [ARTEX / Norma — frontières de confiance](research/references/artex/EXECUTION_AND_TRUST.md) : études historiques sur des révisions épinglées.
+- [LangChain, LangGraph et Deep Agents](research/frameworks/LANGCHAIN_LANGGRAPH_DEEP_AGENTS.md) : étude documentaire et statique, sans qualification pratique.
+- [Questions de conception](research/synthesis/QUESTIONS_DE_CONCEPTION.md).
+- [Consignes de contribution](../AGENTS.md) et [guide de développement](DEVELOPMENT.md).
+
+Les études externes éclairent les choix ; elles ne constituent pas des spécifications d'Argos. Les anciennes décisions V1 restent historiques. Les évolutions significatives de cette architecture devront être justifiées et documentées.
