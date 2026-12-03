@@ -27,7 +27,19 @@ Préserver les garanties indépendantes d’autorisation, d’isolation, de
 révocation, de confidentialité et d’intégrité décrites dans
 [Sécurité](docs/SECURITY.md).
 
-Garder la documentation concise et synchronisée avec le code. Consulter la
-[roadmap](docs/ROADMAP.md) avant de travailler sur un jalon. Examiner le diff
+### Reprise du travail
+
+Vérifier l’état du dépôt et le périmètre du jalon avant toute modification. Suivre cet ordre de consultation.
+
+1. [Vision produit](docs/VISION.md).
+2. [Architecture](docs/ARCHITECTURE.md).
+3. [Sécurité](docs/SECURITY.md).
+4. [Roadmap](docs/ROADMAP.md).
+5. [Guide de développement](docs/DEVELOPMENT.md).
+6. [Études pertinentes dans `docs/research/`](docs/research/README.md).
+
+Les études externes éclairent la conception. Les décisions validées pour Argos figurent dans les documents principaux.
+
+Garder la documentation concise et synchronisée avec le code. Examiner le diff
 et vérifier les modifications avant chaque commit. Faire des commits atomiques
-au format Conventional Commits. Suivre le [guide de développement](docs/DEVELOPMENT.md).
+au format Conventional Commits et suivre le guide de développement.
