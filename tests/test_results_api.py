@@ -360,6 +360,65 @@ def test_enumeration_projection_has_explicit_role_and_historical_unknown(dataset
     assert item["classification"] == "http_error"
 
 
+def test_ffuf_receipts_distinguish_responses_at_the_same_length(setup):
+    runtime, mission_id, worker, _, _ = setup()
+    fixtures = {
+        "document": (200, b"example body", "unverified"),
+        "absent": (404, b"missing body", "http_error"),
+    }
+    references = []
+    with runtime:
+        for path, (status, body, _) in fixtures.items():
+            worker.response = HTTPExchange("completed", None, status, (), body, True)
+            url = f"http://target/{path}"
+            request_id = runtime.submit(WebRequest(mission_id, url))
+            snapshot = runtime.run(request_id, _responses=[])
+            proof = runtime.evidence(request_id)
+            assert proof is not None
+            assert proof["tool_response"]["body_bytes"] == 12
+            assert (
+                proof["tool_response"]["body_sha256"]
+                == hashlib.sha256(body).hexdigest()
+            )
+            references.append(
+                dict(
+                    request_id=str(request_id),
+                    url_sha256=digest(url),
+                    state="completed",
+                    error=None,
+                    response=proof["response"],
+                    evidence_sha256=snapshot.evidence_sha256,
+                    enumeration_role="entry",
+                    delivery="unknown",
+                )
+            )
+    report = dict(
+        id=str(uuid4()),
+        mission_id=str(mission_id),
+        created_at=datetime.now(UTC).isoformat(),
+        status="partial",
+        stages=[
+            dict(
+                tool="ffuf", state="failed", observation_version=1, requests=references
+            )
+        ],
+    )
+    with ReconStore(runtime.database) as recon:
+        recon.initialize()
+        recon.save(report)
+    source = ResultSource(label="Synthetic HTTP evidence", database=runtime.database)
+    with database(source) as web:
+        verify_report_observations(web, report)
+        requests = details(web, source, mission_id)["requests"]
+    assert {
+        item["url"].rsplit("/", 1)[-1]: (item["http_status"], item["classification"])
+        for item in requests
+    } == {
+        path: (status, classification)
+        for path, (status, _, classification) in fixtures.items()
+    }
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [

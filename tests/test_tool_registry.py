@@ -134,17 +134,29 @@ def test_scripts_and_nonoperational_tools_cannot_extend_worker_execution(
         forbidden.assert_not_called()
 
 
-def test_worker_mounts_only_sealed_verified_resources_and_keeps_tool_limits(tmp_path):
-    tool = ToolRegistry.load(registry_file(tmp_path)).get("nmap")
+@pytest.mark.parametrize(
+    ("name", "mount_count"), [("nmap", len(NMAP_DATA) + 1), ("ffuf", 1)]
+)
+def test_worker_mounts_only_sealed_verified_resources_and_keeps_tool_limits(
+    tmp_path, name, mount_count
+):
+    tool = ToolRegistry.load(registry_file(tmp_path, tool=name)).get(name)
     identity = tool.identity()
+    limits = vars(WorkerLimits())
+    arguments = [str(tool.path), "--version"]
+    expected_arguments = [tool.worker_path, "--version"]
+    if name == "ffuf":
+        with pytest.raises(RuntimeError, match="Invalid direct tool entry point"):
+            tool_command(sandbox_command(limits, arguments), identity, 1024, 64)
+        arguments = expected_arguments = ["/usr/bin/python3", "-I", "-c", "pass"]
     command, fds = tool_command(
-        sandbox_command(vars(WorkerLimits()), [str(tool.path), "--version"]),
+        sandbox_command(limits, arguments),
         identity,
         1024,
         64,
     )
     try:
-        assert "--ro-bind-data" in command and len(fds) == len(NMAP_DATA) + 1
+        assert "--ro-bind-data" in command and len(fds) == mount_count
         assert str(tmp_path) not in command
         start = command.index("--") + 1
         assert command[start:] == [
@@ -152,8 +164,7 @@ def test_worker_mounts_only_sealed_verified_resources_and_keeps_tool_limits(tmp_
             "--fsize=1024:1024",
             "--nofile=64:64",
             "--",
-            tool.worker_path,
-            "--version",
+            *expected_arguments,
         ]
         for fd in fds:
             assert fcntl.fcntl(fd, GET_SEALS) & SEAL_WRITE
@@ -235,17 +246,21 @@ def test_registered_fixture_isolation_and_file_limit(tmp_path, monkeypatch):
     shutil.copyfile(Path("/usr/bin/python3").resolve(), binary)
     binary.chmod(0o755)
     config = registry_file(tmp_path, binary=binary)
+    worker_path = ToolRegistry.load(config).get("nmap").worker_path
     secret = tmp_path / "unmounted-secret"
     secret.write_text("private")
     monkeypatch.setenv("ARGOS_TOOL_REGISTRY", str(config))
+    monkeypatch.setenv("ARGOS_QUALIFICATION_FIXTURE_SECRET", "private")
     code = f"""
 import os, resource
 from pathlib import Path
 assert not Path({str(secret)!r}).exists()
+assert "ARGOS_QUALIFICATION_FIXTURE_SECRET" not in os.environ
+assert Path.home() == Path("/work")
 assert resource.getrlimit(resource.RLIMIT_FSIZE) == (4096, 4096)
 assert resource.getrlimit(resource.RLIMIT_NOFILE) == (64, 64)
 try:
-    Path('/opt/argos-tools/nmap/bin/nmap').write_bytes(b'changed')
+    Path({worker_path!r}).write_bytes(b'changed')
     raise AssertionError('writable executable')
 except OSError:
     pass
@@ -266,9 +281,10 @@ print('isolated-and-bounded')
     assert result.stdout.strip() == b"isolated-and-bounded"
 
 
-def test_network_worker_rejects_forged_installation(tmp_path, monkeypatch):
-    registry = ToolRegistry.load(registry_file(tmp_path))
-    forged = registry.get("nmap")
+@pytest.mark.parametrize("tool", ["nmap", "ffuf"])
+def test_network_worker_rejects_forged_installation(tmp_path, monkeypatch, tool):
+    registry = ToolRegistry.load(registry_file(tmp_path, tool=tool))
+    forged = registry.get(tool)
     monkeypatch.delenv("ARGOS_TOOL_REGISTRY", raising=False)
     with patch("subprocess.Popen") as forbidden:
         with pytest.raises(IsolationError, match="not approved"):

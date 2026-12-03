@@ -1032,3 +1032,68 @@ Les tests ciblés `test_results_api.py`, `test_tool_registry.py`,
 et 125 ignorés** sous Python 3.12.15 et 3.14.6. Ruff, contrôle de
 formatage, Pyright, liens locaux modifiés et `git diff --check`
 passent. Aucun nouveau processus d’énumération ffuf n’a été lancé.
+
+##### Provenance et contrôles défensifs
+
+Le manifeste publié `ffuf_2.3.0_checksums.txt` a été téléchargé et
+son SHA-256 concorde avec le digest de l’actif GitHub
+`e23603e903d40453c8bd477561466d494db0e502f2dccbd93926378fead9d0f0`.
+Le SHA-256 de l’archive Linux amd64 concorde avec le manifeste,
+les métadonnées GitHub et le registre administrateur. Le membre ELF
+de l’archive a été comparé bit à bit au binaire installé, sans extraction
+sur disque ni exécution du téléchargement. L’objet tag aboutit au commit
+`256c1b02499f5f8672af965d4ad7a321d606bc65`. La signature détachée du
+manifeste indique l’empreinte déclarée
+`D4060D6A12CE425E19693F3EF860001E7E0108E9`. L’association entre cette
+clé et le projet, ainsi que la validité cryptographique de la signature,
+restent à vérifier.
+[Actifs et métadonnées officiels](https://api.github.com/repos/ffuf/ffuf/releases/tags/v2.3.0) ·
+[Configuration amont de signature](https://github.com/ffuf/ffuf/blob/256c1b02499f5f8672af965d4ad7a321d606bc65/.goreleaser.yml)
+
+| Cas | Garantie vérifiée | Reste ouvert |
+| --- | --- | --- |
+| F01 | Concordance octet par octet et refus avant lancement d’une identité ffuf falsifiée. Le constructeur de sandbox refuse le lancement direct et monte un seul ELF scellé pour ffuf. Une fixture hôte distincte, sans réseau, vérifie l’effacement d’une variable sentinelle, le répertoire privé et les plafonds de fichiers du worker commun. | Signature du manifeste et isolation du producteur dans le worker réseau. Le premier essai sous `OfflineWorker` a confirmé que cette voie refuse un exécutable enregistré comme ffuf. Les vérifications suivantes ont utilisé le constructeur pour ffuf et la fixture hôte partagée pour l’isolation sans réseau. |
+| F02 et F03 | Deux corps différents de 12 octets donnent deux empreintes et conservent leurs statuts 200 et 404. La projection publique conserve les états `unverified` et `http_error`, indépendamment de l’état du producteur. Le worker simulé garde les empreintes des flux et omet les octets bruts. | Concordance ligne à ligne de la sortie du producteur, diagnostic effectif du filtre et formats structurés sur un témoin natif. |
+| F04 | Relais local attribué à ffuf avec transport distant simulé. Chemin hors liste et doublon refusés, seconde entrée planifiée refusée au plafond d’admission, une seule requête transmise. Le reçu de cette requête possède le statut 200, le ticket et l’empreinte attendus. | Garanties propres à la combinaison producteur natif, politique réseau et budgets signés, sur les deux voies. |
+| F05 | Les états synthétiques `failed`, `cancelled` et `timed_out` gardent leur code, état et empreintes. Le diagnostic spécifique à Gobuster n’est pas attribué à ffuf. Les tests de délai, d’arrêt et de plafonds du worker commun exercent des processus de test inertes. | Révocation et fin de tâche pendant le dialogue avec le vrai producteur, diagnostic d’une troncature native. |
+
+###### F07 — Pilote de relecture appariée
+
+Le témoin Quick archivé contient les deux outils dans la même mission
+et la même base. La projection API a été utilisée avant chronométrage
+pour distinguer les entrées des contrôles. Chaque outil a une entrée
+avec reçu 200. Gobuster porte en plus deux contrôles, avec reçus 200
+et 404. Le premier essai exigeait à tort exactement deux références
+Gobuster. La reprise a gardé le contrôle 200 supplémentaire. Les deux
+listes de ce témoin couvrent des entrées différentes.
+
+Le [lecteur réutilisé](../../benchmarks/recon_v2/gobuster_archive.py)
+vérifie chaque groupe sur la même base SQLite immuable. Trois passages
+de chauffe précèdent dix blocs appariés en ordre alterné. Le vecteur
+des références et l’empreinte de la base restent stables. Sur ce
+pilote, la latence de relecture médiane et p95 est de 3,390 et
+4,224 ms pour trois références Gobuster, et de 1,797 et 3,326 ms
+pour une référence ffuf. À dix blocs, le p95 par rang est le maximum
+observé. Les charges diffèrent. Aucune mesure du producteur, de
+couverture comparative ou de régression à charge égale ne découle
+de ce pilote.
+
+Pour une comparaison de lecture à charge égale, geler un corpus
+local de reçus synthétiques dont seuls les libellés de provenance
+diffèrent entre les deux séries. Exiger la parité des statuts,
+empreintes, états de remise et décisions de projection avant
+chronométrage. Publier séparément le coût de vérification des
+reçus, celui de la projection et le nombre de contrôles, avec
+effectif, médiane, p95 et dispersion. Figer les seuils avant la
+mesure de qualification.
+
+La suite régulière `python -m pytest -q -o faulthandler_timeout=30`
+donne **1 707 réussites et 125 cas ignorés** sous Python 3.12.15 et
+3.14.6. Ruff, contrôle de formatage, Pyright, liens locaux modifiés
+et `git diff --check` passent. La sélection hôte exécutée avec
+`ARGOS_TEST_ISOLATION=1` sur `test_tool_registry.py` et
+`test_isolated_worker.py` donne **47 réussites**. Avec
+`ARGOS_TEST_NETWORK=1`, les **deux cas** de `test_context_relay_host.py`
+passent avec transport simulé. La preuve disponible porte sur ces
+contrôles et sur la relecture des archives. La qualification native
+de l’énumération reste ouverte.

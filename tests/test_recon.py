@@ -200,6 +200,7 @@ def test_tool_handoff_rejects_mixed_dns_without_dispatch(setup, monkeypatch):
         assert responses == [] and worker.calls == []
 
 
+@pytest.mark.parametrize("tool", ["gobuster", "ffuf"])
 @pytest.mark.parametrize(
     ("state", "code", "stderr", "termination"),
     [
@@ -232,13 +233,13 @@ def test_tool_handoff_rejects_mixed_dns_without_dispatch(setup, monkeypatch):
     ],
 )
 def test_enumerator_inputs_and_outputs_are_private(
-    monkeypatch, state, code, stderr, termination
+    monkeypatch, tool, state, code, stderr, termination
 ):
     enumerator = EnumerationWorker()
     enumerator.worker._registry = ToolRegistry(
         {
-            "gobuster": ToolInstallation(
-                "gobuster", Path("/usr/bin/true"), "fixture", "unit test", "0" * 64
+            tool: ToolInstallation(
+                tool, Path("/usr/bin/true"), "fixture", "unit test", "0" * 64
             )
         }
     )
@@ -251,13 +252,14 @@ def test_enumerator_inputs_and_outputs_are_private(
         assert "private-relay-token" not in repr(arguments)
         assert "private-dictionary-entry" not in repr(arguments)
         payload = json.loads(kwargs["input_data"])
+        assert payload["tool"] == tool
         assert payload["url"].endswith("/private-relay-token/")
         assert payload["words"] == ["private-dictionary-entry"]
         return WorkerResult(state, code, b"private fixture result", stderr)
 
     monkeypatch.setattr(enumerator.worker, "run_in_scope", launch)
     result = enumerator.run(
-        "gobuster",
+        tool,
         ("private-dictionary-entry",),
         8080,
         "private-relay-token",
@@ -268,7 +270,7 @@ def test_enumerator_inputs_and_outputs_are_private(
     assert (result["state"], result["exit_code"], result["termination"]) == (
         state,
         code,
-        termination,
+        termination if tool == "gobuster" else None,
     )
     assert (
         result["stdout_sha256"] == hashlib.sha256(b"private fixture result").hexdigest()
