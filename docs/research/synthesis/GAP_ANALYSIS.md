@@ -250,7 +250,7 @@ y compris une restauration. [R-03](#registre-des-risques) · [R-07](#registre-de
 
 ### GAP-009
 
-La [revue V2](ARCHITECTURE_REVIEW_V2.md#architecture-proposée-pour-la-consultation-et-la-qualification)
+La [revue V2](ARCHITECTURE_REVIEW_V2.md#application-à-la-consultation-et-à-la-qualification)
 précise le catalogue consultatif envisagé pour le parcours Knowledge/Context.
 
 **Skill Engine.** Le CLI compose des commandes de domaine et le

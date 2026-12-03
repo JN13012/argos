@@ -1,9 +1,11 @@
 # Mission Profile Engine
 
-**Chantier futur.** Étude complète après la qualification individuelle
-des outils, avant la consolidation Recon V2. Les principes ci-dessous
-servent de cadre de travail. Le choix du format, du stockage et de
-l’intégration est laissé à cette étude.
+**Inventaire pour la consolidation Recon V2.** Les profils livrés
+servent de témoins. Le moteur transversal reste une option dont la
+valeur doit être démontrée. La
+[revue d’architecture V2](../research/synthesis/ARCHITECTURE_REVIEW_V2.md#dépendances-et-abstractions-à-justifier)
+fixe le cadre proposé pour réexaminer l’abstraction. La
+[roadmap](ROADMAP.md#incréments-vers-larchitecture-cible) porte l’ordre des travaux.
 
 ## Inventaire statique des profils et contrats voisins
 
@@ -77,12 +79,12 @@ l’intégration est laissé à cette étude.
    [stockage propriétaire](../architecture/adr/0008-observability-lifecycle.md).
    Comparer les options de provenance et de reprise en lecture sans
    altérer les reçus historiques ni introduire un second magasin d’autorité.
-4. **Décision avant consolidation.** Présenter les règles de résolution
-   proposées, les cas de conflit, un tableau de correspondance des profils
-   existants et des essais hors ligne pour la parité, les bornes, le
-   refus d’élargissement et les références historiques. Une décision
-   d’architecture ultérieure devra préciser le périmètre d’un pilote.
+4. **Décision conditionnée à un besoin.** Si l’inventaire et les essais
+   révèlent une règle commune mal résolue, présenter les cas de conflit,
+   les correspondances de profils et les résultats hors ligne de parité.
+   Préserver les bornes, les droits et les références historiques.
+   Une décision ultérieure fixe le périmètre d’un éventuel pilote.
 
 L’inventaire et les règles provisoires ne constituent pas une
-implémentation. La [roadmap](ROADMAP.md#séquence-de-consolidation-pentest)
+implémentation. La [roadmap](ROADMAP.md#incréments-vers-larchitecture-cible)
 porte l’ordre de réalisation.

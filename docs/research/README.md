@@ -23,9 +23,9 @@ Les statuts relèvent de la roadmap.
   documentaire. Frontières, arbitrages et traçabilité.
 - [R&D.7 — Conclusion](synthesis/CONCLUSION.md), soumise à validation finale.
   Décisions transférées, hypothèses ouvertes et prochaine tâche M4.3d.0-D.
-- [Architecture Review V2](synthesis/ARCHITECTURE_REVIEW_V2.md), proposition
-  pour arbitrage. Réexamen de D06-05 à D06-07 et de GAP-003/GAP-009, avec un
-  [complément ARTEX/Norma](references/artex/EXECUTION_AND_TRUST.md).
+- [Architecture Review V2](synthesis/ARCHITECTURE_REVIEW_V2.md), cible
+  pérenne proposée avec incréments de livraison et critères mesurables.
+  Elle réutilise le [complément ARTEX/Norma](references/artex/EXECUTION_AND_TRUST.md).
 
 [Index documentaire](../README.md) · [Roadmap](../product/ROADMAP.md) ·
 [ADR 0008](../architecture/adr/0008-observability-lifecycle.md)

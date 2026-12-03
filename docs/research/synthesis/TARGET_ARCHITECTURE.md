@@ -1,7 +1,9 @@
 # R&D.6 — Consolidation de l’architecture cible
 
-La [revue V2](ARCHITECTURE_REVIEW_V2.md#décisions-historiques-à-conserver-ou-réviser)
-réexamine D06-05 à D06-07 et soumet les révisions à arbitrage.
+La [revue V2](ARCHITECTURE_REVIEW_V2.md#architecture-cible) reprend cette
+cible historique et propose une architecture pérenne livrée par incréments.
+Les [arbitrages proposés](ARCHITECTURE_REVIEW_V2.md#décisions-historiques-à-conserver-ou-réviser)
+réexaminent notamment D06-05 à D06-07.
 
 ## Statut et périmètre
 

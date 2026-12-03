@@ -1,14 +1,18 @@
 # Argos — Roadmap de référence
 
-Consolidation documentaire R&D.7. Cette page porte les statuts et la
-priorité active. Le [scope](SCOPE.md) décrit le périmètre produit ; le
-[plan web](WEB_PENTEST_PLAN.md) organise la réalisation ; le
+Cette page porte les statuts et l’ordre des incréments. Le
+[scope](SCOPE.md) décrit le périmètre produit. Le
+[plan web](WEB_PENTEST_PLAN.md) organise la réalisation et le
 [catalogue](WEB_CAPABILITIES.md) définit les capacités et preuves à construire.
 Les documents des lots portent leurs tâches et bilans détaillés.
 
 ## Objectif et prochaine tâche
 
-**Prochaine tâche — [M4.3d.3 · Qualification individuelle de ffuf](RECON_V2.md#qualification-des-outils-et-consolidation-recon).**
+**Priorité active — [consolidation de Nmap, Gobuster et ffuf](#incréments-vers-larchitecture-cible).**
+Le prochain travail porte sur les réserves de
+[M4.3d.3 · Qualification de ffuf](RECON_V2.md#qualification-des-outils-et-consolidation-recon)
+et sur la définition du périmètre commun à consolider.
+
 L’[audit Nmap](NMAP_ADAPTER_QUALIFICATION.md) et les
 [corrections M4.3d.1.1](NMAP_ADAPTER_QUALIFICATION.md#m43d11--qualification-des-corrections)
 sont validés hors ligne. La [revue Nmap M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md)
@@ -46,10 +50,12 @@ lecteur canonique. Le parseur historique a été retiré.
 qualifiées.** La [campagne opérateur](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture)
 sur `d5b8223` a validé les huit cas. Les reçus et rapports ont été
 revérifiés sur une archive privée hors Git. Les limites de qualification
-restent consignées dans le lot. **M4.3d.3 — ffuf** est le prochain lot.
-La [revue de l’architecture Recon](#dette-technique-et-revue-de-larchitecture-recon)
-est proposée pour arbitrage. Les qualifications individuelles qui
-concernent une éventuelle bascule restent requises.
+restent consignées dans le lot. La
+[branche ffuf à `88b72e2`](https://github.com/JN13012/argos/blob/88b72e26b5db748b37d535f2dedcd63c92a5aebf/docs/product/RECON_V2.md#proposition-de-cl%C3%B4ture-partielle-m43d3)
+propose une clôture partielle et documente la restitution synthétique
+ainsi que les réserves natives. Ce dossier appartient à sa branche de
+qualification. La [cible d’architecture](../research/synthesis/ARCHITECTURE_REVIEW_V2.md)
+est soumise à arbitrage.
 
 **M4.3d.0 est clôturé fonctionnellement avec réserves de performance.**
 SQLite partagé reste l’autorité. La migration vers une base par mission
@@ -192,8 +198,32 @@ Les résultats de CI distante ne sont pas revérifiés par cette mise à jour.
 | W3.1–W3.2 | [CLI/découverte](WEB_CLI_DISCOVERY.md) et [oracle/recontrôle](WEB_OPEN_REDIRECT.md) livrés et validés localement |
 | W4.1 | [Navigateur isolé](WEB_BROWSER_WORKER.md) livré et qualifié sur les fixtures décrites, sans ouverture aux missions CLI |
 
+## Incréments vers l’architecture cible
+
+La stratégie de développement passe du MVP à des incréments durables
+de la [cible proposée](../research/synthesis/ARCHITECTURE_REVIEW_V2.md#architecture-cible).
+Chaque incrément possède une entrée utilisable, un périmètre annoncé,
+des garanties vérifiables, des preuves et un retour exercé. Les lots
+existants portent le détail des travaux et les dossiers de preuve.
+La qualification et la restitution accompagnent chaque incrément.
+
+| Ordre | Incrément et résultat | Porte de sortie |
+| --- | --- | --- |
+| 1 · Qualification individuelle | Consolider le périmètre qualifié Nmap et Gobuster et instruire les réserves ffuf dans M4.3d.3. Établir la matrice commune outil, version, voie, profil et hôte. | Verdict explicite par épreuve et combinaison. Pour chaque voie annoncée, 100 % des contrôles obligatoires passent et les preuves sont relisibles. Les variantes bloquées ou non essayées restent identifiées. |
+| 2 · Consolidation Recon V2 M4.3d | Figer le contrat de lecture des observations et de leur filiation, aligner la restitution des trois outils et mesurer l’apport et le coût de chaque dépendance sur les corpus comparables. Lever uniquement les divergences démontrées. | Parité des champs stables et des références sur le corpus gelé. Zéro perte d’une preuve vérifiée et zéro promotion d’un état inconnu. Retour sur copies exercé. Les décisions de support documentent leur périmètre et leur coût de qualification. |
+| 3 · Incréments Web/API | Étendre les parcours du [plan Web](WEB_PENTEST_PLAN.md) selon leurs dépendances en réutilisant les frontières et preuves consolidées. Des travaux indépendants peuvent être préparés pendant Recon. | Chaque périmètre livré passe ses portes W6 de restitution et les contrôles de politique et de confidentialité applicables. Tout nouvel outil attend la clôture de la consolidation des trois outils et un besoin qualifié dans un lot existant. |
+| 4 · Qualification et exploitation | Étendre les dossiers W8 puis W9 avec installation reproductible, gestion des secrets, conservation et restauration contrôlée. | Corpus et revue indépendants pour W8, reprise et support démontrés pour le périmètre annoncé en W9. Les limites des lots antérieurs restent attribuées à leur version. |
+
+Les [critères mesurables](../research/synthesis/ARCHITECTURE_REVIEW_V2.md#critères-mesurables-par-incrément)
+complètent le [cadre de qualification](TOOL_QUALIFICATION_FRAMEWORK.md)
+par les contrôles de compatibilité, de coût et de retour. Un ADR
+consigne les arbitrages d’architecture adoptés. Les résultats
+historiques et les décisions de support conservent leurs référents.
+
 ## Séquence de consolidation Pentest
 
+Ce tableau rattache les dossiers historiques et les lots aux écarts R&D.
+L’[ordre actif](#incréments-vers-larchitecture-cible) est défini ci-dessus.
 Les critères détaillés sont dans les documents de lot liés. Les GAP
 désignent les écarts de la [grille R&D.5](../research/synthesis/GAP_ANALYSIS.md#matrice-des-écarts).
 Un rattachement identifie le lot qui traite la part de l’écart indiquée.
@@ -204,21 +234,19 @@ La validation documentaire R&D n’est pas une qualification d’exécution.
 | 1 · M4.3d.0-D | C.1/C.1.1/C.2 et ADR 0008. **Validé sur son périmètre testé.** [Qualification](../architecture/OBSERVABILITY_D_QUALIFICATION.md). | [Inventaire en lecture seule](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie), avec verdicts de compatibilité distincts et protections. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [013](../research/synthesis/GAP_ANALYSIS.md#gap-013), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016). |
 | 2 · M4.3d.0-E | **Validé sur son périmètre testé.** [Qualification et limite du pilote](../architecture/OBSERVABILITY_E_QUALIFICATION.md). | [Archive, restauration et retour](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie). Fermeture, invariants propriétaires et parité. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [008](../research/synthesis/GAP_ANALYSIS.md#gap-008), [013](../research/synthesis/GAP_ANALYSIS.md#gap-013), [014](../research/synthesis/GAP_ANALYSIS.md#gap-014), [019](../research/synthesis/GAP_ANALYSIS.md#gap-019). |
 | 3 · M4.3d.0-F | **Validé fonctionnellement avec réserves de performance.** [Bilan](../architecture/OBSERVABILITY_F_QUALIFICATION.md). SQLite partagé reste la référence. | [Qualification transversale et performances](RECON_V2.md#m43d0--observabilité-et-cycle-de-vie), avec témoins historiques, mesures natives et incertitude. [004](../research/synthesis/GAP_ANALYSIS.md#gap-004), [011](../research/synthesis/GAP_ANALYSIS.md#gap-011), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017), [018](../research/synthesis/GAP_ANALYSIS.md#gap-018), [019](../research/synthesis/GAP_ANALYSIS.md#gap-019). |
-| 4 · M4.3d.1 à M4.3d.3 — Qualification individuelle des outils | **Audit et M4.3d.1.1 validés hors ligne.** [Matrice et résultats](NMAP_ADAPTER_QUALIFICATION.md). [M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) **validé sur le plan documentaire**. [M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md) **validé sur le plan architectural**. [M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md) **validé hors ligne**. [M4.3d.1.5](NMAP_CONSOLIDATION.md) **validé sur archives synthétiques**. [M4.3d.1.6](NMAP_COVERAGE_REVIEW.md) **architecture validée**. [M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md) **contrats, oracles et seuils validés**. [M4.3d.1.8](NMAP_UNIFIED_READER.md) **validé fonctionnellement hors ligne**. [M4.3d.1.8.1](NMAP_UNIFIED_READER_PERFORMANCE.md) **validé fonctionnellement hors ligne**. [M4.3d.1.8.2](NMAP_UNIFIED_READER_READINESS.md) **validé hors ligne, seuils atteints**. [M4.3d.1.9](NMAP_CONSULTATION_PARITY.md) **validé fonctionnellement sur son périmètre synthétique**. [M4.3d.1.10](NMAP_XML_NSE_COVERAGE.md) **validé sur son périmètre de lecture**. [M4.3d.1.11](NMAP_APPLICATION_MAPPING.md) **validé fonctionnellement sur son périmètre synthétique**. [M4.3d.1.12](NMAP_INTEGRATED_QUALIFICATION.md) **validé synthétiquement avec réserves opérationnelles**. [M4.3d.1.13](NMAP_FINAL_CONSOLIDATION.md) **Nmap clôturé sur son périmètre qualifié**. Quick post-bascule, réouverture native et retrait du parseur historique vérifiés. **M4.3d.2 — Gobuster clôturé sur les fixtures WSL.** [Campagne native, archive et réserves](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture). **M4.3d.3 — ffuf** à engager. | [Qualification individuelle](RECON_V2.md#qualification-des-outils-et-consolidation-recon). Isoler l’apport et le coût par outil, vérifier refus, révocation et isolation par voie. [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
-| 5 · Revue de l’architecture Recon et Mission Profile Engine | **Proposition documentaire pour arbitrage.** [Architecture Review V2](../research/synthesis/ARCHITECTURE_REVIEW_V2.md) · [Dette et évolutions](#dette-technique-et-revue-de-larchitecture-recon) · [Principes provisoires](MISSION_PROFILE_ENGINE.md). | Règles de résolution, correspondance des profils et preuve de parité sans élargissement des droits. Le périmètre d’un éventuel pilote reste à décider. Les qualifications individuelles applicables conditionnent une éventuelle bascule. |
-| 6 · Recon V2 M4.3d | Témoins M4.3a/b/c, résultats des outils mobilisés et étude Mission Profile Engine. | [Consolidation Recon](RECON_V2.md#qualification-des-outils-et-consolidation-recon), omissions, états de couverture et filiation des preuves. [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
+| 4 · M4.3d.1 à M4.3d.3 — Qualification individuelle des outils | **Audit et M4.3d.1.1 validés hors ligne.** [Matrice et résultats](NMAP_ADAPTER_QUALIFICATION.md). [M4.3d.1.2](NMAP_CAPABILITY_REVIEW.md) **validé sur le plan documentaire**. [M4.3d.1.3](NMAP_EXTENDED_DATA_MODEL.md) **validé sur le plan architectural**. [M4.3d.1.4](NMAP_EXTENDED_XML_QUALIFICATION.md) **validé hors ligne**. [M4.3d.1.5](NMAP_CONSOLIDATION.md) **validé sur archives synthétiques**. [M4.3d.1.6](NMAP_COVERAGE_REVIEW.md) **architecture validée**. [M4.3d.1.7](NMAP_QUALIFICATION_CONTRACTS.md) **contrats, oracles et seuils validés**. [M4.3d.1.8](NMAP_UNIFIED_READER.md) **validé fonctionnellement hors ligne**. [M4.3d.1.8.1](NMAP_UNIFIED_READER_PERFORMANCE.md) **validé fonctionnellement hors ligne**. [M4.3d.1.8.2](NMAP_UNIFIED_READER_READINESS.md) **validé hors ligne, seuils atteints**. [M4.3d.1.9](NMAP_CONSULTATION_PARITY.md) **validé fonctionnellement sur son périmètre synthétique**. [M4.3d.1.10](NMAP_XML_NSE_COVERAGE.md) **validé sur son périmètre de lecture**. [M4.3d.1.11](NMAP_APPLICATION_MAPPING.md) **validé fonctionnellement sur son périmètre synthétique**. [M4.3d.1.12](NMAP_INTEGRATED_QUALIFICATION.md) **validé synthétiquement avec réserves opérationnelles**. [M4.3d.1.13](NMAP_FINAL_CONSOLIDATION.md) **Nmap clôturé sur son périmètre qualifié**. Quick post-bascule, réouverture native et retrait du parseur historique vérifiés. **M4.3d.2 — Gobuster clôturé sur les fixtures WSL.** [Campagne native, archive et réserves](GOBUSTER_QUALIFICATION.md#état-hôte-et-conditions-de-clôture). **M4.3d.3 — ffuf** en clôture partielle proposée sur sa branche, réserves natives ouvertes. | [Qualification individuelle](RECON_V2.md#qualification-des-outils-et-consolidation-recon). Isoler l’apport et le coût par outil, vérifier refus, révocation et isolation par voie. [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [016](../research/synthesis/GAP_ANALYSIS.md#gap-016), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
+| 5 · Revue d’architecture | **Cible pérenne proposée pour arbitrage.** [Architecture Review V2](../research/synthesis/ARCHITECTURE_REVIEW_V2.md) · [Inventaire de profils](MISSION_PROFILE_ENGINE.md). | Responsabilités, dépendances et seuils d’incrément. La consolidation réutilise les profils livrés et mesure la valeur d’une éventuelle abstraction. |
+| 6 · Recon V2 M4.3d | Témoins M4.3a/b/c, résultats des outils mobilisés et contrats de la V2 arbitrés. | [Consolidation Recon](RECON_V2.md#qualification-des-outils-et-consolidation-recon), omissions, états de couverture et filiation des preuves. [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [012](../research/synthesis/GAP_ANALYSIS.md#gap-012), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
 | 7 · Première offre Pentest Web/API | [Ordre Web/API](#ordre-de-réalisation-restant). W1.2 et les cas Web qui ne dépendent pas de Recon peuvent être préparés pendant M4. Après consolidation Recon V2, les [études R&D rattachées à W7/W8](#études-rd-rattachées-à-w7w8) alimentent ces lots. | [Portes W8](WEB_PENTEST_PLAN.md#évaluation-et-portes-de-sortie) puis W9. [001](../research/synthesis/GAP_ANALYSIS.md#gap-001), [002](../research/synthesis/GAP_ANALYSIS.md#gap-002), [003](../research/synthesis/GAP_ANALYSIS.md#gap-003), [005](../research/synthesis/GAP_ANALYSIS.md#gap-005), [014](../research/synthesis/GAP_ANALYSIS.md#gap-014), [015](../research/synthesis/GAP_ANALYSIS.md#gap-015), [017](../research/synthesis/GAP_ANALYSIS.md#gap-017). |
 | Appui · M3.x consultatif | Travaux bornés aux besoins démontrés, indépendants de la bascule de stockage. | [Frontières et qualification](../architecture/AGENTIC_CORE.md#memory-context-and-learning). Mesurer rappel, omissions, fidélité et coût. [006](../research/synthesis/GAP_ANALYSIS.md#gap-006), [007](../research/synthesis/GAP_ANALYSIS.md#gap-007), [008](../research/synthesis/GAP_ANALYSIS.md#gap-008), [011](../research/synthesis/GAP_ANALYSIS.md#gap-011). |
 | Hors chemin critique · P3/P4 | Skill Engine complet hors chemin critique, Learning reporté. Catalogue documentaire facultatif avant la première offre si utilité démontrée. | [Conditions Skills/Learning](../architecture/AGENTIC_CORE.md#memory-context-and-learning). [009](../research/synthesis/GAP_ANALYSIS.md#gap-009), [010](../research/synthesis/GAP_ANALYSIS.md#gap-010). |
 
 ### Dette technique et revue de l’architecture Recon
 
-**Proposition documentaire pour arbitrage.** La
-[revue V2](../research/synthesis/ARCHITECTURE_REVIEW_V2.md) examine les
-responsabilités d’exécution, de lecture et de qualification après la clôture
-de Gobuster M4.3d.2, pendant le chantier ffuf M4.3d.3. Les résultats
-individuels alimenteront l’arbitrage sur les adaptateurs et les profils
-avec l’[étude Mission Profile Engine](MISSION_PROFILE_ENGINE.md).
+La [revue V2](../research/synthesis/ARCHITECTURE_REVIEW_V2.md) propose
+les frontières pérennes. Les résultats individuels alimenteront les
+décisions de support, en tenant compte de
+l’[inventaire des profils](MISSION_PROFILE_ENGINE.md).
 
 #### Origine et dépendances des plafonds de listes
 
@@ -247,38 +275,22 @@ la couverture sous le plafond de sélection. Le témoin Deep élargi a
 obtenu 48 réponses Gobuster pour 256 entrées sélectionnées. Ce résultat
 ne justifie à lui seul aucune nouvelle valeur. [Bilan M2.2.4](WEB_RECON.md#m224--couverture-effective)
 
-#### Évolutions envisagées
+#### Évolutions conditionnées par les résultats
 
-- Étudier le passage de Gobuster à un outil **facultatif** après la
-  qualification de ffuf. Comparer les contributions vérifiées, le coût
-  et la restitution en présence ou en absence de l’outil. Le pipeline,
-  le plan contextuel et les lecteurs actuels sont tous concernés par
-  une éventuelle décision de ce type.
-- Prévoir une étude comparative **BBOT / Katana**. Documenter les sources
-  épinglées, les licences, la provenance des données et la compatibilité
-  avec les frontières d’isolation, de preuves et d’autorisation. Cette
-  étude ne vaut ni adoption ni qualification d’exécution.
-- Prévoir un **Resource & Wordlist Manager** pour rendre l’installation
-  autonome et l’usage simple après clonage. Centraliser l’inventaire et
-  la gestion des outils et des wordlists, tout en gardant la sélection
-  des listes indépendante des contraintes propres aux adaptateurs.
-  Réutiliser les outils système compatibles et automatiser l’installation
-  des dépendances manquantes. Prévoir les installations natives, Docker
-  et les ressources externes configurables.
-- Épingler les versions et documenter pour chaque ressource son intégrité,
-  sa provenance et sa licence. Conserver les grandes ressources
-  téléchargées hors du dépôt Git. Les corpus externes restent sous
-  `~/work/Pentest/wordlists` via la configuration administrateur existante.
-  Les profils envisagés sont **Very Quick, Quick, Standard, Deep, Full et
-  Custom**. Quick, Standard et Deep existent aujourd’hui pour la sélection
-  Web. Very Quick, Full et Custom restent à définir.
-- Revoir les plafonds de 256 entrées et 32 Kio après caractérisation des
-  dépendances ci-dessus. L’étude distinguera **limites techniques** des
-  représentations et workers, **budgets opérationnels** des profils et
-  phases, et **autorisations de mission** signées. Celles-ci restent
-  l’autorité pour les destinations, les capacités et les effets permis.
-  Préserver isolation, intégrité, traçabilité, arrêt et révocation,
-  y compris sur les archives et lors des interruptions.
+- Étudier le support de Gobuster et de ffuf à partir des contributions
+  et coûts appariés. Maintenir les archives, les droits et la restitution
+  des profils annoncés avant toute évolution de support.
+- Conserver les plafonds existants jusqu’à caractérisation consolidée
+  de leurs dépendances, de leur effet sur les profils et de la capacité
+  de relecture des plans. Distinguer limites techniques, budgets
+  opératoires et droits signés.
+- Reporter l’intégration de BBOT, Katana et de tout nouvel outil après
+  consolidation des trois outils livrés. Le dossier d’un futur candidat
+  identifiera le besoin, l’apport vérifié et le coût de maintien.
+- Garder le registre et le catalogue existants pour l’aptitude,
+  l’intégrité et la provenance. Un gestionnaire transversal de ressources,
+  un moteur de profils et de nouveaux profils restent des
+  [candidats à justifier](../research/synthesis/ARCHITECTURE_REVIEW_V2.md#dépendances-et-abstractions-à-justifier).
 
 ## Ordre de réalisation restant
 
@@ -292,32 +304,30 @@ ne justifie à lui seul aucune nouvelle valeur. [Bilan M2.2.4](WEB_RECON.md#m224
 | W4.3c | À détailler | Actions de formulaire et sessions anonymes puis identités optionnelles séparées ; parcours, reprise et nettoyage sans fuite |
 | W5.1 + W6 initial | [Rapport et matrice par famille validés localement](WEB_CLIENT_REPORT.md#matrice-de-couverture-w51) | Restituer les observations, les contrôles et les lacunes par famille. Le registre détaillé des cas reste à étendre. |
 | W5.2–W5.3 + W6 | À détailler | Premier ensemble anonyme multi-familles puis accès/sessions/API selon les identités disponibles ; témoins corrigés, effet reproduit et rapport utile |
-| W7 V0 | À détailler après les premiers cas W5/W6 | Boucle autonome sur un petit ensemble déjà vérifié ; hypothèses, choix, observation, validation, reprise et rapport sans intervention intermédiaire |
+| W7 · premier incrément | À détailler après les premiers cas W5/W6 | Périmètre initial limité aux capacités vérifiées, sous les contrats durables de mandat, de preuve, d’arrêt et de reprise |
 | W5.4–W5.6 + W6/W7 | À détailler | Fichiers, traitements serveur, SSRF/XXE, logique métier et approfondissements ; enrichir le catalogue et l’agent avec mesures par famille |
 | W8 | [M2.0/M2.0.1 : évaluateur minimal et première mesure Juice Shop isolée localement](../../benchmarks/web/README.md#m201--première-mesure-locale-23-novembre-2026) ; isolation complète à qualifier | Image OCI figée, états avant/après, mesures distinctes recon/constats/delta officiel, exports JSON/HTML et filtre testé ; corpus complet, témoins corrigés et comparaison experte restent à faire |
 | W9 | À faire après W8 | Livraison opérable, installation/secrets, rétention, sauvegarde/restauration, support et pilotes clients ; périmètre annoncé conforme aux capacités démontrées |
 
 W4.3c précède les cas qui dépendent de sessions et d’identités, dont
 W5.3. W1.2 fournit les témoins corrigés et le corpus réservé avant W8.
-W7 V0 s’appuie sur les premiers cas W5/W6 vérifiés et un protocole W8
+Le premier incrément W7 s’appuie sur les premiers cas W5/W6 vérifiés et un protocole W8
 gelé. W8 qualifie la tranche annoncée avec revue experte indépendante.
 W9 prépare l’offre opérable une fois cette qualification obtenue.
 
 W6 et l’évaluation accompagnent chaque capacité. W7 n’attend pas un catalogue
 exhaustif ; son premier périmètre reste limité aux capacités réellement
-vérifiées. Préparer un lot dépendant ne le déclare pas exécutable. Une nouvelle
-intégration d’outil s’inscrit dans le cas W5 concerné, avec sa qualification,
-sans créer un programme concurrent.
+vérifiées. Préparer un lot dépendant ne le déclare pas exécutable. Après la consolidation de
+Nmap, Gobuster et ffuf, une nouvelle intégration d’outil s’inscrit
+dans le lot W5 concerné avec son dossier de qualification.
 
 ### Études R&D rattachées à W7/W8
 
-Études futures après la consolidation Recon V2. Les décisions issues
-des études rejoindront les lots existants et leurs portes de sortie.
-
-| Étude | Rattachement | Questions à instruire |
-| --- | --- | --- |
-| R&D Agentic Architecture | W7 pour les contrats et la reprise, W8 pour la comparaison indépendante. | Comparer Norma SDK, OpenCode, LangGraph et CrewAI ainsi que la place de MCP. Étudier sessions, contexte, coûts et fiabilité avec des critères communs et des témoins versionnés. |
-| Dual Graph Architecture | W7 pour les contrats de lecture et les frontières, W8 pour la vérification de la provenance et de la cohérence. | Étudier des représentations des actifs et de l’historique des missions, la confidentialité, la cohérence et la réutilisation des stores existants. |
+Les études d’ARTEX, Norma, Strix et Hermes fournissent le
+[référentiel de comparaison](../research/synthesis/ARCHITECTURE_REVIEW_V2.md#dépendances-et-abstractions-à-justifier).
+Une étude de harness, de MCP ou de double graphe se réouvre si un
+besoin mesuré la justifie, avec un témoin et un coût de maintenance.
+Les résultats rejoignent les lots concernés et leurs portes de sortie.
 
 ## Travaux complémentaires et extensions
 
