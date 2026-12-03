@@ -5,6 +5,29 @@ l’agent de pentest du produit. Les instructions explicites de l’utilisateur
 priment ; signaler les contradictions avec les documents au lieu d’inventer
 une règle de priorité entre plusieurs fichiers.
 
+## Contexte et finalité du projet
+
+Argos est un projet personnel de recherche et développement mené parallèlement à un MSc en informatique à Epitech, avec une spécialisation en cybersécurité.
+
+Le projet poursuit des objectifs pédagogiques, scientifiques et d'ingénierie logicielle. Il explore l'application de l'intelligence artificielle et des architectures multi-agents à la cybersécurité offensive et défensive.
+
+Les principaux axes de recherche sont :
+
+- Architecture et orchestration de systèmes multi-agents.
+- Automatisation des audits de sécurité autorisés.
+- Cartographie des surfaces d'attaque.
+- Analyse et validation des vulnérabilités.
+- SOC, réponse à incident et investigation numérique.
+- Sécurité des systèmes d'intelligence artificielle.
+- Isolation, supervision et contrôle des agents autonomes.
+- Évaluation de la fiabilité et de la reproductibilité des résultats.
+
+Le développement et les évaluations sont réalisés sur des fixtures locales contrôlées, des laboratoires pédagogiques, des environnements CTF et des systèmes pour lesquels une autorisation explicite a été obtenue.
+
+Argos privilégie une architecture sécurisée dès la conception (Security by Design), notamment par le contrôle du périmètre, l'isolation des outils, la limitation des effets, la révocation, la traçabilité et la vérification des preuves.
+
+Le contexte pédagogique ne dispense pas du respect des autorisations, des politiques de sécurité et des restrictions applicables. Toute capacité non vérifiée doit rester explicitement identifiée comme telle.
+
 ## Lire et travailler
 
 - Commencer par `git status --short`. Préserver les modifications existantes ;
