@@ -1,5 +1,15 @@
 # Contribuer à Argos V2
 
+### Contexte du projet
+
+Argos est un projet personnel de recherche et développement réalisé dans le cadre d'un MSc en informatique, spécialisé en cybersécurité à Epitech.
+
+Le projet vise à étudier les architectures agentiques et leurs applications à la cybersécurité dans un cadre pédagogique, expérimental et professionnel.
+
+Les expérimentations sont réalisées sur des environnements locaux, des laboratoires CTF, des applications volontairement vulnérables ou des systèmes faisant l'objet d'une autorisation explicite.
+
+Les objectifs sont l'apprentissage, la recherche, la validation technique et le développement de compétences en intelligence artificielle et cybersécurité.
+
 - **KISS.** Choisir la solution la plus simple qui satisfait le besoin.
 - **DRY.** Éviter les duplications et réutiliser les composants existants
   lorsqu’ils répondent au besoin.
