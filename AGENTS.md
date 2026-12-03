@@ -75,9 +75,17 @@ Mettre à jour le lot et la ligne de roadmap concernée quand leur statut change
 
 ## Commits et publication
 
-Messages conventionnels courts : `feat(web): ...`, `fix(runtime): ...`,
-`test(web): ...`, `docs(plan): ...`, `chore(deps): ...`. Une étape cohérente et
-vérifiée donne un commit quand la tâche l’autorise. Respecter les exclusions
-nominatives demandées par l’utilisateur ; aucune attribution automatique à un
-assistant ou fournisseur dans le message ou les métadonnées du commit.
-Inspecter les fichiers nouveaux, le patch et l’état final. Aucun push implicite.
+- Codex gère les commits et les push. Aucun push implicite.
+- Ouvrir une branche dédiée par chantier. Créer un commit atomique par
+  fonctionnalité ou tranche cohérente validée quand la tâche l’autorise.
+  Utiliser des messages Conventional Commits courts comme `feat(web): ...`,
+  `fix(runtime): ...` ou `docs(plan): ...`.
+- Avant chaque commit, vérifier les résultats des tests pertinents, les
+  fichiers nouveaux, le patch et l’état final. Exclure les preuves privées
+  et les ressources volumineuses. L’interdiction des secrets dans Git
+  s’applique à chaque commit.
+- Respecter les exclusions nominatives demandées par l’utilisateur. Écarter
+  toute attribution automatique à un assistant ou fournisseur dans le
+  message ou les métadonnées du commit.
+- Proscrire les opérations Git destructives et les force push. Intégrer à
+  `main` après validation du chantier et réussite des checks requis.
