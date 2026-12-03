@@ -35,7 +35,7 @@ Les domaines INTEL, ATTACK, DEFEND et GOVERN partagent le même socle. Ils repr�
 | Fournisseur LLM local | Ollama | Inférence locale privilégiée |
 | Stockage structuré | PostgreSQL | Données métier et persistance des sessions |
 | Stockage documentaire | Système de fichiers | Documents, artefacts, preuves et rapports |
-| Recherche documentaire | LangChain | Import, découpage et récupération documentaire |
+| Récupération documentaire | LangChain, selon le corpus | Import, découpage et récupération de documents |
 | Recherche vectorielle | pgvector, si nécessaire | Indexation vectorielle dans PostgreSQL |
 | Skills | Markdown avec métadonnées YAML | Ressources méthodologiques versionnables |
 | Configuration | TOML, variables d'environnement, Pydantic Settings | Configuration et validation |
@@ -138,11 +138,21 @@ PostgreSQL suffit aux besoins identifiés. L'adoption de Neo4j, d'un Graph Engin
 
 ### Knowledge et Skills
 
-Knowledge représente les sources documentaires approuvées : normes, documentation, connaissances techniques et notes locales. Argos privilégie les composants de récupération documentaire de LangChain et des embeddings locaux. Une base vectorielle supplémentaire n'est pas prévue ; pgvector pourra être utilisé si la recherche vectorielle est justifiée.
+Knowledge distingue trois catégories de sources.
 
-Les skills sont des ressources méthodologiques au format `SKILL.md`, avec des métadonnées YAML et un contenu Markdown. Les métadonnées facilitent l'identification et l'indexation ; le contenu reste lisible et versionnable. Le catalogue peut commencer par des usages documentaires, de revue de preuves et de rédaction de rapports.
+- **Référentiels structurés**. Taxonomies et références techniques versionnées.
+- **Documentation technique**. Documentation officielle, normes, notes personnelles et autres ressources approuvées.
+- **Sources dynamiques**. CVE, NVD, CISA KEV et autres sources évolutives dont l'intégration reste à étudier.
 
-Aucun Knowledge Engine ou Skill Engine propriétaire complet n'est prévu sans besoin démontré. Deep Agents reste une option à évaluer pour la réutilisation de capacités documentaires. Les documents et skills n'accordent aucune permission et ne remplacent pas les règles métier.
+MITRE ATT&CK Enterprise, OWASP WSTG et MITRE CWE forment le socle documentaire initial. Argos privilégie des fichiers JSON versionnés accompagnés de métadonnées de provenance, de version, de licence et d'intégrité. Les vérifications peuvent dépasser le champ de ces référentiels. Le Coverage Ledger documente la couverture effective des analyses.
+
+Inspirée d'ARTEX, la fonction `knowledge_lookup` permet la consultation en lecture seule des sources approuvées. Les référentiels structurés privilégient la recherche exacte par identifiant et la recherche lexicale par mots-clés. La recherche sémantique répond aux besoins des corpus documentaires qui la justifient.
+
+Argos privilégie les fonctionnalités natives de LangChain pour la récupération documentaire. Le RAG et les embeddings restent facultatifs. Si un besoin de recherche vectorielle est démontré, Argos privilégie les embeddings locaux et peut utiliser pgvector pour l'indexation.
+
+Les skills sont des ressources méthodologiques au format `SKILL.md`, avec des métadonnées YAML et un contenu Markdown. Elles peuvent inclure des ressources documentaires complémentaires. Le catalogue peut commencer par des usages documentaires, de revue de preuves et de rédaction de rapports. Argos réutilise les mécanismes existants lorsqu'ils répondent au besoin. Deep Agents reste une option à évaluer.
+
+Les skills restent distinctes des connaissances factuelles, de la mémoire, des preuves et des autorisations. Les documents et skills n'accordent aucune permission et ne remplacent pas les règles métier. Un Knowledge Engine ou un Skill Engine propriétaire nécessiterait un besoin démontré.
 
 ### Tools et interopérabilité
 
@@ -195,8 +205,8 @@ PostgreSQL constitue le stockage structuré retenu. Il permet une gestion transa
 | Coverage Ledger | PostgreSQL | Application |
 | Métadonnées et références des preuves | PostgreSQL | Evidence |
 | Contenu original des preuves | Fichiers privés | Evidence |
-| Documents et skills | Fichiers | Knowledge / Skills |
-| Index documentaire | PostgreSQL, pgvector si nécessaire | Knowledge |
+| Référentiels, documents et skills | Fichiers | Knowledge / Skills |
+| Index documentaire, si nécessaire | PostgreSQL avec pgvector si un index vectoriel est justifié | Knowledge |
 | Rapports et archives | Fichiers privés et références en base si nécessaire | Reports / Storage |
 | Journaux | Stockage local ; format à qualifier | Composant producteur |
 
@@ -259,13 +269,14 @@ M3 doit vérifier les hypothèses technologiques avant l'implémentation métier
 | Modèles locaux | Compatibilité, sorties structurées, latence et consommation |
 | Sessions et contexte | Persistance, reprise, fidélité des résumés et maîtrise de la taille |
 | PostgreSQL | Intégration des checkpoints, migrations et restauration cohérente |
-| Knowledge | Pertinence de la récupération, provenance et confidentialité |
+| Knowledge | Exactitude des recherches par identifiant, pertinence des résultats lexicaux, fidélité des citations, provenance, licences, intégrité et confidentialité |
+| Recherche sémantique et RAG, si envisagés | Apport sur le corpus visé par rapport à la recherche exacte ou lexicale |
 | MCP | Compatibilité protocolaire, erreurs et confidentialité sur services de test sans effets externes |
 | Confidentialité | Vérification des flux fournisseurs et de la télémétrie |
 | Intégrité | Détection des altérations et cohérence entre fichiers et références |
 | Simplicité | Justification des dépendances et absence de duplication inutile |
 
-Restent ouverts : version Python, versions verrouillées des bibliothèques, modèles LLM et embeddings, adoption éventuelle de Deep Agents et pgvector, modalités de distribution, contrats d'isolation et d'autorisation, formats et durée de conservation des données. Les critères chiffrés de qualification seront fixés avant les essais. Aucun niveau de performance ou de sécurité non démontré n'est revendiqué.
+Restent ouverts : version Python, versions verrouillées des bibliothèques, modèles LLM, choix des embeddings si leur usage est justifié, adoption éventuelle de Deep Agents et pgvector, intégration éventuelle des sources dynamiques, modalités de distribution, contrats d'isolation et d'autorisation, formats et durée de conservation des données. Les critères chiffrés de qualification seront fixés avant les essais. Aucun niveau de performance ou de sécurité non démontré n'est revendiqué.
 
 ## 9. Références
 
@@ -273,6 +284,7 @@ Restent ouverts : version Python, versions verrouillées des bibliothèques, mod
 - [Architecture ARTEX](research/references/artex/ARCHITECTURE_V0.md) et [ARTEX / Norma — frontières de confiance](research/references/artex/EXECUTION_AND_TRUST.md) : études historiques sur des révisions épinglées.
 - [ARTEX — Double Graph & Coverage](research/references/artex/DOUBLE_GRAPH.md).
 - [ARTEX — Tools & MCP](research/references/artex/TOOLS.md), [SDK Norma](research/references/artex/NORMA_SDK.md) et [recommandations pour Argos V2](research/references/artex/RECOMMENDATIONS.md).
+- [ARTEX — Knowledge & Skills](research/references/artex/KNOWLEDGE_AND_SKILLS.md).
 - [LangChain, LangGraph et Deep Agents](research/frameworks/LANGCHAIN_LANGGRAPH_DEEP_AGENTS.md) : étude documentaire et statique, sans qualification pratique.
 - [Questions de conception](research/synthesis/QUESTIONS_DE_CONCEPTION.md).
 - [Consignes de contribution](../AGENTS.md) et [guide de développement](DEVELOPMENT.md).

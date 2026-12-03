@@ -2,7 +2,7 @@
 
 ## 1. Périmètre et niveau de preuve
 
-Étude documentaire et lecture statique de fichiers sources, complémentaire à [ARCHITECTURE.md](ARCHITECTURE.md) et [COMPONENTS.md](COMPONENTS.md).
+Étude documentaire et lecture statique de fichiers sources, complémentaire à [ARCHITECTURE_V0.md](ARCHITECTURE_V0.md) et [COMPONENTS.md](COMPONENTS.md).
 
 | Élément | Révision étudiée |
 | --- | --- |
