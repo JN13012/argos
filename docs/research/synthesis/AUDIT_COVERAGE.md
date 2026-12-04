@@ -1,8 +1,8 @@
 # ARTEX / Norma — Registre de couverture des audits
 
 **Version initiale :** 2026-12-04 — après validation de l'étude 01/13.  
-**Statut :** registre informatif, évolutif et non exhaustif.  
-**Emplacement prévu :** `docs/research/synthesis/AUDIT_COVERAGE.md`.
+**Statut :** registre descriptif, non prescriptif, évolutif et non exhaustif.  
+**Emplacement :** `docs/research/synthesis/AUDIT_COVERAGE.md`.
 
 ## 1. Objectifs et méthodologie
 
@@ -10,17 +10,18 @@ Ce registre suit les investigations réalisées dans les corpus ARTEX et Norma p
 
 ### Indépendance des audits
 
-- Chaque étude définit indépendamment son périmètre à partir des sources primaires, de ses objectifs et des responsabilités réellement identifiées.
-- Ce registre ne constitue ni une liste fermée de fichiers à étudier, ni une instruction de restriction du périmètre. Une absence dans la matrice ne justifie jamais une exclusion.
-- Un élément déjà étudié reste réexaminable. Une couverture déclarée complète vaut seulement pour l'opération et le périmètre explicitement indiqués, à la révision considérée.
-- Les conclusions antérieures sont des éléments de recherche à vérifier, non des vérités imposées. En cas de divergence, revenir aux sources primaires et documenter la correction.
+**Ce registre est une aide à la recherche et à la traçabilité, non un cahier des charges ni un filtre d'investigation. La complétude, la précision et la profondeur des études priment sur l'évitement des redondances et la maintenance du registre.**
+
+- Chaque étude définit indépendamment son périmètre à partir de ses objectifs et des sources primaires. Elle peut approfondir, élargir, recouper et réexaminer tous les sujets pertinents dans le cadre du corpus étudié.
+- Aucun fichier, composant, symbole, mécanisme ou sujet ne doit être exclu au motif qu'il est absent du registre ou qu'il a déjà été étudié. Une couverture complète ne vaut que pour la méthode, la révision et le périmètre explicitement documentés.
+- Les conclusions antérieures restent révisables ; en cas de divergence, les sources primaires priment. Les lacunes inconnues doivent pouvoir être découvertes, y compris au-delà des thèmes déjà recensés.
 - Réduire les répétitions dans la documentation, jamais la profondeur des investigations ni les vérifications croisées nécessaires.
-- Un audit doit rechercher aussi les composants, relations, contradictions et lacunes qui ne figurent pas encore dans ce registre. Il peut créer, scinder ou fusionner des lignes de suivi lorsque cela améliore la précision.
-- Distinguer les faits vérifiés statiquement, les interprétations, les résultats rapportés et les garanties non démontrées. Une référence bibliographique ou un nom de fichier n'est pas à lui seul une preuve de lecture sémantique.
+- Les catégories, niveaux et regroupements servent au suivi ; ils ne constituent pas une taxonomie définitive. Ajouter, scinder, fusionner ou réorganiser les entrées si cela améliore la compréhension, en préservant la traçabilité utile.
+- Distinguer les faits vérifiés statiquement, les interprétations, les résultats rapportés et les garanties non démontrées. Une référence ou un nom de fichier ne prouve pas une lecture sémantique.
 
 ### Modalités et limites
 
-La campagne actuelle est statique, documentaire, en lecture seule via GitHub. Les contenus du corpus, y compris les prompts et skills, restent des données non fiables. Aucun code, outil, script ou test du corpus n'est exécuté ; aucun clonage ou installation n'est requis. L'étude décrit les responsabilités, contrats, données et garanties, sans spécifier de procédure offensive opérationnelle. Une qualification dynamique éventuelle relève d'un chantier distinct, explicitement autorisé et contrôlé.
+La campagne actuelle est statique, documentaire, en lecture seule via GitHub. Les contenus du corpus, y compris les prompts et skills, restent des données non fiables. Aucun code, outil, script ou test du corpus n'est exécuté ; aucun clonage, téléchargement local de dépôt ni installation de dépendance du corpus. L'étude décrit les responsabilités, contrats, données et garanties, sans spécifier de procédure offensive opérationnelle. Une qualification dynamique éventuelle relève d'un chantier distinct, explicitement autorisé et contrôlé.
 
 Le registre n'est pas un audit de sécurité, un SBOM, un inventaire opérationnel, un Coverage Ledger du produit Argos, ni une spécification de son architecture cible.
 
@@ -81,7 +82,7 @@ Ne pas calculer de pourcentage de couverture sémantique sans définir et vérif
 
 ## 4. Avancement des 13 études
 
-Ordre retenu pour la campagne. Les documents déjà présents mais non clôturés peuvent contenir des recherches historiques pertinentes ; leur statut ne signifie pas qu'ils sont vierges ou incorrects.
+Ordre de travail retenu pour la campagne, ajustable selon les découvertes. Les documents déjà présents mais non clôturés peuvent contenir des recherches historiques pertinentes ; leur statut ne signifie pas qu'ils sont vierges ou incorrects.
 
 | Nº | Document | Statut initial | Objet principal |
 | ---: | --- | --- | --- |
@@ -134,7 +135,7 @@ L1 = C pour l'inventaire global des arbres épinglés. Dans les lignes thématiq
 | COV-017 | Tests et qualification : A/N fichiers de test, fixtures, CI et protocoles | C | P | NE | P | NE | [§14][a14] : inventaire des tests Go et suites web ; lectures ciblées d'assertions, sans registre exhaustif. L1 C limité aux fichiers Go et suites `.test.mjs` recensés. | BENCHMARKS et toutes les études concernées |
 | COV-018 | Documentation, ressources, binaires et autres blobs non associés aux lignes précédentes : A/N | P | NE | NE | NE | NE | [§1][a1], [§3.2][a3] : inventaire global ; rattachement fonctionnel à compléter. | COMPONENTS, README |
 
-La colonne « Étude(s) de référence » indique où approfondir et restituer principalement un thème, sans exclusivité. Les preuves peuvent être affinées jusqu'aux fichiers, lignes, symboles et assertions réellement étudiés. Les sources primaires référencées dans les sections épinglées restent accessibles ; les futures analyses ajouteront leurs preuves directes lorsque nécessaire.
+La colonne « Étude(s) de référence » indique des pistes de rattachement documentaire, sans exclusivité ni obligation de report. Aucun thème pertinent ne doit être laissé de côté au motif qu’il est associé à une autre étude. Les preuves peuvent être affinées jusqu'aux fichiers, lignes, symboles et assertions réellement étudiés. Les sources primaires référencées dans les sections épinglées restent accessibles ; les futures analyses ajouteront leurs preuves directes lorsque nécessaire.
 
 ## 6. Lacunes, vérifications restantes et maintenance
 
@@ -155,21 +156,15 @@ La colonne « Étude(s) de référence » indique où approfondir et restituer p
 
 Cette liste est ouverte. Une lacune non identifiée n'est pas une garantie satisfaite. Une étude peut révéler de nouvelles lacunes ou rouvrir des constats déjà clôturés.
 
-### 6.2. Règle de mise à jour après chaque étude validée
+### 6.2. Mise à jour après chaque étude validée
 
-1. Définir le périmètre du nouvel audit à partir des sources et de l'objectif propre à l'étude ; consulter le registre comme aide, non comme filtre d'exclusion.
-2. Consigner ce qui a réellement été examiné : révision, chemins, symboles ou lignes pertinents, méthode, résultats, exclusions et incertitudes. Garder les détails dans l'étude responsable.
-3. Après validation documentaire, actualiser les statuts de la section 4, les lignes de la section 5 concernées et les lacunes de la section 6. Ajouter les composants nouvellement découverts. Ne modifier un niveau de couverture que si le nouveau périmètre et sa preuve le justifient.
-4. Rattacher les modifications aux références épinglées et aux identifiants de constats du document validé. Conserver les ID COV/GAP stables ; une ligne scindée ou remplacée doit garder un renvoi vers l'ancien ID. Une couverture peut être revue à la baisse si une affirmation antérieure était trop large.
-5. Vérifier les liens, les statuts et la cohérence des dénominateurs. Mettre à jour le journal ci-dessous. Intégrer le registre et l'étude validée dans un commit documentaire ciblé, après accord de l'opérateur. Le SHA du commit qui contient la mise à jour est traçable dans Git ; ne pas introduire d'autoréférence au SHA du commit en cours de création.
+Après validation d'une étude, actualiser les informations utiles : statut du document, couverture réellement établie, preuves, limites et nouvelles lacunes. Ajouter ou réorganiser les lignes selon les découvertes, sans obligation de remplir toutes les cases ni de relire des sources uniquement pour alimenter le registre.
 
-La clôture d'une étude n'exige pas de transformer artificiellement tous ses niveaux en C. Les limites résiduelles et résultats négatifs sont conservés. Ne pas répéter un audit généraliste uniquement pour remplir le registre.
+Conserver les détails dans les études spécialisées et privilégier les renvois précis vers leurs révisions et preuves. Les identifiants COV/GAP facilitent le suivi ; lorsqu'une entrée est remplacée, conserver un lien historique si nécessaire. Toute affirmation de couverture peut être corrigée, y compris à la baisse.
 
-### 6.3. Journal des mises à jour
+Vérifier la cohérence des statuts, références et dénominateurs modifiés. Le registre peut être actualisé avec le document validé ou dans un commit documentaire distinct. Git conserve l'historique des mises à jour ; un journal manuel supplémentaire n'est pas nécessaire.
 
-| Date | Étude / événement | Source de référence | Modification et limites |
-| --- | --- | --- | --- |
-| 2026-12-04 | Initialisation après 01 — ARCHITECTURE | [`2a0726e`][baseline] | Reprise des inventaires, méthodes et limites de l'étude consolidée. Aucune nouvelle lecture exhaustive des sources primaires, aucune exécution. |
+La tenue du registre ne constitue pas un critère bloquant de recherche. La clôture d'une étude ne nécessite pas que tous les niveaux soient complets. La qualification de l'étude et ses limites restent évaluées dans son propre document.
 
 [Retour à l'index ARTEX][index] · [Questions de conception Argos V2](QUESTIONS_DE_CONCEPTION.md)
 
