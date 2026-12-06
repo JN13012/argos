@@ -5,7 +5,7 @@ Les observations gardent le périmètre et le niveau de preuve de la revue
 initiale. Les comparaisons et recommandations visant Argos concernent V1.
 [Source dans l’archive Argos V1](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/research/references/hermes/README.md).
 
-R&D.3 reprend les [17 domaines ARTEX](../artex/COMPONENTS.md) dans le même ordre
+R&D.3 reprend les [17 domaines ARTEX](https://github.com/JN13012/argos/blob/3d319dc927344e80d7686993f8661f7cdc95c8bd/docs/research/references/artex/COMPONENTS_V0.md) dans le même ordre
 que [Strix](../strix/COMPONENTS.md). Le corpus est `NousResearch/hermes-agent`
 au commit
 [`3408c521e7f27cf40785dcf46a26e35142b26c02`](https://github.com/NousResearch/hermes-agent/commit/3408c521e7f27cf40785dcf46a26e35142b26c02),

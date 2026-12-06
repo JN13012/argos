@@ -17,7 +17,7 @@ La comparaison prend Argos sur `feat/m4-recon-coverage` à `bcd43b8`.
 | Document | Contenu |
 | --- | --- |
 | [Architecture](ARCHITECTURE.md) | Arborescence, dépendances, autorités et frontières de confiance |
-| [Composants](COMPONENTS.md) | Responsabilités, stockage, preuves et maturité de chaque composant |
+| [Composants](https://github.com/JN13012/argos/blob/3d319dc927344e80d7686993f8661f7cdc95c8bd/docs/research/references/artex/COMPONENTS_V0.md) | Responsabilités, stockage, preuves et maturité de chaque composant |
 | [Observabilité et cycle de vie](OBSERVABILITY_LIFECYCLE.md) | Étude initiale déplacée, avec son contexte historique, ses mesures C.2 et l’analyse du retour aux anciens writers |
 | [Recommandations](RECOMMENDATIONS.md) | Comparaison avec Argos, priorités et décisions à valider |
 | [Contrats d’exécution et frontières de confiance](EXECUTION_AND_TRUST.md) | Complément V2 au même SHA, avec Norma épinglé, skills, contrôles et preuves |

@@ -5,7 +5,7 @@ Les observations gardent le périmètre et le niveau de preuve de la revue
 initiale. Les comparaisons et recommandations visant Argos concernent V1.
 [Source dans l’archive Argos V1](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/research/references/strix/README.md).
 
-R&D.2 reprend les [17 domaines de la revue ARTEX](../artex/COMPONENTS.md).
+R&D.2 reprend les [17 domaines de la revue ARTEX](https://github.com/JN13012/argos/blob/3d319dc927344e80d7686993f8661f7cdc95c8bd/docs/research/references/artex/COMPONENTS_V0.md).
 Le corpus est `usestrix/strix` au commit
 [`aa66dc203809235d11a3d117a9f8d524a1d741ee`](https://github.com/usestrix/strix/commit/aa66dc203809235d11a3d117a9f8d524a1d741ee),
 résolu via la référence `main` le 30 novembre 2026. Le projet déclare

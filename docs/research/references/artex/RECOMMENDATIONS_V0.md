@@ -6,7 +6,7 @@ Les recommandations, priorités et portes de validation de ce document ont
 [l’architecture V2](../../../ARCHITECTURE.md).
 [Source dans l’archive Argos V1](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/research/references/artex/RECOMMENDATIONS.md).
 
-[Architecture ARTEX](ARCHITECTURE.md) · [Composants et maturité](COMPONENTS.md) ·
+[Architecture ARTEX](ARCHITECTURE.md) · [Composants et maturité](https://github.com/JN13012/argos/blob/3d319dc927344e80d7686993f8661f7cdc95c8bd/docs/research/references/artex/COMPONENTS_V0.md) ·
 [Étude Observability & Data Lifecycle validée](OBSERVABILITY_LIFECYCLE.md)
 
 R&D.1.1 confirme l’intérêt des contrats de données et des pratiques de

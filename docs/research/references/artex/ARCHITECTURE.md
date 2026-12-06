@@ -993,7 +993,7 @@ Les lectures GitHub individuelles ont permis aux passes Browser de récupérer l
 
 Sur la version Browser, la comparaison Codex a contrôlé 34 tableaux et 243 définitions Markdown. Elle a vérifié 195 références aux corpus épinglés, dont 45 ancres de ligne, 33 références externes et trois références API. Les 12 renvois vers les études et documents frères sont relatifs au dossier de recherche ARTEX. Leurs cibles ont été vérifiées dans le dépôt. Les références aux sources primaires et historiques restent épinglées. Les contrôles finaux ont revérifié les 279 définitions et leurs usages dans cette version, les 36 tableaux, les dix blocs Mermaid, le graphe d’imports et les registres de l’annexe B. Les études spécialisées restent des renvois de périmètre, sans reprise de leur audit.
 
-Les versions historiques `COMPONENTS_V0.md`, `README_V0.md` et `RECOMMENDATIONS_V0.md` demeurent distinctes. Les renvois ne constituent pas une validation anticipée de leur contenu.
+Les versions historiques [COMPONENTS_V0.md](https://github.com/JN13012/argos/blob/3d319dc927344e80d7686993f8661f7cdc95c8bd/docs/research/references/artex/COMPONENTS_V0.md), `README_V0.md` et `RECOMMENDATIONS_V0.md` demeurent distinctes. Les renvois ne constituent pas une validation anticipée de leur contenu.
 
 **Renvois spécialisés :**
 

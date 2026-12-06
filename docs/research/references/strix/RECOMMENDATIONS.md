@@ -28,7 +28,7 @@ l’intégrité des pièces et la réconciliation des archives.
 | Cycle de vie | Reprise du run et nettoyage au mieux. Le ZIP cloud vise les sources à transférer. | Archive de tâche, staging, journaux de reprise et sauvegarde d’installation distincte. | L’ADR 0008 prévoit transactions propriétaires, lecture fédérée et inventaire D. La reprise d’une session, la restauration d’un paquet et la persistance d’un effet exigent des critères distincts. [ADR 0008](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/architecture/adr/0008-observability-lifecycle.md) |
 | Distribution et qualification | Verrous d’application, image partiellement rolling, CI multi-langages, score XBEN historique. | Binaires et CI avec PostgreSQL, banc L3 et fixtures de restauration. | Pour comparer des résultats, enregistrer le digest de l’image, les versions des dépendances, le corpus et le protocole. Publier les limites de couverture et distinguer fixtures, CTF et vérification hôte. [Qualification intégrée](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/product/M359_WORKFLOW_QUALIFICATION.md) |
 
-[Grille correspondante ARTEX](../artex/COMPONENTS.md) ·
+[Grille correspondante ARTEX](https://github.com/JN13012/argos/blob/3d319dc927344e80d7686993f8661f7cdc95c8bd/docs/research/references/artex/COMPONENTS_V0.md) ·
 [État des capacités et lots Argos](https://github.com/JN13012/argos/blob/e28b135aeecbfc5b948efdd1457e7e5f4816ee68/docs/product/ROADMAP.md)
 
 ## Classement pour validation
