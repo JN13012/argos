@@ -57,6 +57,20 @@ Racines Git recalculées rapportées : ARTEX `64ded7a251142b5148d996f1cb2015f966
 
 L'inventaire des blobs est complet sur les arbres épinglés selon l'étude consolidée. L'identité des arbres ou des empreintes ne démontre ni l'innocuité des sources ni la complétude de leur analyse sémantique. Les comptages qui se recouvrent ne s'additionnent pas.
 
+### Bilan de l’étude 02
+
+La cartographie consolidée décrit **140 responsabilités**, dont 101 pour ARTEX et 39 pour Norma, et documente 21 questions à approfondir. Les mesures comparent les lectures A/B et leur rapprochement avec les investigations historiques. Le détail des unités et des conventions figure dans [AB-01.02](../references/artex/COMPONENTS.md#ab-01-02).
+
+| Niveau | Portée établie dans l’étude 02 |
+| --- | --- |
+| L1 | C pour l’inventaire des 1 638 entrées versionnées, dont 1 483 blobs et 155 sous-arbres hors racines. Le rattachement fonctionnel est suivi séparément dans la matrice COV. |
+| L2 | Sur 1 483 blobs, 903 P pour les preuves structurelles de l’union normalisée et 580 NE. Les 155 objets d’arbre sont C sur leurs seules métadonnées Git. |
+| L3 | Sur 1 483 blobs, 561 P pour les lectures sémantiques créditées et 922 NE. |
+| L4 | Sur 648 candidats et supports, 261 P pour les lectures statiques d’assertions et 387 NE. La population comprend 636 tests nommés, trois validateurs A/B et neuf autres candidats ou supports historiques. Les 990 autres entrées Git sont NA, hors de cette population. |
+| L5 | NE sur tout le périmètre. Aucune qualification dynamique nouvelle. |
+
+Le socle initial A/B crédite 720 chemins en L2 P sur les blobs, 445 en L3 P et 122 en L4 P. Le rapprochement historique conserve les qualifications natives et la provenance des lectures. Les compteurs mesurent des chemins examinés sur une portée définie. Les extractions lexicales, preuves structurelles, lectures sémantiques et assertions de tests restent distinctes. Les lectures partielles réunies gardent leur portée partielle.
+
 ## 3. Niveaux de couverture
 
 | Niveau | Objet mesuré | Critère de complétude sur le périmètre déclaré |
@@ -84,10 +98,10 @@ Ne pas calculer de pourcentage de couverture sémantique sans définir et vérif
 
 Ordre de travail retenu pour la campagne, ajustable selon les découvertes. Les documents déjà présents mais non clôturés peuvent contenir des recherches historiques pertinentes ; leur statut ne signifie pas qu'ils sont vierges ou incorrects.
 
-| Nº | Document | Statut initial | Objet principal |
+| Nº | Document | Statut | Objet principal |
 | ---: | --- | --- | --- |
 | 01 | [ARCHITECTURE.md][architecture] | Clôturé — `2a0726e` | Architecture générale, corpus, dépendances et autorités. |
-| 02 | [COMPONENTS.md][components] | Prochain audit | Inventaire transversal, responsabilités, contrats et maturité. |
+| 02 | [COMPONENTS.md][components] | Clôturé sur le plan documentaire — étude statique ([publication][publication-components]) | Inventaire transversal, responsabilités, contrats et maturité. |
 | 03 | [NORMA_SDK.md][sdk] | À auditer | Primitives du SDK, intégration et distinction entre présence et activation. |
 | 04 | [AGENT_ARCHITECTURE.md][agents] | À auditer | Responsabilités agentiques, interfaces et cycle de vie. |
 | 05 | [DOUBLE_GRAPH.md][graph] | À auditer | Modèle relationnel, intégrité des relations et couverture. |
@@ -100,40 +114,40 @@ Ordre de travail retenu pour la campagne, ajustable selon les découvertes. Les 
 | 12 | [RECOMMENDATIONS.md][reco] | À consolider après les études | Enseignements pour Argos V2, décisions proposées et limites. |
 | 13 | [README.md][index] | À consolider en dernier | Index, cohérence et traçabilité du corpus. |
 
-**Avancement initial : 1/13 documents clôturés.** Les trois fichiers historiques `COMPONENTS_V0.md`, `README_V0.md` et `RECOMMENDATIONS_V0.md` sont des sources de comparaison, pas des études supplémentaires comptées dans ce total. Leur conservation ou archivage sera décidé séparément après vérification des informations reprises.
+**Avancement : 2/13 documents clôturés.** La [copie historique COMPONENTS_V0.md][components-v0] et la [synthèse V2 antérieure][components-pre02] restent accessibles à leur révision Git. [README_V0.md][index-v0] et [RECOMMENDATIONS_V0.md][reco-v0] restent dans le dépôt jusqu’à la clôture de leurs études respectives. Ces documents de provenance sont hors du décompte des 13 études.
 
-L'audit 01 inclut les deux audits indépendants Browser, les audits croisés, leur consolidation et les vérifications Codex. Les registres ARCH, CMP, IND et CODEX demeurent dans [ARCHITECTURE.md — annexe B][aB] ; ne pas les recopier ici. La clôture ne signifie pas qualification opérationnelle.
+L'audit 01 inclut les deux audits indépendants Browser, les audits croisés, leur consolidation et les vérifications Codex. Les registres ARCH, CMP, IND et CODEX demeurent dans [ARCHITECTURE.md — annexe B][aB] ; ne pas les recopier ici. La clôture ne signifie pas qualification opérationnelle. La clôture de l’étude 02 couvre sa cartographie statique et son rapprochement historique. L’exécution et la sécurité des composants ne sont pas certifiées.
 
 ## 5. Matrice cumulative de couverture
 
 ### 5.1. Lecture de la matrice
 
-État initial établi à partir de la seule étude 01 clôturée. Les chemins ci-dessous sont relatifs à la racine du corpus indiqué (A = ARTEX, N = Norma). Ce sont des groupes de repérage, pas une liste exhaustive de sources à lire. Un fichier peut concerner plusieurs responsabilités ; les groupes se recouvrent et leurs nombres ne doivent pas être sommés.
+Les qualifications et preuves initiales proviennent de l’étude 01. Les renvois de l’étude 02 complètent ces preuves sans requalifier les niveaux thématiques. Les chemins ci-dessous sont relatifs à la racine du corpus indiqué (A = ARTEX, N = Norma). Ce sont des groupes de repérage, pas une liste exhaustive de sources à lire. Un fichier peut concerner plusieurs responsabilités ; les groupes se recouvrent et leurs nombres ne doivent pas être sommés.
 
 L1 = C pour l'inventaire global des arbres épinglés. Dans les lignes thématiques, L1 = P indique que l'association exhaustive des fichiers à la responsabilité n'est pas encore établie. L2 = P indique une cartographie ou une extraction structurelle partielle sur le thème, même si certaines opérations lexicales sont globalement complètes. L3 = P signifie que le document consolidé établit des constats sémantiques ciblés ; aucune exhaustivité fichier/ligne n'est revendiquée. L4 = NE lorsque la couverture des assertions du thème n'est pas individualisée dans les éléments disponibles ; les tests peuvent néanmoins avoir été inventoriés ou partiellement lus. L5 = NE partout dans cette campagne.
 
-### 5.2. État initial par responsabilité
+### 5.2. État initial et renvois par responsabilité
 
-| ID | Composant / responsabilité et chemins de repérage | L1 | L2 | L3 | L4 | L5 | Preuve initiale | Étude(s) de référence pour approfondissement |
-| --- | --- | :---: | :---: | :---: | :---: | :---: | --- | --- |
-| COV-001 | Arbres Git et blobs A/N | C | NE | NE | NE | NE | [§1][a1], [§3][a3], [§14][a14] : inventaires et SHA rapportés. | COMPONENTS, README |
-| COV-002 | Imports Go A/N, cartographie des répertoires | C | P | NE | NE | NE | [§4][a4], [§14][a14] : extraction lexicale complète des 834 + 227 Go ; pas de build résolu. | COMPONENTS, NORMA_SDK |
-| COV-003 | Assemblage et configuration : A `cmd/`, `config/`, `server/` | P | P | P | NE | NE | [§7.1][a7], [§11][a11] : responsabilités, démarrage et configuration. | COMPONENTS, AGENT_ARCHITECTURE |
-| COV-004 | SDK et frontière hôte : N packages SDK, exemples ; A `agent/`, `server/` | P | P | P | NE | NE | [§6][a6] : onze imports directs, répartition des responsabilités, activation conditionnelle. | NORMA_SDK, COMPONENTS |
-| COV-005 | Sessions, services agentiques et modèles : A `agent/`, `server/`, `llmpool/`, `sidequestion/` ; N `agentcore/`, `harness/`, `llm/` | P | P | P | NE | NE | [§6][a6], [§7][a7], [§10][a10] : séparation des responsabilités et interfaces. | AGENT_ARCHITECTURE, NORMA_SDK |
-| COV-006 | État métier et couverture : A `db/`, `server/`, `agent/`, `enrich/` | P | P | P | NE | NE | [§8][a8] : autorités, tables représentatives et 19 migrations examinées. | DOUBLE_GRAPH |
-| COV-007 | Interfaces d'outils, ressources et MCP : A `agent/`, `server/`, `mcphttp/`, manifestes ; N `tool/`, `mcp/` | P | P | P | NE | NE | [§5][a5], [§6][a6], [§10][a10] : contrats génériques et intégrations identifiés. | TOOLS, NORMA_SDK |
-| COV-008 | Connaissances et skills : A `knowledge/`, `skills/`, fichiers associés dans `agent/`, `server/`, `db/`, `scripts/` ; N `skill/` | P | P | P | NE | NE | [§9][a9] : référentiels, mécanismes de consultation et provenance. | KNOWLEDGE_AND_SKILLS |
-| COV-009 | Contexte, mémoire, transcripts et enseignements : A `agent/`, `db/`, `server/` ; N `memory/`, `transcript/`, `compaction/`, `noa/`, `noaadapter/` | P | P | P | NE | NE | [§6][a6], [§8][a8], [§9][a9] : mécanismes distincts, stockage et limites. | MEMORY_AND_LESSONS, NORMA_SDK |
-| COV-010 | Autorisation et frontières de confiance : A `guard/`, `intercept/`, `egress/`, `egress-guard/`, `hardening/`, `server/`, `agent/` ; N `permission/`, `hook/`, `harness/` | P | P | P | NE | NE | [§12][a12] : contrôles observés et garanties conditionnelles. | EXECUTION_AND_TRUST |
-| COV-011 | Trafic, données en ligne et fichiers : A `traffic/` (dont `hookvm/`, `rewrite/`), `db/`, `server/` | P | P | P | NE | NE | [§8][a8] : SQLite, index, contenus et blobs distincts. | OBSERVABILITY_LIFECYCLE, EXECUTION_AND_TRUST |
-| COV-012 | Evidence, constats et rapports : A `evidence/`, `report/`, `db/`, `server/` | P | P | P | NE | NE | [§8][a8] : autorités et références de preuve. | OBSERVABILITY_LIFECYCLE |
-| COV-013 | Journaux, activité et télémétrie : A `llmrec/`, `db/`, `server/` | P | P | P | NE | NE | [§8][a8], [§9][a9] : distinction activité, métriques, captures et journaux. | OBSERVABILITY_LIFECYCLE |
-| COV-014 | Archives, sauvegarde et restauration : A `archivestore/`, `cmd/artex-archive-check/`, `server/`, `db/`, scripts associés | P | P | P | NE | NE | [§8.4][a84], [§11][a11] : autorités, intégrité et limites de qualification. | OBSERVABILITY_LIFECYCLE |
-| COV-015 | Interfaces opérateur et intégrations : A `web/`, `extension/`, `chatbridge/`, `notify/`, `server/` | P | P | P | NE | NE | [§3][a3], [§10][a10], [§12][a12] : composants UI, échanges et frontières. | COMPONENTS, EXECUTION_AND_TRUST |
-| COV-016 | Déploiement, distribution et dépendances : A/N manifestes, lockfiles, scripts, Compose, workflows, licences et notices | P | P | P | NE | NE | [§5][a5], [§11][a11], [§14][a14] : versions, licences structurantes et variantes. | COMPONENTS, TOOLS, BENCHMARKS |
-| COV-017 | Tests et qualification : A/N fichiers de test, fixtures, CI et protocoles | C | P | NE | P | NE | [§14][a14] : inventaire des tests Go et suites web ; lectures ciblées d'assertions, sans registre exhaustif. L1 C limité aux fichiers Go et suites `.test.mjs` recensés. | BENCHMARKS et toutes les études concernées |
-| COV-018 | Documentation, ressources, binaires et autres blobs non associés aux lignes précédentes : A/N | P | NE | NE | NE | NE | [§1][a1], [§3.2][a3] : inventaire global ; rattachement fonctionnel à compléter. | COMPONENTS, README |
+| ID | Composant / responsabilité et chemins de repérage | L1 | L2 | L3 | L4 | L5 | Preuve initiale | Étude(s) de référence pour approfondissement | Renvois de l’étude 02 |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | --- | --- | --- |
+| COV-001 | Arbres Git et blobs A/N | C | NE | NE | NE | NE | [§1][a1], [§3][a3], [§14][a14] : inventaires et SHA rapportés. | COMPONENTS, README | [AB-01.02](../references/artex/COMPONENTS.md#ab-01-02) — inventaire et types d’objets. |
+| COV-002 | Imports Go A/N, cartographie des répertoires | C | P | NE | NE | NE | [§4][a4], [§14][a14] : extraction lexicale complète des 834 + 227 Go ; pas de build résolu. | COMPONENTS, NORMA_SDK | [AB-01.02](../references/artex/COMPONENTS.md#ab-01-02) et [AB-01.03](../references/artex/COMPONENTS.md#ab-01-03) — périmètre des imports directs et limites de résolution. |
+| COV-003 | Assemblage et configuration : A `cmd/`, `config/`, `server/` | P | P | P | NE | NE | [§7.1][a7], [§11][a11] : responsabilités, démarrage et configuration. | COMPONENTS, AGENT_ARCHITECTURE | [AB-02](../references/artex/COMPONENTS.md#ab-02) et [AB-03.02](../references/artex/COMPONENTS.md#ab-03-02) — assemblage, runtime et admission. |
+| COV-004 | SDK et frontière hôte : N packages SDK, exemples ; A `agent/`, `server/` | P | P | P | NE | NE | [§6][a6] : onze imports directs, répartition des responsabilités, activation conditionnelle. | NORMA_SDK, COMPONENTS | [AB-06](../references/artex/COMPONENTS.md#ab-06) et [AB-09](../references/artex/COMPONENTS.md#ab-09) — rôles de l’hôte et primitives du SDK. |
+| COV-005 | Sessions, services agentiques et modèles : A `agent/`, `server/`, `llmpool/`, `sidequestion/` ; N `agentcore/`, `harness/`, `llm/` | P | P | P | NE | NE | [§6][a6], [§7][a7], [§10][a10] : séparation des responsabilités et interfaces. | AGENT_ARCHITECTURE, NORMA_SDK | [AB-03](../references/artex/COMPONENTS.md#ab-03), [AB-06](../references/artex/COMPONENTS.md#ab-06) et [AB-09](../references/artex/COMPONENTS.md#ab-09) — cycle des engagements, services opérateur, sessions et fournisseurs. |
+| COV-006 | État métier et couverture : A `db/`, `server/`, `agent/`, `enrich/` | P | P | P | NE | NE | [§8][a8] : autorités, tables représentatives et 19 migrations examinées. | DOUBLE_GRAPH | [AB-04](../references/artex/COMPONENTS.md#ab-04), [AX-LEDGER](../references/artex/COMPONENTS.md#ax-ledger) et [AX-TASK-OUTCOME](../references/artex/COMPONENTS.md#ax-task-outcome) — populations, provenance, mesure et politique d’accès. |
+| COV-007 | Interfaces d'outils, ressources et MCP : A `agent/`, `server/`, `mcphttp/`, manifestes ; N `tool/`, `mcp/` | P | P | P | NE | NE | [§5][a5], [§6][a6], [§10][a10] : contrats génériques et intégrations identifiés. | TOOLS, NORMA_SDK | [AB-06.02](../references/artex/COMPONENTS.md#ab-06-02) et [AB-09](../references/artex/COMPONENTS.md#ab-09) — interfaces hôtes, catalogue et primitives du SDK. |
+| COV-008 | Connaissances et skills : A `knowledge/`, `skills/`, fichiers associés dans `agent/`, `server/`, `db/`, `scripts/` ; N `skill/` | P | P | P | NE | NE | [§9][a9] : référentiels, mécanismes de consultation et provenance. | KNOWLEDGE_AND_SKILLS | [AX-KNOW](../references/artex/COMPONENTS.md#ax-know), [AX-LESSONS](../references/artex/COMPONENTS.md#ax-lessons) et [AB-09](../references/artex/COMPONENTS.md#ab-09) — référentiels, enseignements et primitives de consultation. |
+| COV-009 | Contexte, mémoire, transcripts et enseignements : A `agent/`, `db/`, `server/` ; N `memory/`, `transcript/`, `compaction/`, `noa/`, `noaadapter/` | P | P | P | NE | NE | [§6][a6], [§8][a8], [§9][a9] : mécanismes distincts, stockage et limites. | MEMORY_AND_LESSONS, NORMA_SDK | [AX-CONTEXT](../references/artex/COMPONENTS.md#ax-context), [AB-09](../references/artex/COMPONENTS.md#ab-09), [AB-10](../references/artex/COMPONENTS.md#ab-10) et [AX-LESSONS](../references/artex/COMPONENTS.md#ax-lessons) — contexte, mémoire, transcripts et reprise. |
+| COV-010 | Autorisation et frontières de confiance : A `guard/`, `intercept/`, `egress/`, `egress-guard/`, `hardening/`, `server/`, `agent/` ; N `permission/`, `hook/`, `harness/` | P | P | P | NE | NE | [§12][a12] : contrôles observés et garanties conditionnelles. | EXECUTION_AND_TRUST | [AB-07.01](../references/artex/COMPONENTS.md#ab-07-01), [AB-02.02](../references/artex/COMPONENTS.md#ab-02-02), [AB-07.03](../references/artex/COMPONENTS.md#ab-07-03) et [NX-PERM](../references/artex/COMPONENTS.md#nx-perm) — contrôles applicatifs et réseau, activation, permissions SDK et préconditions de plateforme. |
+| COV-011 | Trafic, données en ligne et fichiers : A `traffic/` (dont `hookvm/`, `rewrite/`), `db/`, `server/` | P | P | P | NE | NE | [§8][a8] : SQLite, index, contenus et blobs distincts. | OBSERVABILITY_LIFECYCLE, EXECUTION_AND_TRUST | [AB-07.03](../references/artex/COMPONENTS.md#ab-07-03) et [AX-FTS](../references/artex/COMPONENTS.md#ax-fts) — capture, stockage et indexation. |
+| COV-012 | Evidence, constats et rapports : A `evidence/`, `report/`, `db/`, `server/` | P | P | P | NE | NE | [§8][a8] : autorités et références de preuve. | OBSERVABILITY_LIFECYCLE | [AB-05.02](../references/artex/COMPONENTS.md#ab-05-02) — liaisons de preuve, vérification, recontrôle et rapport. |
+| COV-013 | Journaux, activité et télémétrie : A `llmrec/`, `db/`, `server/` | P | P | P | NE | NE | [§8][a8], [§9][a9] : distinction activité, métriques, captures et journaux. | OBSERVABILITY_LIFECYCLE | [AB-06.04](../references/artex/COMPONENTS.md#ab-06-04) — journaux, télémétrie et traces. |
+| COV-014 | Archives, sauvegarde et restauration : A `archivestore/`, `cmd/artex-archive-check/`, `server/`, `db/`, scripts associés | P | P | P | NE | NE | [§8.4][a84], [§11][a11] : autorités, intégrité et limites de qualification. | OBSERVABILITY_LIFECYCLE | [AB-04.01](../references/artex/COMPONENTS.md#ab-04-01) — archives, sauvegarde et restauration. |
+| COV-015 | Interfaces opérateur et intégrations : A `web/`, `extension/`, `chatbridge/`, `notify/`, `server/` | P | P | P | NE | NE | [§3][a3], [§10][a10], [§12][a12] : composants UI, échanges et frontières. | COMPONENTS, EXECUTION_AND_TRUST | [AB-07.02](../references/artex/COMPONENTS.md#ab-07-02) et [AB-08](../references/artex/COMPONENTS.md#ab-08) — projections opérateur, notifications et intégrations. |
+| COV-016 | Déploiement, distribution et dépendances : A/N manifestes, lockfiles, scripts, Compose, workflows, licences et notices | P | P | P | NE | NE | [§5][a5], [§11][a11], [§14][a14] : versions, licences structurantes et variantes. | COMPONENTS, TOOLS, BENCHMARKS | [AB-02.02](../references/artex/COMPONENTS.md#ab-02-02) et [AB-11](../references/artex/COMPONENTS.md#ab-11) — conditions de build et distribution. |
+| COV-017 | Tests et qualification : A/N fichiers de test, fixtures, CI et protocoles | C | P | NE | P | NE | [§14][a14] : inventaire des tests Go et suites web ; lectures ciblées d'assertions, sans registre exhaustif. L1 C limité aux fichiers Go et suites `.test.mjs` recensés. | BENCHMARKS et toutes les études concernées | [AB-02.03](../references/artex/COMPONENTS.md#ab-02-03) et [AB-11](../references/artex/COMPONENTS.md#ab-11) — validateurs, fixtures et évaluations. |
+| COV-018 | Documentation, ressources, binaires et autres blobs non associés aux lignes précédentes : A/N | P | NE | NE | NE | NE | [§1][a1], [§3.2][a3] : inventaire global ; rattachement fonctionnel à compléter. | COMPONENTS, README | [AB-02.03](../references/artex/COMPONENTS.md#ab-02-03) et [AB-11](../references/artex/COMPONENTS.md#ab-11) — ressources auxiliaires et maturité des artefacts. |
 
 La colonne « Étude(s) de référence » indique des pistes de rattachement documentaire, sans exclusivité ni obligation de report. Aucun thème pertinent ne doit être laissé de côté au motif qu’il est associé à une autre étude. Les preuves peuvent être affinées jusqu'aux fichiers, lignes, symboles et assertions réellement étudiés. Les sources primaires référencées dans les sections épinglées restent accessibles ; les futures analyses ajouteront leurs preuves directes lorsque nécessaire.
 
@@ -143,16 +157,18 @@ La colonne « Étude(s) de référence » indique des pistes de rattachement doc
 
 | ID | Lacune ou limite | Traitement prévu |
 | --- | --- | --- |
-| GAP-001 | Pas de registre exhaustif des lectures sémantiques par fichier, symbole et ligne. | Préciser les périmètres et références au fil des audits ; ne pas déduire une lecture complète d'une récupération de blob. |
-| GAP-002 | Cartographie lexicale des imports, sans résolution AST/build par plateforme et build tags. | Conserver la limite ; approfondir statiquement les éléments nécessaires à chaque étude. |
-| GAP-003 | Inventaire fonctionnel et contrats détaillés non exhaustifs. | COMPONENTS puis études spécialisées ; examiner aussi les responsabilités non répertoriées. |
-| GAP-004 | Activation effective des primitives SDK et garanties des intégrations non toutes établies. | NORMA_SDK et études concernées ; distinguer présence, assemblage, configuration et activation. |
-| GAP-005 | Assertions de tests non analysées exhaustivement, couverture des garanties inconnue. | Lire les tests pertinents dans chaque étude, puis consolider dans BENCHMARKS. |
-| GAP-006 | Cohérence inter-stores, durabilité, rétention et restauration non qualifiées dynamiquement. | Étude statique OBSERVABILITY_LIFECYCLE ; conserver les limites opérationnelles. |
-| GAP-007 | Exhaustivité des surfaces, contrôles et flux non démontrée ; absence de backdoor, d'injection ou de fuite non établie. | EXECUTION_AND_TRUST et, si nécessaire, audits de sécurité distincts. Ne pas convertir la cartographie en certification. |
-| GAP-008 | Dépendances et licences transitives non intégralement qualifiées ; aucun SBOM certifié ni contrôle des artefacts distribués. | Études concernées ; conserver la provenance et les réserves. |
-| GAP-009 | Diagrammes Mermaid de l'étude 01 contrôlés textuellement, sans rendu certifié. | Conserver la limite ; validation de rendu ultérieure si nécessaire. |
+| GAP-001 | Pas de registre exhaustif des lectures sémantiques par fichier, symbole et ligne. | Préciser les périmètres et références au fil des audits ; ne pas déduire une lecture complète d'une récupération de blob. [AB-01.02](../references/artex/COMPONENTS.md#ab-01-02) précise l’inventaire, les lectures et leurs limites d’exhaustivité. |
+| GAP-002 | Cartographie lexicale des imports, sans résolution AST/build par plateforme et build tags. | Conserver la limite ; approfondir statiquement les éléments nécessaires à chaque étude. [AB-01.03](../references/artex/COMPONENTS.md#ab-01-03) borne la lecture aux imports directs de production étudiés. La résolution du build reste non évaluée. |
+| GAP-003 | Inventaire fonctionnel et contrats détaillés non exhaustifs. | COMPONENTS puis études spécialisées ; examiner aussi les responsabilités non répertoriées. [L’index des responsabilités](../references/artex/COMPONENTS.md#index-responsabilites) donne accès à la taxonomie publiée et aux contrats délimités. |
+| GAP-004 | Activation effective des primitives SDK et garanties des intégrations non toutes établies. | NORMA_SDK et études concernées ; distinguer présence, assemblage, configuration et activation. L’assemblage hôte et SDK est décrit en [AB-01.03](../references/artex/COMPONENTS.md#ab-01-03). Les conditions d’activation restent propres aux mécanismes. |
+| GAP-005 | Assertions de tests non analysées exhaustivement, couverture des garanties inconnue. | Lire les tests pertinents dans chaque étude, puis consolider dans BENCHMARKS. [AB-01.02](../references/artex/COMPONENTS.md#ab-01-02) et [AB-11](../references/artex/COMPONENTS.md#ab-11) précisent les lectures statiques et la portée des oracles. |
+| GAP-006 | Cohérence inter-stores, durabilité, rétention et restauration non qualifiées dynamiquement. | Étude statique OBSERVABILITY_LIFECYCLE ; conserver les limites opérationnelles. [AB-04.01](../references/artex/COMPONENTS.md#ab-04-01) et [AB-07.03](../references/artex/COMPONENTS.md#ab-07-03) situent les autorités et les limites de cohérence causale. La qualification reste ouverte. |
+| GAP-007 | Exhaustivité des surfaces, contrôles et flux non démontrée ; absence de backdoor, d'injection ou de fuite non établie. | EXECUTION_AND_TRUST et, si nécessaire, audits de sécurité distincts. Ne pas convertir la cartographie en certification. [AB-07.01](../references/artex/COMPONENTS.md#ab-07-01) et [AB-07.03](../references/artex/COMPONENTS.md#ab-07-03) distinguent autorité, contrôles et préconditions. Les garanties restent à qualifier. |
+| GAP-008 | Dépendances et licences transitives non intégralement qualifiées ; aucun SBOM certifié ni contrôle des artefacts distribués. | Études concernées ; conserver la provenance et les réserves. [AB-02.02](../references/artex/COMPONENTS.md#ab-02-02) et [AB-11](../references/artex/COMPONENTS.md#ab-11) précisent les conditions de distribution et la portée de l’examen. |
+| GAP-009 | Diagrammes Mermaid de l'étude 01 contrôlés textuellement, sans rendu certifié. | Conserver la limite ; validation de rendu ultérieure si nécessaire. La syntaxe des six diagrammes de [l’étude 02][components] a été contrôlée avec Mermaid 11.15.0. |
 | GAP-010 | Aucune qualification dynamique réalisée dans cette campagne. | L5 reste NE ; les résultats historiques rapportés gardent leur provenance. Tout chantier dynamique distinct nécessite un périmètre et des critères propres. |
+
+Les [questions Q-01 à Q-21](../references/artex/COMPONENTS.md#questions-specialisees) de l’étude 02 indiquent les destinations spécialisées et la portée des approfondissements.
 
 Cette liste est ouverte. Une lacune non identifiée n'est pas une garantie satisfaite. Une étude peut révéler de nouvelles lacunes ou rouvrir des constats déjà clôturés.
 
@@ -170,6 +186,11 @@ La tenue du registre ne constitue pas un critère bloquant de recherche. La clô
 
 [architecture]: ../references/artex/ARCHITECTURE.md
 [components]: ../references/artex/COMPONENTS.md
+[publication-components]: https://github.com/JN13012/argos/blob/6a4d6c3d94b5847ce9f54f5bb558dddd2c4de9a1/docs/research/references/artex/COMPONENTS.md
+[components-v0]: https://github.com/JN13012/argos/blob/3d319dc927344e80d7686993f8661f7cdc95c8bd/docs/research/references/artex/COMPONENTS_V0.md
+[components-pre02]: https://github.com/JN13012/argos/blob/3d319dc927344e80d7686993f8661f7cdc95c8bd/docs/research/references/artex/COMPONENTS.md
+[index-v0]: ../references/artex/README_V0.md
+[reco-v0]: ../references/artex/RECOMMENDATIONS_V0.md
 [sdk]: ../references/artex/NORMA_SDK.md
 [agents]: ../references/artex/AGENT_ARCHITECTURE.md
 [graph]: ../references/artex/DOUBLE_GRAPH.md
