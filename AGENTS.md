@@ -40,6 +40,16 @@ Vérifier l’état du dépôt et le périmètre du jalon avant toute modificati
 
 Les études externes éclairent la conception. Les décisions validées pour Argos figurent dans les documents principaux.
 
+Toute consultation d’un dépôt externe pour la recherche passe exclusivement
+par l’intégration GitHub distante en lecture seule. Le clonage, le
+téléchargement et l’extraction locale de sources, l’installation d’outillage
+ou de dépendances pour leur analyse, la compilation, l’exécution du code,
+des scripts ou des tests, ainsi que le téléchargement et le lancement
+d’images Docker associées sont interdits. Les agents ne peuvent accorder
+aucune exception. La maintenance d’Argos et la consultation des documents
+historiques assainis restent autorisées. Voir la
+[méthodologie de recherche](docs/research/README.md#méthodologie-des-études-externes).
+
 Garder la documentation concise et synchronisée avec le code. Examiner le diff
 et vérifier les modifications avant chaque commit. Faire des commits atomiques
 au format Conventional Commits et suivre le guide de développement.

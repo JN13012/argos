@@ -11,5 +11,21 @@ référence fournissent des observations et des exemples de limites.
 | Modèles, traces, extensions et exports ont des flux distincts. | Quelles données restent locales, lesquelles peuvent être transmises sur choix explicite, et comment vérifier ces flux ? |
 | Deep Agents compose des primitives déjà proposées par LangChain et LangGraph. | Quel besoin concret et quel gain justifieraient cette couche supplémentaire ? |
 
+## Questions ouvertes issues de Norma
+
+Les réponses statiques de l’étude 03 portent sur les révisions épinglées et
+les compositions examinées. Les questions suivantes restent ouvertes pour
+la conception et la qualification d’Argos V2.
+
+| Provenance | Question ouverte pour Argos V2 |
+| --- | --- |
+| [Q-13 — SDK et intégrations hôtes](../references/artex/COMPONENTS.md#q-13) · [Compositions et continuité NX](../references/artex/NORMA_SDK_INTEGRATION.md#continuité-des-39-responsabilités-nx) | Comment vérifier, par composition et par chemin, la disponibilité, le raccordement, la visibilité, l’activation et l’autorisation des primitives ? Quelle autorité impose le confinement et la révocation, y compris pour les tâches enfants ? Comment observer la différence entre budget atteint, annulation et arrêt effectif ? |
+| [Q-14 — Contexte, mémoire et reprise](../references/artex/COMPONENTS.md#q-14) · [Transcripts et reconstruction](../references/artex/NORMA_SDK.md#transcripts-archives-et-reconstruction) | Quelle autorité et quelle provenance pour le transcript, la vue compactée et les archives ? Comment vérifier l’accès, la rétention, la fidélité par format et la cohérence après échec d’écriture ou reprise avant et après un effet ? |
+| [Q-15 — LLM, traces et compatibilité](../references/artex/COMPONENTS.md#q-15) · [Routage et reprises](../references/artex/NORMA_SDK_INTEGRATION.md#fournisseurs-routage-et-frontières-dusage) | Quels paramètres priment selon le profil et le protocole ? Quels champs et événements terminaux sont préservés ? Où borner le rejeu, comment distinguer appels logiques et tentatives physiques dans l’usage et les coûts, et quelles données les captures peuvent-elles conserver ? |
+
+Les [transferts 04–12](../references/artex/NORMA_SDK_INTEGRATION.md#réserves-et-transferts-0412)
+précisent les observations et oracles à examiner, y compris pour la
+comparaison avec les frameworks Python à leurs versions épinglées.
+
 Sources de travail. [Études historiques](../README.md) ·
 [Étude des frameworks](../frameworks/LANGCHAIN_LANGGRAPH_DEEP_AGENTS.md)

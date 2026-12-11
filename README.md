@@ -15,7 +15,7 @@ La stack retenue repose sur un monolithe modulaire Python avec LangChain et Lang
 
 ## État du projet
 
-Le dépôt V2 contient la documentation et les études. L’archivage de V1 et la vision produit sont clôturés. La documentation de recherche (M1.1) et la conception architecturale (M2) sont soumises à audit indépendant. M3 est le prochain jalon de qualification technologique. Les fonctionnalités de la cible V2 restent à développer.
+Le dépôt V2 contient la documentation et les études. L’archivage de V1 et la vision produit sont clôturés. M1.1 est en cours avec [3 études techniques clôturées sur 12](docs/research/references/artex/README.md#index-des-études), soit 25 %. La prochaine étude porte sur l’architecture agentique d’ARTEX. La conception architecturale (M2) reste soumise à validation. M3 est le prochain jalon de qualification technologique, après satisfaction de ses prérequis. Les fonctionnalités de la cible V2 restent à développer.
 
 ## Documentation
 

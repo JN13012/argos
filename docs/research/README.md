@@ -2,6 +2,42 @@
 
 L’index rassemble les références de recherche. Les décisions validées pour Argos V2 figurent dans les documents principaux, notamment l’[architecture](../ARCHITECTURE.md) et la [roadmap](../ROADMAP.md).
 
+## Méthodologie des études externes
+
+Depuis le 11 décembre 2026, toute étude d’ARTEX, de Norma ou d’un autre dépôt
+externe passe exclusivement par l’intégration GitHub distante, en lecture
+seule. Les autorisations antérieures de récupération et d’analyse locale
+d’ARTEX et de Norma sont définitivement révoquées.
+
+- Consulter les arbres, fichiers et métadonnées via l’intégration. Consigner
+  les liens GitHub épinglés au commit, les chemins, les éléments probants et
+  les limites de lecture. Si l’intégration ne donne pas accès à une source,
+  signaler la lacune dans l’étude.
+- Le clonage et le téléchargement local des corpus sont interdits, y compris
+  les dépôts nus, archives et extractions de sources. L’installation
+  d’outillage ou de dépendances pour les corpus, la compilation, l’exécution
+  de scripts, de programmes ou de tests, ainsi que le téléchargement et le
+  lancement d’images Docker associées sont interdits.
+- Conserver les documents d’analyse et les données de preuve inertes utiles
+  à la traçabilité. Les méthodes locales consignées dans les études
+  historiques décrivent uniquement les travaux passés.
+
+Les agents ne peuvent accorder aucune exception. La maintenance d’Argos et
+la consultation des documents historiques assainis restent autorisées.
+
+1. Cadrer les objectifs, les révisions, les périmètres et les preuves attendues.
+2. Mener deux investigations indépendantes.
+3. Réaliser deux audits croisés.
+4. Consolider les résultats, conditions, exceptions, invariants, limites et preuves.
+5. Soumettre les points déterminants à une validation indépendante ciblée.
+6. Publier les résultats validés.
+
+Les étapes documentaires intermédiaires se justifient par un besoin démontré.
+Une insuffisance significative peut donner lieu à des corrections
+supplémentaires. La concision éditoriale préserve la profondeur technique
+et les connaissances significatives. Le [registre de couverture](synthesis/AUDIT_COVERAGE.md)
+sert à retrouver les preuves et les limites sans restreindre les investigations.
+
 ## Études historiques V1
 
 Les dossiers ci-dessous conservent les études détaillées de V1 avec leurs
@@ -21,8 +57,10 @@ et les synthèses de V1 renvoient à la révision archivée `e28b135aeecbfc5b948
 
 ## Études complémentaires V2
 
-- [ARTEX et Norma](references/artex/README.md) · index du corpus épinglé, des études complémentaires sur les responsabilités, les données et le cycle de vie, et des références historiques conservées.
-- [Recommandations issues de l’étude ARTEX](references/artex/RECOMMENDATIONS.md) · synthèse de recherche et limites des observations.
+- [ARTEX et Norma](references/artex/README.md) · 3 études techniques sur 12 clôturées (25 %). La prochaine est [04 — AGENT_ARCHITECTURE](references/artex/AGENT_ARCHITECTURE.md).
+- Étude 03 · [SDK natif F](references/artex/NORMA_SDK.md), [intégration dans ARTEX](references/artex/NORMA_SDK_INTEGRATION.md) et [filiation et écarts C/F/O/P](references/artex/NORMA_SDK_DIFF.md).
+- [ARTEX_DIFF](references/artex/README.md#artex_diff) · comparaison prévue entre les études 11 — BENCHMARKS et 12 — RECOMMENDATIONS, en amont de la consolidation finale des index.
+- [Recommandations issues de l’étude ARTEX](references/artex/RECOMMENDATIONS.md) · synthèse existante à consolider lors de l’étude 12.
 
 ## Études des frameworks
 

@@ -6,9 +6,9 @@ Les jalons suivent la [vision produit](VISION.md) et les responsabilités de l�
 | --- | --- | --- |
 | [M0](#m0) | V1 Archive | Clôturé |
 | [M1](#m1) | Clean Start & Product Vision | Clôturé |
-| [M1.1](#m11) | Documentation & Research | Soumis à audit indépendant |
-| [M2](#m2) | Architecture Design | Soumis à audit indépendant |
-| [M3](#m3) | Technology Qualification | Prochain jalon |
+| [M1.1](#m11) | Documentation & Research | En cours |
+| [M2](#m2) | Architecture Design | Soumis à validation indépendante |
+| [M3](#m3) | Technology Qualification | Prochain jalon, sous réserve de ses prérequis |
 | [M4](#m4) | Technical Planning | Planifié |
 | [M5](#m5) | Core & Agentic Infrastructure | Planifié |
 | [M6](#m6) | Business State & Evidence | Planifié |
@@ -45,6 +45,12 @@ Poser le point de départ d’Argos V2 et définir sa vision, ses domaines, son 
 ### M1.1
 
 Rassembler les études historiques et les compléments V2 utiles à la conception, avec leurs sources et leurs limites.
+
+Les études 01 à 03 sont clôturées, soit **3/12 études techniques (25 %)**.
+La prochaine est [04 — AGENT_ARCHITECTURE](research/references/artex/AGENT_ARCHITECTURE.md).
+[ARTEX_DIFF](research/references/artex/README.md#artex_diff) est prévu après
+11 — BENCHMARKS et avant 12 — RECOMMENDATIONS. La consolidation finale des
+index constitue une opération distincte.
 
 - **Prérequis.** Vision produit et corpus de recherche identifiés.
 - **Livrable.** [Index de recherche](research/README.md), études et questions de conception.

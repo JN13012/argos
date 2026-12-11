@@ -1,7 +1,7 @@
 # ARGOS — Architecture
 
 **Version :** V2 — M2 Architecture Design  
-**Statut :** architecture logique retenue ; qualification technique à réaliser en M3.
+**Statut :** architecture logique soumise à validation. Qualification technique à réaliser en M3 après satisfaction de ses prérequis.
 
 Ce document définit les responsabilités, les dépendances et les principes d'organisation d'Argos. Il décrit une cible de développement, et non des fonctionnalités déjà implémentées.
 
@@ -397,7 +397,8 @@ Les résultats de M3 éclaireront les décisions suivantes, à prendre lorsque l
 - [Index des recherches](research/README.md).
 - [Architecture ARTEX](research/references/artex/ARCHITECTURE.md) et [ARTEX / Norma — frontières de confiance](research/references/artex/EXECUTION_AND_TRUST.md) : études historiques sur des révisions épinglées.
 - [ARTEX — Double Graph & Coverage](research/references/artex/DOUBLE_GRAPH.md).
-- [ARTEX — Tools & MCP](research/references/artex/TOOLS.md), [SDK Norma](research/references/artex/NORMA_SDK.md) et [recommandations pour Argos V2](research/references/artex/RECOMMENDATIONS.md).
+- [ARTEX — Tools & MCP](research/references/artex/TOOLS.md) et [recommandations pour Argos V2](research/references/artex/RECOMMENDATIONS.md).
+- Étude 03 clôturée. [SDK Norma natif F](research/references/artex/NORMA_SDK.md) · [Intégration dans ARTEX](research/references/artex/NORMA_SDK_INTEGRATION.md) · [Filiation et écarts C/F/O/P](research/references/artex/NORMA_SDK_DIFF.md).
 - [ARTEX — Knowledge & Skills](research/references/artex/KNOWLEDGE_AND_SKILLS.md).
 - [ARTEX — Memory & Lessons](research/references/artex/MEMORY_AND_LESSONS.md).
 - [ARTEX — Observabilité et cycle de vie](research/references/artex/OBSERVABILITY_LIFECYCLE.md) (comparaison historique avec Argos V1).

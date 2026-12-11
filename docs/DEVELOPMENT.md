@@ -1,7 +1,7 @@
 # ARGOS — Development
 
 **Version :** V2 — M2 Architecture Design  
-**Statut :** conventions de développement ; outillage à qualifier en M3.
+**Statut :** conventions de développement du dossier M2 soumis à validation. Outillage à qualifier en M3.
 
 Ce document définit la méthode de développement d'Argos. Il complète l'[architecture](ARCHITECTURE.md), les [exigences de sécurité](SECURITY.md) et les [consignes de contribution](../AGENTS.md). Les priorités et les livrables sont définis dans la [roadmap](ROADMAP.md).
 
@@ -59,6 +59,8 @@ Déclarer les dépendances directes dans `pyproject.toml`, conserver le fichier 
 Une nouvelle dépendance doit répondre à un besoin identifié. Vérifier sa provenance, sa licence, sa maintenance et les vulnérabilités connues pertinentes. Ne pas installer les composants facultatifs par anticipation : Deep Agents et pgvector restent conditionnés à un besoin démontré.
 
 Les ressources externes, modèles et corpus volumineux ne sont pas copiés dans Git. Leur configuration et leur disponibilité sont vérifiables. La procédure d'installation doit être reproductible ; les ressources privées ne sont jamais publiées.
+
+Les études de dépôts externes suivent la [méthodologie de recherche](research/README.md#méthodologie-des-études-externes). L’accès aux sources de ces études se fait exclusivement via l’intégration GitHub distante en lecture seule.
 
 ## 5. Tests et qualification
 

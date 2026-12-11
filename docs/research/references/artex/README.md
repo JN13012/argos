@@ -15,26 +15,39 @@ Le [go.mod d’ARTEX](https://github.com/JN13012/ARTEX/blob/becc47a58fa8859274a9
 
 ## Index des études
 
-| Document | Contenu |
-| --- | --- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture générale, dépendances et responsabilités. |
-| [NORMA_SDK.md](NORMA_SDK.md) | Infrastructure agentique native de Norma et comparaison avec le socle Python. |
-| [NORMA_SDK_INTEGRATION.md](NORMA_SDK_INTEGRATION.md) | Contrats de consommation de Norma dans ARTEX, contrôles hôtes et frontières de confiance. |
-| [NORMA_SDK_DIFF.md](NORMA_SDK_DIFF.md) | Filiation et différences entre les révisions C, F, O et P de Norma. |
-| [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) | Rôles agentiques, Engine et séparation des responsabilités. |
-| [DOUBLE_GRAPH.md](DOUBLE_GRAPH.md) | Asset Graph, Exploration Graph, couverture et persistance. |
-| [TOOLS.md](TOOLS.md) | Inventaire des outils, formats, catalogue, MCP et dépendances. |
-| [KNOWLEDGE_AND_SKILLS.md](KNOWLEDGE_AND_SKILLS.md) | Référentiels, consultation documentaire et skills. |
-| [MEMORY_AND_LESSONS.md](MEMORY_AND_LESSONS.md) | Sessions, mémoire, enseignements et limites du RSI. |
-| [OBSERVABILITY_LIFECYCLE.md](OBSERVABILITY_LIFECYCLE.md) | Observabilité, preuves, archives et cycle de vie. |
-| [EXECUTION_AND_TRUST.md](EXECUTION_AND_TRUST.md) | Contrats d’exécution, autorisation, isolation et frontières de confiance. |
-| [BENCHMARKS.md](BENCHMARKS.md) | Tests, corpus d’évaluation, métriques et limites de qualification. |
-| [COMPONENTS.md](COMPONENTS.md) | Cartographie transversale des composants et de leur maturité. |
-| [RECOMMENDATIONS.md](RECOMMENDATIONS.md) | Synthèse des enseignements et décisions proposées pour Argos V2. |
+**3 études techniques clôturées sur 12 (25 %).** Voir le
+[registre de couverture](../../synthesis/AUDIT_COVERAGE.md) pour les
+périmètres, les preuves et les limites.
+
+| Nº | Document | Statut | Contenu |
+| ---: | --- | --- | --- |
+| 01 | [ARCHITECTURE.md](ARCHITECTURE.md) | Clôturée | Architecture générale, dépendances et responsabilités. |
+| 02 | [COMPONENTS.md](COMPONENTS.md) | Clôturée | Cartographie transversale des composants et de leur maturité. |
+| 03 | [NORMA_SDK.md](NORMA_SDK.md) · [NORMA_SDK_INTEGRATION.md](NORMA_SDK_INTEGRATION.md) · [NORMA_SDK_DIFF.md](NORMA_SDK_DIFF.md) | Clôturée | Contrats natifs de F v0.4.12. Contrats hôtes, autorités et frontières de confiance dans ARTEX épinglé. Filiation et écarts C/F/O/P de Norma, y compris les limites des oracles statiques. |
+| 04 | [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) | Prochaine étude | Rôles agentiques, Engine et séparation des responsabilités. |
+| 05 | [DOUBLE_GRAPH.md](DOUBLE_GRAPH.md) | À auditer | Asset Graph, Exploration Graph, couverture et persistance. |
+| 06 | [TOOLS.md](TOOLS.md) | À auditer | Inventaire des outils, formats, catalogue, MCP et dépendances. |
+| 07 | [KNOWLEDGE_AND_SKILLS.md](KNOWLEDGE_AND_SKILLS.md) | À auditer | Référentiels, consultation documentaire et skills. |
+| 08 | [MEMORY_AND_LESSONS.md](MEMORY_AND_LESSONS.md) | À auditer | Sessions, mémoire, enseignements et limites du RSI. |
+| 09 | [EXECUTION_AND_TRUST.md](EXECUTION_AND_TRUST.md) | À auditer | Contrats d’exécution, autorisation, isolation et frontières de confiance. |
+| 10 | [OBSERVABILITY_LIFECYCLE.md](OBSERVABILITY_LIFECYCLE.md) | À auditer | Observabilité, preuves, archives et cycle de vie. |
+| 11 | [BENCHMARKS.md](BENCHMARKS.md) | À auditer | Tests, corpus d’évaluation, métriques et limites de qualification. |
+| 12 | [RECOMMENDATIONS.md](RECOMMENDATIONS.md) | À consolider après ARTEX_DIFF | Synthèse des enseignements et décisions proposées pour Argos V2. |
+
+### ARTEX_DIFF
+
+La comparaison ARTEX_DIFF est prévue après l’étude 11 — BENCHMARKS et avant
+l’étude 12 — RECOMMENDATIONS. Les révisions prévues sont
+[`d1196853dc9567977cb36eed8f7912b6e27f2c9f`](https://github.com/JN13012/ARTEX/tree/d1196853dc9567977cb36eed8f7912b6e27f2c9f),
+[`becc47a58fa8859274a9fcd5cd9e599173f5445b`](https://github.com/JN13012/ARTEX/tree/becc47a58fa8859274a9fcd5cd9e599173f5445b) et
+[`f2723d43a27d422cf73dfbbd9941fa08025d8bd3`](https://github.com/JN13012/ARTEX/tree/f2723d43a27d422cf73dfbbd9941fa08025d8bd3).
+Cette comparaison est hors numérotation des douze études techniques, comme
+la consolidation finale des index, qui constitue une opération distincte.
 
 ## Provenance et limites
 
 - La revue repose sur les sources, schémas, tests et documents des révisions épinglées. Les mécanismes présents dans le code, les annonces et les qualifications rapportées sont distingués.
+- Les études à venir et ARTEX_DIFF suivent la [méthodologie de recherche](../../README.md#méthodologie-des-études-externes), exclusivement via l’intégration GitHub distante en lecture seule.
 - ARTEX, ses outils et les benchmarks n’ont pas été exécutés dans le cadre de cette étude. Aucune garantie générale de production, d’isolation, de restauration ou de performance comparative n’en est déduite.
 - Les documents historiques conservés (`ARCHITECTURE.md`, `OBSERVABILITY_LIFECYCLE.md`, `EXECUTION_AND_TRUST.md`) gardent leur contexte d’origine. Les comparaisons concernant Argos V1 ne constituent pas des décisions pour V2.
 - Les recommandations V2 sont des propositions à valider dans les documents d’architecture et de roadmap. La présence d’un composant chez ARTEX ne justifie pas à elle seule son adoption.
