@@ -19,6 +19,8 @@ Le [go.mod d’ARTEX](https://github.com/JN13012/ARTEX/blob/becc47a58fa8859274a9
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture générale, dépendances et responsabilités. |
 | [NORMA_SDK.md](NORMA_SDK.md) | Infrastructure agentique native de Norma et comparaison avec le socle Python. |
+| [NORMA_SDK_INTEGRATION.md](NORMA_SDK_INTEGRATION.md) | Contrats de consommation de Norma dans ARTEX, contrôles hôtes et frontières de confiance. |
+| [NORMA_SDK_DIFF.md](NORMA_SDK_DIFF.md) | Filiation et différences entre les révisions C, F, O et P de Norma. |
 | [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) | Rôles agentiques, Engine et séparation des responsabilités. |
 | [DOUBLE_GRAPH.md](DOUBLE_GRAPH.md) | Asset Graph, Exploration Graph, couverture et persistance. |
 | [TOOLS.md](TOOLS.md) | Inventaire des outils, formats, catalogue, MCP et dépendances. |

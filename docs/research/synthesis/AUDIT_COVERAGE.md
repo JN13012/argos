@@ -71,6 +71,20 @@ La cartographie consolidée décrit **140 responsabilités**, dont 101 pour ARTE
 
 Le socle initial A/B crédite 720 chemins en L2 P sur les blobs, 445 en L3 P et 122 en L4 P. Le rapprochement historique conserve les qualifications natives et la provenance des lectures. Les compteurs mesurent des chemins examinés sur une portée définie. Les extractions lexicales, preuves structurelles, lectures sémantiques et assertions de tests restent distinctes. Les lectures partielles réunies gardent leur portée partielle.
 
+### Bilan de l’étude 03
+
+L’étude 03 clôture le périmètre documentaire statique du SDK Norma et de son intégration dans ARTEX. Elle couvre la référence native F, les contrats de consommation de l’hôte et les différences avec les révisions C, O et P. Les lectures restent bornées aux révisions, fichiers, symboles et assertions explicitement cités.
+
+| Niveau | Portée établie dans l’étude 03 |
+| --- | --- |
+| L1 | P pour l’inventaire des sources et révisions utiles au périmètre déclaré ; aucune exhaustivité globale du corpus n’est revendiquée. |
+| L2 | P pour les interfaces, structures, dépendances et variantes examinées ; aucun build ou graphe résolu n’est ajouté. |
+| L3 | P pour les comportements, responsabilités, limites et frontières de confiance étudiés ; les réserves sur les chaînes de délégation et les voies d’archives hôtes restent explicites. |
+| L4 | P pour les assertions de tests effectivement lues ; les réserves sur la fixture HTTP 503 en C/F/P et la parité conditionnelle des consignes avec une source tierce restent explicites. |
+| L5 | NE. Aucun test, benchmark ou qualification dynamique du corpus n’a été exécuté. |
+
+Le diagramme de reconstruction est contrôlé par lecture du flux et des branches. Son rendu Mermaid reste NE. Le support d’archive en mémoire reste sans oracle autonome.
+
 ## 3. Niveaux de couverture
 
 | Niveau | Objet mesuré | Critère de complétude sur le périmètre déclaré |
@@ -102,7 +116,7 @@ Ordre de travail retenu pour la campagne, ajustable selon les découvertes. Les 
 | ---: | --- | --- | --- |
 | 01 | [ARCHITECTURE.md][architecture] | Clôturé — `2a0726e` | Architecture générale, corpus, dépendances et autorités. |
 | 02 | [COMPONENTS.md][components] | Clôturé sur le plan documentaire — étude statique ([publication][publication-components]) | Inventaire transversal, responsabilités, contrats et maturité. |
-| 03 | [NORMA_SDK.md][sdk] | À auditer | Primitives du SDK, intégration et distinction entre présence et activation. |
+| 03 | [NORMA_SDK.md][sdk], [NORMA_SDK_INTEGRATION.md][sdk-integration] et [NORMA_SDK_DIFF.md][sdk-diff] | Clôturé sur le plan documentaire — étude statique | SDK natif, intégration ARTEX, différences de révisions et limites de preuve. |
 | 04 | [AGENT_ARCHITECTURE.md][agents] | À auditer | Responsabilités agentiques, interfaces et cycle de vie. |
 | 05 | [DOUBLE_GRAPH.md][graph] | À auditer | Modèle relationnel, intégrité des relations et couverture. |
 | 06 | [TOOLS.md][tools] | À auditer | Interfaces, métadonnées, formats, provenance et intégrations. |
@@ -114,9 +128,9 @@ Ordre de travail retenu pour la campagne, ajustable selon les découvertes. Les 
 | 12 | [RECOMMENDATIONS.md][reco] | À consolider après les études | Enseignements pour Argos V2, décisions proposées et limites. |
 | 13 | [README.md][index] | À consolider en dernier | Index, cohérence et traçabilité du corpus. |
 
-**Avancement : 2/13 documents clôturés.** La [copie historique COMPONENTS_V0.md][components-v0] et la [synthèse V2 antérieure][components-pre02] restent accessibles à leur révision Git. [README_V0.md][index-v0] et [RECOMMENDATIONS_V0.md][reco-v0] restent dans le dépôt jusqu’à la clôture de leurs études respectives. Ces documents de provenance sont hors du décompte des 13 études.
+**Avancement : 3/13 documents clôturés.** La [copie historique COMPONENTS_V0.md][components-v0] et la [synthèse V2 antérieure][components-pre02] restent accessibles à leur révision Git. [README_V0.md][index-v0] et [RECOMMENDATIONS_V0.md][reco-v0] restent dans le dépôt jusqu’à la clôture de leurs études respectives. Ces documents de provenance sont hors du décompte des 13 études.
 
-L'audit 01 inclut les deux audits indépendants Browser, les audits croisés, leur consolidation et les vérifications Codex. Les registres ARCH, CMP, IND et CODEX demeurent dans [ARCHITECTURE.md — annexe B][aB] ; ne pas les recopier ici. La clôture ne signifie pas qualification opérationnelle. La clôture de l’étude 02 couvre sa cartographie statique et son rapprochement historique. L’exécution et la sécurité des composants ne sont pas certifiées.
+L'audit 01 inclut les deux audits indépendants Browser, les audits croisés, leur consolidation et les vérifications Codex. Les registres ARCH, CMP, IND et CODEX demeurent dans [ARCHITECTURE.md — annexe B][aB] ; ne pas les recopier ici. La clôture ne signifie pas qualification opérationnelle. La clôture de l’étude 02 couvre sa cartographie statique et son rapprochement historique. La clôture de l’étude 03 couvre son périmètre statique sans qualifier l’exécution. L’exécution et la sécurité des composants ne sont pas certifiées.
 
 ## 5. Matrice cumulative de couverture
 
@@ -192,6 +206,8 @@ La tenue du registre ne constitue pas un critère bloquant de recherche. La clô
 [index-v0]: ../references/artex/README_V0.md
 [reco-v0]: ../references/artex/RECOMMENDATIONS_V0.md
 [sdk]: ../references/artex/NORMA_SDK.md
+[sdk-integration]: ../references/artex/NORMA_SDK_INTEGRATION.md
+[sdk-diff]: ../references/artex/NORMA_SDK_DIFF.md
 [agents]: ../references/artex/AGENT_ARCHITECTURE.md
 [graph]: ../references/artex/DOUBLE_GRAPH.md
 [tools]: ../references/artex/TOOLS.md
