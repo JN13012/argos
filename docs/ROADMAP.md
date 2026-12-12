@@ -46,8 +46,8 @@ Poser le point de départ d’Argos V2 et définir sa vision, ses domaines, son 
 
 Rassembler les études historiques et les compléments V2 utiles à la conception, avec leurs sources et leurs limites.
 
-Les études 01 à 03 sont clôturées, soit **3/12 études techniques (25 %)**.
-La prochaine est [04 — AGENT_ARCHITECTURE](research/references/artex/AGENT_ARCHITECTURE.md).
+Les études 01 à 04 sont clôturées sur le plan documentaire, soit **4/12 études techniques (33,3 %)**.
+La prochaine dans l’ordre de recherche est [05 — DOUBLE_GRAPH](research/references/artex/DOUBLE_GRAPH.md). L’étude 06 relève d’un pilotage parallèle distinct.
 [ARTEX_DIFF](research/references/artex/README.md#artex_diff) est prévu après
 11 — BENCHMARKS et avant 12 — RECOMMENDATIONS. La consolidation finale des
 index constitue une opération distincte.

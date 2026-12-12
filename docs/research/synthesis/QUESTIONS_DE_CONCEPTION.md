@@ -27,5 +27,13 @@ Les [transferts 04–12](../references/artex/NORMA_SDK_INTEGRATION.md#réserves-
 précisent les observations et oracles à examiner, y compris pour la
 comparaison avec les frameworks Python à leurs versions épinglées.
 
+## Questions ouvertes issues de l’étude 04
+
+| Provenance | Question ouverte pour Argos V2 |
+| --- | --- |
+| [Q-01](../references/artex/COMPONENTS.md#q-01) · [Admission et règlement](../references/artex/AGENT_ARCHITECTURE.md#admission) | Quelle autorité valide le passage de chaque unité de travail ? Comment vérifier l’équité, l’arrêt effectif et la cohérence d’une compensation après interruption ? |
+| [Q-02](../references/artex/COMPONENTS.md#q-02) · [Échéances](../references/artex/AGENT_ARCHITECTURE.md#echeance) | Comment qualifier la convergence de l’échéance durable et des projections après pause ou reprise ? Comment distinguer estimation, dépense durable et coût physique ? |
+| [Q-16](../references/artex/COMPONENTS.md#q-16) · [Supervision](../references/artex/AGENT_ARCHITECTURE.md#supervision) | Comment démontrer l’accès autorisé et la révocation par identité et par chemin, y compris pour les données référencées et les réponses tardives ? |
+
 Sources de travail. [Études historiques](../README.md) ·
 [Étude des frameworks](../frameworks/LANGCHAIN_LANGGRAPH_DEEP_AGENTS.md)

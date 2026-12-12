@@ -153,6 +153,40 @@ contrat observable, un point de contrôle effectif et un oracle discriminant.
 L’étude 03 ne qualifie ni l’exécution, ni le confinement, ni la fidélité
 globale des restaurations, ni la performance ou la facturation.
 
+### Bilan de l’étude 04
+
+[AGENT_ARCHITECTURE.md][agents] réconcilie les preuves sur les montages hôtes,
+les points de décision et la reprise. La population ARTEX est épinglée à
+`becc47a58fa8859274a9fcd5cd9e599173f5445b`. L’union des travaux de l’étude
+04, par chemin et niveau, donne les crédits statiques suivants.
+
+| Niveau | Population applicable | C | P | NE | NA dans l’univers indiqué |
+| --- | --- | ---: | ---: | ---: | ---: |
+| L1 | 1 251 blobs ARTEX | 1 251 | 0 | 0 | 0 |
+| L2 | 338 sources Go | 0 | 144 | 194 | 496 tests sur les 834 fichiers Go |
+| L3 | 338 sources Go | 14 | 120 | 204 | 496 tests sur les 834 fichiers Go |
+| L4 | 496 tests Go | 0 | 160 | 336 | 338 sources sur les 834 fichiers Go |
+| L5 | Qualification dynamique | — | — | NE | — |
+
+Les lectures de passages et d’assertions portent sur les unités et
+configurations indiquées. Elles ne donnent pas une mesure d’exhaustivité
+comportementale. Les classes de pertinence, couvertures spécialisées,
+dénominateurs hors Go et contrats locaux restent distincts des crédits
+globaux. La [continuité avec COMPONENTS](../references/artex/AGENT_ARCHITECTURE.md#continuite-components)
+qualifie les raccordements AX/NX et Q-01, Q-02, Q-16 sans additionner ces
+correspondances aux fichiers ni aux crédits des études précédentes.
+
+Les réserves principales concernent le fencing hors SQL, les écrivains
+terminaux aux gardes différentes, D-025 entre SQL et cache, la remise hors
+transaction de plusieurs services, la fidélité des digests et la
+confidentialité ou révocation en présence d’effets tardifs. Les transferts
+suivent 05 pour le graphe, 06 pour les outils, 07 pour les connaissances et
+skills, 08 pour la mémoire, 09 pour la confiance, 10 pour la durabilité, 11
+pour les oracles et 12 pour les recommandations après ARTEX_DIFF. Le
+[mode d’accès au registre](../references/artex/AGENT_ARCHITECTURE.md#val-04-026)
+identifie le CSV et son empreinte pour l’archive locale
+`ETUDE_04_FINAL.zip`. Le lot 06 suit un pilotage parallèle distinct.
+
 ## 3. Niveaux de couverture
 
 | Niveau | Objet mesuré | Critère de complétude sur le périmètre déclaré |
@@ -185,9 +219,9 @@ Ordre de travail retenu pour la campagne, ajustable selon les découvertes. Les 
 | 01 | [ARCHITECTURE.md][architecture] | Clôturé — `2a0726e` | Architecture générale, corpus, dépendances et autorités. |
 | 02 | [COMPONENTS.md][components] | Clôturé sur le plan documentaire — étude statique ([publication][publication-components]) | Inventaire transversal, responsabilités, contrats et maturité. |
 | 03 | [NORMA_SDK.md][sdk], [NORMA_SDK_INTEGRATION.md][sdk-integration] et [NORMA_SDK_DIFF.md][sdk-diff] | Clôturé sur le plan documentaire — étude statique ([publication][publication-sdk]) | SDK natif, intégration ARTEX, différences de révisions et limites de preuve. |
-| 04 | [AGENT_ARCHITECTURE.md][agents] | Prochaine étude | Responsabilités agentiques, interfaces et cycle de vie. |
-| 05 | [DOUBLE_GRAPH.md][graph] | À auditer | Modèle relationnel, intégrité des relations et couverture. |
-| 06 | [TOOLS.md][tools] | À auditer | Interfaces, métadonnées, formats, provenance et intégrations. |
+| 04 | [AGENT_ARCHITECTURE.md][agents] | Clôturé sur le plan documentaire — étude statique | Responsabilités agentiques, interfaces et cycle de vie. |
+| 05 | [DOUBLE_GRAPH.md][graph] | Prochaine étude | Modèle relationnel, intégrité des relations et couverture. |
+| 06 | [TOOLS.md][tools] | Pilotage parallèle distinct | Interfaces, métadonnées, formats, provenance et intégrations. |
 | 07 | [KNOWLEDGE_AND_SKILLS.md][knowledge] | À auditer | Référentiels, consultation, formats et ressources documentaires. |
 | 08 | [MEMORY_AND_LESSONS.md][memory] | À auditer | Contexte, mémoire, persistance, compaction et enseignements. |
 | 09 | [EXECUTION_AND_TRUST.md][trust] | À auditer | Autorisation, isolation, confidentialité et frontières de confiance. |
@@ -195,7 +229,7 @@ Ordre de travail retenu pour la campagne, ajustable selon les découvertes. Les 
 | 11 | [BENCHMARKS.md][bench] | À auditer | Tests, assertions, protocoles et limites des résultats. |
 | 12 | [RECOMMENDATIONS.md][reco] | À consolider après ARTEX_DIFF | Enseignements pour Argos V2, décisions proposées et limites. |
 
-**Avancement documentaire des études techniques : 3/12 (25 %).**
+**Avancement documentaire des études techniques : 4/12 (33,3 %).**
 [ARTEX_DIFF][artex-diff] est prévu entre les études 11 et 12, hors numérotation.
 La consolidation finale des index est une opération distincte, également hors décompte.
 La [copie historique COMPONENTS_V0.md][components-v0] et la

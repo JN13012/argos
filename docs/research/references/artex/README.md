@@ -15,7 +15,7 @@ Le [go.mod d’ARTEX](https://github.com/JN13012/ARTEX/blob/becc47a58fa8859274a9
 
 ## Index des études
 
-**3 études techniques clôturées sur 12 (25 %).** Voir le
+**4 études techniques clôturées sur 12 (33,3 %).** Voir le
 [registre de couverture](../../synthesis/AUDIT_COVERAGE.md) pour les
 périmètres, les preuves et les limites.
 
@@ -24,9 +24,9 @@ périmètres, les preuves et les limites.
 | 01 | [ARCHITECTURE.md](ARCHITECTURE.md) | Clôturée | Architecture générale, dépendances et responsabilités. |
 | 02 | [COMPONENTS.md](COMPONENTS.md) | Clôturée | Cartographie transversale des composants et de leur maturité. |
 | 03 | [NORMA_SDK.md](NORMA_SDK.md) · [NORMA_SDK_INTEGRATION.md](NORMA_SDK_INTEGRATION.md) · [NORMA_SDK_DIFF.md](NORMA_SDK_DIFF.md) | Clôturée | Contrats natifs de F v0.4.12. Contrats hôtes, autorités et frontières de confiance dans ARTEX épinglé. Filiation et écarts C/F/O/P de Norma, y compris les limites des oracles statiques. |
-| 04 | [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) | Prochaine étude | Rôles agentiques, Engine et séparation des responsabilités. |
-| 05 | [DOUBLE_GRAPH.md](DOUBLE_GRAPH.md) | À auditer | Asset Graph, Exploration Graph, couverture et persistance. |
-| 06 | [TOOLS.md](TOOLS.md) | À auditer | Inventaire des outils, formats, catalogue, MCP et dépendances. |
+| 04 | [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) | Clôturée sur le plan documentaire | Rôles agentiques, Engine et séparation des responsabilités. |
+| 05 | [DOUBLE_GRAPH.md](DOUBLE_GRAPH.md) | Prochaine étude | Asset Graph, Exploration Graph, couverture et persistance. |
+| 06 | [TOOLS.md](TOOLS.md) | Pilotage parallèle distinct | Inventaire des outils, formats, catalogue, MCP et dépendances. |
 | 07 | [KNOWLEDGE_AND_SKILLS.md](KNOWLEDGE_AND_SKILLS.md) | À auditer | Référentiels, consultation documentaire et skills. |
 | 08 | [MEMORY_AND_LESSONS.md](MEMORY_AND_LESSONS.md) | À auditer | Sessions, mémoire, enseignements et limites du RSI. |
 | 09 | [EXECUTION_AND_TRUST.md](EXECUTION_AND_TRUST.md) | À auditer | Contrats d’exécution, autorisation, isolation et frontières de confiance. |

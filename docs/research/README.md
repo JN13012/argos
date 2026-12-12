@@ -57,7 +57,7 @@ et les synthèses de V1 renvoient à la révision archivée `e28b135aeecbfc5b948
 
 ## Études complémentaires V2
 
-- [ARTEX et Norma](references/artex/README.md) · 3 études techniques sur 12 clôturées (25 %). La prochaine est [04 — AGENT_ARCHITECTURE](references/artex/AGENT_ARCHITECTURE.md).
+- [ARTEX et Norma](references/artex/README.md) · 4 études techniques sur 12 clôturées (33,3 %). La prochaine dans l’ordre de recherche est [05 — DOUBLE_GRAPH](references/artex/DOUBLE_GRAPH.md). L’étude 06 suit un pilotage parallèle distinct.
 - Étude 03 · [SDK natif F](references/artex/NORMA_SDK.md), [intégration dans ARTEX](references/artex/NORMA_SDK_INTEGRATION.md) et [filiation et écarts C/F/O/P](references/artex/NORMA_SDK_DIFF.md).
 - [ARTEX_DIFF](references/artex/README.md#artex_diff) · comparaison prévue entre les études 11 — BENCHMARKS et 12 — RECOMMENDATIONS, en amont de la consolidation finale des index.
 - [Recommandations issues de l’étude ARTEX](references/artex/RECOMMENDATIONS.md) · synthèse existante à consolider lors de l’étude 12.
